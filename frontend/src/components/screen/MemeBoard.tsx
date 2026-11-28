@@ -11,11 +11,8 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
   const ranked = [...memes].sort((a, b) => b.rating - a.rating)
   const top = ranked[0]
   const rankOf = new Map(ranked.map((m, i) => [m.id, i]))
-  const byId = new Map(memes.map((m) => [m.id, m]))
   // by id: rows keep their DOM position when the ranking changes
   const rows = [...memes].sort((a, b) => a.id.localeCompare(b.id))
-  const winner = duel && byId.get(duel.winner)
-  const loser = duel && byId.get(duel.loser)
 
   if (!top)
     return (
@@ -91,14 +88,6 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
             )
           })}
         </div>
-        {winner && loser && (
-          <p key={duel.at} className="mb-ticker">
-            <span>Just now</span>
-            <em className="mb-duel">
-              <img src={winner.src} alt="" /> beat <img src={loser.src} alt="" />
-            </em>
-          </p>
-        )}
       </section>
     </div>
   )
