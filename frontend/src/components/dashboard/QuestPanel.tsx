@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isChallenge } from '../../hooks/useChallenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 import type { Quest, QuestStatus } from '../../mocks/dashboardData'
@@ -29,7 +30,8 @@ export function QuestPanel({ quests, hoveredId, onHover, onEdit, onToggle, onNew
   const visible = quests
     .filter((q) => filter === 'all' || q.status === filter)
     .filter((q) => `${q.title} ${q.place?.name ?? 'anywhere'}`.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => order[a.status] - order[b.status] || b.completions - a.completions)
+    // the three real challenges stay on top
+    .sort((a, b) => Number(isChallenge(b.id)) - Number(isChallenge(a.id)) || order[a.status] - order[b.status] || b.completions - a.completions)
 
   return (
     <div className="panel-inner">

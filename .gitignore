@@ -16,3 +16,9 @@ dist/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Runtime data (SQLite)
+/data/
+
+# Generated QR codes
+/qr/

@@ -3,11 +3,13 @@ import { Icon } from '../../lib/icons'
 import type { Moment } from '../../mocks/dashboardData'
 import { CATEGORY } from '../../mocks/dashboardData'
 
-export function MomentsFeed({ items, now }: { items: Moment[]; now: number }) {
+type Props = { items: Moment[]; now: number; onRemove: (id: string) => void }
+
+export function MomentsFeed({ items, now, onRemove }: Props) {
   return (
     <section className="moments" aria-label="Shared moments">
       <p className="sheet-note">
-        <Icon name="display" size={13} /> These moments run on 4 city displays right now.
+        <Icon name="display" size={13} /> These moments are on the public wall.
       </p>
       <ul className="moment-list">
         {items.map((m) => (
@@ -27,6 +29,9 @@ export function MomentsFeed({ items, now }: { items: Moment[]; now: number }) {
                     {m.heyYouToo}
                   </span>
                 </span>
+                <button type="button" className="btn btn-quiet btn-small" onClick={() => onRemove(m.id)}>
+                  Remove
+                </button>
               </div>
             </div>
           </li>

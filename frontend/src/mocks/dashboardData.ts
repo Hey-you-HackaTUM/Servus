@@ -81,6 +81,49 @@ export const kpis = {
 }
 
 export const quests: Quest[] = [
+  // The three real challenges. Status and counts come from the backend (see useChallenges).
+  {
+    id: 'meme',
+    title: 'Meme challenge',
+    instruction: 'Finish the meme. One line is enough.',
+    category: 'smile',
+    status: 'live',
+    place: null,
+    radius: 0,
+    schedule: 'always',
+    goal: null,
+    scans: 0,
+    completions: 0,
+    trend: [],
+  },
+  {
+    id: 'coffee',
+    title: 'Coffee challenge',
+    instruction: 'Just got a coffee? Tap it in.',
+    category: 'talk',
+    status: 'live',
+    place: null,
+    radius: 0,
+    schedule: 'always',
+    goal: null,
+    scans: 0,
+    completions: 0,
+    trend: [],
+  },
+  {
+    id: 'compliments',
+    title: 'Compliment board',
+    instruction: 'Leave a compliment for whoever reads it next.',
+    category: 'kindness',
+    status: 'live',
+    place: null,
+    radius: 0,
+    schedule: 'always',
+    goal: null,
+    scans: 0,
+    completions: 0,
+    trend: [],
+  },
   {
     id: 'stairway',
     title: 'Stairway to Joy',
@@ -214,111 +257,6 @@ export const blindSpots = [
   { spotId: 'H02', hint: 'Arrival point for thousands. A "Welcome to Munich" quest would fit.' },
   { spotId: 'J11', hint: 'The Ratschbankerl of Untergiesing is right here (open data).' },
   { spotId: 'E05', hint: 'Busy on weekends, no quest within 800 m.' },
-]
-
-const MIN = 60_000
-const now = Date.now()
-
-export const moments: Moment[] = [
-  {
-    id: 'm1',
-    text: 'Someone carried a stroller up 43 steps at Sendlinger Tor. The whole platform clapped.',
-    place: 'U Sendlinger Tor',
-    position: [48.1339, 11.567],
-    category: 'move',
-    createdAt: now - 2 * MIN,
-    heyYouToo: 31,
-    status: 'approved',
-  },
-  {
-    id: 'm2',
-    text: 'Said "Servus" to the man on the Ratschbankerl. We talked about the Eisbach for 20 minutes.',
-    place: 'Luise-Kieselbach-Platz',
-    position: [48.11289, 11.51766],
-    category: 'talk',
-    createdAt: now - 6 * MIN,
-    heyYouToo: 18,
-    status: 'approved',
-  },
-  {
-    id: 'm3',
-    text: 'Told a Karl Valentin joke at the fountain. A tourist laughed, then asked me to explain it.',
-    place: 'Viktualienmarkt',
-    position: [48.13497, 11.57548],
-    category: 'smile',
-    createdAt: now - 9 * MIN,
-    heyYouToo: 44,
-    status: 'approved',
-  },
-  {
-    id: 'm4',
-    text: 'The driver of the 58 at 7:42 waited for me and smiled. Thank you!',
-    place: 'Münchner Freiheit',
-    position: [48.1617, 11.5862],
-    category: 'kindness',
-    createdAt: now - 1 * MIN,
-    heyYouToo: 0,
-    status: 'pending',
-    checks: [
-      { ok: true, label: 'Friendly' },
-      { ok: true, label: 'No names' },
-      { ok: false, label: 'Line + time could identify the driver' },
-    ],
-    suggestion: 'A bus driver waited for me this morning and smiled. Thank you!',
-  },
-  {
-    id: 'm5',
-    text: 'Held the door at Odeonsplatz for six people in a row. Felt like a doorman.',
-    place: 'Odeonsplatz',
-    position: [48.1426, 11.5776],
-    category: 'kindness',
-    createdAt: now - 3 * MIN,
-    heyYouToo: 0,
-    status: 'pending',
-    checks: [
-      { ok: true, label: 'Friendly' },
-      { ok: true, label: 'No names' },
-      { ok: true, label: 'No personal data' },
-    ],
-  },
-]
-
-/** New moments that arrive during the live simulation. */
-export const incomingMoments: Omit<Moment, 'id' | 'createdAt' | 'heyYouToo' | 'status'>[] = [
-  {
-    text: 'A kid waved at the whole U3 and everyone waved back.',
-    place: 'Olympiapark',
-    position: [48.1731, 11.5466],
-    category: 'smile',
-    checks: [
-      { ok: true, label: 'Friendly' },
-      { ok: true, label: 'No names' },
-      { ok: true, label: 'No personal data' },
-    ],
-  },
-  {
-    text: 'Two strangers on the Ratschbankerl shared a Brezn and swapped Wiesn stories.',
-    place: 'Wettersteinplatz',
-    position: [48.10929, 11.57521],
-    category: 'talk',
-    checks: [
-      { ok: true, label: 'Friendly' },
-      { ok: true, label: 'No names' },
-      { ok: true, label: 'No personal data' },
-    ],
-  },
-  {
-    text: 'Gave my umbrella to Anna from the bakery on Sendlinger Straße.',
-    place: 'Sendlinger Tor',
-    position: [48.1339, 11.567],
-    category: 'kindness',
-    checks: [
-      { ok: true, label: 'Friendly' },
-      { ok: false, label: 'Contains a first name + workplace' },
-      { ok: true, label: 'No insults' },
-    ],
-    suggestion: 'Gave my umbrella to someone from the bakery around the corner.',
-  },
 ]
 
 // Completions per hour today (until now) and on a typical Saturday.

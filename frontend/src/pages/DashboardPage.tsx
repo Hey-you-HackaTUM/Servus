@@ -8,21 +8,22 @@ import { QuestMap } from '../components/dashboard/QuestMap'
 import type { MapFocus, PlaceDraft, Ripple } from '../components/dashboard/QuestMap'
 import { QuestPanel } from '../components/dashboard/QuestPanel'
 import { ReviewQueue } from '../components/dashboard/ReviewQueue'
+import { approveEntry, deleteEntry, setChallengePaused } from '../api/client'
+import { isChallenge, useChallenges } from '../hooks/useChallenges'
 import { Icon } from '../lib/icons'
 import { useOpenData } from '../lib/useOpenData'
 import type { Category, LatLng, Moment, Quest, QuestStatus } from '../mocks/dashboardData'
 import {
   STAIRWAY,
   districtCompletions,
-  incomingMoments,
   kpis as initialKpis,
-  moments as initialMoments,
   quests as initialQuests,
   stickerSpots,
 } from '../mocks/dashboardData'
 import './dashboard.css'
 
-// Mockup only: a simulation makes the numbers move like live data.
+// Mockup: a simulation makes the mock numbers move like live data.
+// Moments and the three challenges are real (see useChallenges).
 const TICK_MS = 2400
 const RIPPLE_MS = 1900
 const BUBBLE_MS = 6000
@@ -69,11 +70,13 @@ export function DashboardPage() {
   const [mode, setMode] = useState<Mode>('desk')
 
   // Live data (simulated)
-  const [quests, setQuests] = useState<Quest[]>(initialQuests)
+  const challenges = useChallenges()
+  const [storedQuests, setQuests] = useState<Quest[]>(initialQuests)
+  const quests = useMemo(() => storedQuests.map(challenges.withLiveData), [storedQuests, challenges.withLiveData])
   const [spots, setSpots] = useState(stickerSpots)
   const [kpi, setKpi] = useState(initialKpis)
   const [stairway, setStairway] = useState(STAIRWAY.current)
-  const [moments, setMoments] = useState<Moment[]>(initialMoments)
+  const { moments, refresh } = challenges
   const [ripples, setRipples] = useState<Ripple[]>([])
   const [bubbles, setBubbles] = useState<Moment[]>([])
   const [now, setNow] = useState(() => Date.now())
@@ -112,10 +115,7 @@ export function DashboardPage() {
 
   // Live simulation
   useEffect(() => {
-    let tick = 0
-    let incoming = 0
     const timer = setInterval(() => {
-      tick++
       const t = Date.now()
       setNow(t)
 
@@ -148,13 +148,6 @@ export function DashboardPage() {
         if (quest.id === 'stairway') setStairway((m) => m + 1)
         addRipple(spot.position, quest.category)
       }
-      setMoments((all) =>
-        all.map((m) => (m.status === 'approved' && Math.random() < 0.25 ? { ...m, heyYouToo: m.heyYouToo + 1 } : m)),
-      )
-      if (tick % 9 === 0 && incoming < incomingMoments.length) {
-        const next = incomingMoments[incoming++]
-        setMoments((all) => [{ ...next, id: `in-${incoming}`, createdAt: t, heyYouToo: 0, status: 'pending' }, ...all])
-      }
     }, TICK_MS)
     return () => clearInterval(timer)
   }, [addRipple])
@@ -180,17 +173,26 @@ export function DashboardPage() {
   const review = useMemo(() => moments.filter((m) => m.status === 'pending').sort((a, b) => b.createdAt - a.createdAt), [moments])
   const shared = useMemo(() => moments.filter((m) => m.status === 'approved').sort((a, b) => b.createdAt - a.createdAt), [moments])
 
-  const approve = useCallback((id: string, text?: string) => {
-    setMoments((all) => all.map((m) => (m.id === id ? { ...m, text: text ?? m.text, status: 'approved', createdAt: Date.now() } : m)))
-  }, [])
-  const reject = useCallback((id: string) => setMoments((all) => all.filter((m) => m.id !== id)), [])
-
   // ----- Desk: create, edit, pause -----
   const flash = (message: string) => {
     setToast(message)
     setTimeout(() => setToast(null), 3500)
   }
   const focusOn = (position: LatLng) => setFocus({ position, key: Date.now() })
+
+  // ----- Review: real submissions from the public pages -----
+  const moderate = (request: Promise<unknown>) =>
+    request.catch(() => flash('That didn’t work. Please try again.')).finally(refresh)
+  const approve = (id: string, text?: string) => {
+    const moment = moments.find((m) => m.id === id)
+    if (moment) moderate(approveEntry(Number(id), text ?? moment.text))
+  }
+  const reject = (id: string) => moderate(deleteEntry(Number(id)))
+
+  /** For the three real challenges, live/pause also changes the public pages. */
+  const publishStatus = (id: string, status: QuestStatus) => {
+    if (isChallenge(id)) moderate(setChallengePaused(id, status !== 'live'))
+  }
 
   const nameFor = (position: LatLng) => {
     const candidates = [
@@ -241,11 +243,20 @@ export function DashboardPage() {
     const latest = quests.find((q) => q.id === draft.id)
     const saved: Quest = { ...(latest ?? draft), ...JSON.parse(editable(draft)), status: status ?? draft.status }
     setQuests((all) => (isNew ? [saved, ...all] : all.map((q) => (q.id === saved.id ? saved : q))))
+    publishStatus(saved.id, saved.status)
     setDraft(null)
     setPicking(false)
     setHoveredId(saved.id)
     setTimeout(() => setHoveredId((h) => (h === saved.id ? null : h)), 1800)
-    flash(isNew && saved.status === 'live' ? 'Quest is live. 20 stickers are ready to print.' : isNew ? 'Saved as draft.' : 'Changes saved.')
+    flash(
+      isChallenge(saved.id)
+        ? 'Saved on this desk. The public page keeps its own text.'
+        : isNew && saved.status === 'live'
+          ? 'Quest is live. 20 stickers are ready to print.'
+          : isNew
+            ? 'Saved as draft.'
+            : 'Changes saved.',
+    )
   }
 
   const toggleStatus = (id: string) => {
@@ -253,6 +264,7 @@ export function DashboardPage() {
     if (!quest || quest.status === 'draft') return
     const status: QuestStatus = quest.status === 'live' ? 'paused' : 'live'
     setQuests((all) => all.map((q) => (q.id === id ? { ...q, status } : q)))
+    publishStatus(id, status)
     if (draft?.id === id) {
       setDraft((d) => (d ? { ...d, status } : d))
       setOriginal((o) => (o ? { ...o, status } : o))
@@ -300,6 +312,7 @@ export function DashboardPage() {
         scans={kpi.scansToday}
         stairway={stairway}
         moments={shared}
+        joinUrl={challenges.wallUrl}
         onExit={() => setMode('desk')}
       />
     )
@@ -394,9 +407,15 @@ export function DashboardPage() {
             {reviewTab === 'review' ? (
               <ReviewQueue items={review} now={now} onApprove={approve} onReject={reject} />
             ) : (
-              <MomentsFeed items={shared} now={now} />
+              <MomentsFeed items={shared} now={now} onRemove={reject} />
             )}
           </Sheet>
+        )}
+
+        {challenges.offline && (
+          <div className="toast" role="alert">
+            <Icon name="alert" size={16} /> Backend unreachable
+          </div>
         )}
 
         {toast && (

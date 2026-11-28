@@ -1,7 +1,12 @@
 from fastapi import APIRouter
 
-from app.api.routes import health
+from app.api.routes import challenges, health, moderation
 
 # Add new route modules in app/api/routes/ and include them here.
-api_router = APIRouter(prefix="/api")
-api_router.include_router(health.router)
+# public_router is reachable by everyone, admin_router only through the admin app.
+public_router = APIRouter(prefix="/api")
+public_router.include_router(health.router)
+public_router.include_router(challenges.router)
+
+admin_router = APIRouter(prefix="/api")
+admin_router.include_router(moderation.router)

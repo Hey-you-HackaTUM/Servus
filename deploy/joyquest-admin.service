@@ -1,0 +1,11 @@
+[Unit]
+Description=Joyquest admin app (quest desk, tailnet only)
+
+[Service]
+WorkingDirectory=%h/joyquest/backend
+ExecStart=%h/joyquest/.venv/bin/uvicorn app.admin:app --host 127.0.0.1 --port 8101
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

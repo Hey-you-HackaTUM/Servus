@@ -33,7 +33,7 @@ export function ReviewQueue({ items, now, onApprove, onReject }: Props) {
 
   return (
     <section className="review" aria-label="Moments waiting for review">
-      <p className="sheet-note">An AI checks every moment first. A person decides what goes on the city displays.</p>
+      <p className="sheet-note">Nothing goes on the public wall until a person approves it.</p>
 
       {items.length === 0 ? (
         <div className="empty">

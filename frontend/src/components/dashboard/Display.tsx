@@ -15,11 +15,12 @@ type Props = {
   scans: number
   stairway: number
   moments: Moment[]
+  joinUrl: string
   onExit: () => void
 }
 
 /** Full-screen live view for a public screen, e.g. in the city hall. Readable from a distance, no controls. */
-export function Display({ map, total, today, scans, stairway, moments, onExit }: Props) {
+export function Display({ map, total, today, scans, stairway, moments, joinUrl, onExit }: Props) {
   const [index, setIndex] = useState(0)
   const [qr, setQr] = useState('')
 
@@ -29,11 +30,11 @@ export function Display({ map, total, today, scans, stairway, moments, onExit }:
   }, [])
 
   useEffect(() => {
-    // Points to this app's own citizen entry (not built yet); the sticker id says where it was scanned.
-    QRCode.toString(`${window.location.origin}/s/RATHAUS`, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#F2D874' } })
+    // Points to the public wall with all challenges.
+    QRCode.toString(joinUrl, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#F2D874' } })
       .then(setQr)
       .catch(() => setQr(''))
-  }, [])
+  }, [joinUrl])
 
   const moment = moments.length ? moments[index % moments.length] : null
   const climbed = Math.min(stairway / STAIRWAY.target, 1)

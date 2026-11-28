@@ -26,6 +26,13 @@ uvicorn app.main:app --reload
 
 Tests: `pytest` (inside `backend/`, venv active)
 
+`app.main` is the development app with all routes. Deployments run two separate apps:
+
+| App | Module | Contains | Access |
+|---|---|---|---|
+| Public | `app.public` | wall, challenge pages, public API | everyone |
+| Admin | `app.admin` | quest desk, moderation API | private network only, **it has no login** |
+
 ## Run the frontend
 
 ```bash
@@ -35,3 +42,28 @@ npm run dev
 ```
 
 Build: `npm run build` · Lint: `npm run lint`
+
+## Pages
+
+| Page | Dev address | Deployed |
+|---|---|---|
+| Wall with all challenges and QR codes | `/wall` | public app |
+| Meme challenge | `/c/meme` | public app |
+| Coffee challenge | `/c/coffee` | public app |
+| Compliment board | `/c/compliments` | public app |
+| Quest desk (admin) | `/admin.html` | admin app, at `/` |
+
+Text submissions stay hidden until someone approves them under **Review** in the quest desk. The live/pause switch of the three challenges works on the public pages. All other quests and numbers on the desk are still mock data.
+
+## Deploy to the Raspberry Pi
+
+```bash
+./deploy/deploy.sh user@host
+```
+
+This builds the frontend locally and restarts the systemd user services `joyquest-public` (port 8100) and `joyquest-admin` (port 8101). Both listen on localhost only. Publish the public one with Tailscale Funnel and the admin one with Tailscale Serve (tailnet only). **Never expose the admin port through Funnel.** The Pi hosts other projects too, so never run `tailscale serve reset` or `tailscale funnel reset`.
+
+- Settings on the Pi: `~/joyquest/backend/.env` (set `PUBLIC_URL`)
+- Data on the Pi: `~/joyquest/data/heyyou.db`
+- Logs: `systemctl --user status joyquest-public`
+- Printable QR codes (on the Pi, in `~/joyquest`): `.venv/bin/python backend/scripts/make_qr.py <public address>`
