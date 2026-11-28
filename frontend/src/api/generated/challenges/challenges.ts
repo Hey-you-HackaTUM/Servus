@@ -25,6 +25,7 @@ import type {
 
 import type {
   Accepted,
+  AiCheckInfo,
   BodyUploadMeme,
   ChallengeList,
   CoffeeStats,
@@ -78,6 +79,119 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetAiCheckInfoUrl = () => {
+
+
+
+
+  return `/api/ai-check`
+}
+
+/**
+ * So the forms can say honestly who looks at a submission.
+ * @summary Get Ai Check Info
+ */
+export const getAiCheckInfo = async ( options?: Parameters<typeof http>[1]): Promise<AiCheckInfo> => {
+
+  return http<AiCheckInfo>(getGetAiCheckInfoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAiCheckInfoQueryKey = () => {
+    return [
+    `/api/ai-check`
+    ] as const;
+    }
+
+
+export const getGetAiCheckInfoQueryOptions = <TData = Awaited<ReturnType<typeof getAiCheckInfo>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCheckInfo>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAiCheckInfoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiCheckInfo>>> = ({ signal }) => getAiCheckInfo({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiCheckInfo>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAiCheckInfoQueryResult = NonNullable<Awaited<ReturnType<typeof getAiCheckInfo>>>
+export type GetAiCheckInfoQueryError = ErrorType<unknown>
+
+
+/**
+ * So the forms can say honestly who looks at a submission.
+ * @summary Get Ai Check Info
+ */
+export function useGetAiCheckInfo<TData = Awaited<ReturnType<typeof getAiCheckInfo>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCheckInfo>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiCheckInfo>>,
+          TError,
+          Awaited<ReturnType<typeof getAiCheckInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * So the forms can say honestly who looks at a submission.
+ * @summary Get Ai Check Info
+ */
+export function useGetAiCheckInfo<TData = Awaited<ReturnType<typeof getAiCheckInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCheckInfo>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiCheckInfo>>,
+          TError,
+          Awaited<ReturnType<typeof getAiCheckInfo>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * So the forms can say honestly who looks at a submission.
+ * @summary Get Ai Check Info
+ */
+export function useGetAiCheckInfo<TData = Awaited<ReturnType<typeof getAiCheckInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCheckInfo>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * So the forms can say honestly who looks at a submission.
+ * @summary Get Ai Check Info
+ */
+export function useGetAiCheckInfo<TData = Awaited<ReturnType<typeof getAiCheckInfo>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCheckInfo>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAiCheckInfoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getGetChallengesUrl = () => {
 

@@ -2665,3 +2665,70 @@ textarea:focus-visible {
 .challenge-status p {
   margin: 0;
 }
+
+/* ---------- Moderation ---------- */
+.mod {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mod-ai {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #f1f1f2;
+}
+.mod-ai.is-off {
+  background: var(--yellow);
+}
+.mod-ai p {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.mod-ai .switch small {
+  display: block;
+}
+.mod-model {
+  display: block;
+  margin-top: 6px;
+  opacity: 0.7;
+}
+.mod-verdict {
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--white);
+  font-size: 13px;
+}
+.mod-verdict strong {
+  display: block;
+}
+.mod-verdict.is-reject {
+  background: var(--ink);
+  color: var(--white);
+}
+.mod-verdict.is-unsure {
+  background: var(--yellow);
+}
+.mod-edit {
+  width: 100%;
+  padding: 8px 12px;
+  border: 2px solid var(--blue);
+  border-radius: 14px;
+  font: 700 15px var(--body);
+}
+.mod-history {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.mod-history summary {
+  cursor: pointer;
+}
+.mod-history ol {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.mod-history li small {
+  display: block;
+  opacity: 0.75;
+}

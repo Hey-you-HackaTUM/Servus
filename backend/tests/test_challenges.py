@@ -207,3 +207,12 @@ def test_openapi_file_is_up_to_date():
 
     stored = json.loads((Path(__file__).parents[1] / "openapi.json").read_text())
     assert stored == app.openapi()
+
+
+def test_visitor_uploads_can_be_switched_off():
+    assert public.get("/api/challenges").json()["memes"]["visitor_uploads"] is True
+    admin.patch("/api/admin/challenges/memes", json={"visitor_uploads": False})
+    assert upload(public).status_code == 403
+    assert upload(admin, "/api/admin/memes", headers=DESK).status_code == 201  # the team still can
+    assert vote("seed-bike-tall", "seed-hack-3am").status_code == 200
+    assert public.get("/api/challenges").json()["memes"]["paused"] is False

@@ -4,10 +4,10 @@ import { useGetCoffee, useGetMemeBoard } from '../../api/generated/challenges/ch
 import type { LiveQuestId } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 
-type Props = { questId: LiveQuestId; done: number; scans: number; onMemes: () => void; onReview: () => void }
+type Props = { questId: LiveQuestId; done: number; scans: number; onReview: () => void }
 
 /** The live numbers of a real challenge, with the action that belongs to it. */
-export function ChallengeStatus({ questId, done, scans, onMemes, onReview }: Props) {
+export function ChallengeStatus({ questId, done, scans, onReview }: Props) {
   const client = useQueryClient()
   const coffee = useGetCoffee({ query: { enabled: questId === 'hack-coffee' } })
   const board = useGetMemeBoard({ query: { enabled: questId === 'hack-memes' } })
@@ -20,14 +20,9 @@ export function ChallengeStatus({ questId, done, scans, onMemes, onReview }: Pro
         <strong>{formatFull(done)}</strong> {unit} · {formatFull(scans)} sticker scans
         {questId === 'hack-memes' && board.data && <> · {board.data.memes.length} memes</>}
       </p>
-      {questId === 'hack-memes' && (
-        <button type="button" className="btn btn-primary btn-small" onClick={onMemes}>
-          Manage memes
-        </button>
-      )}
       {questId === 'hack-kind' && (
         <button type="button" className="btn btn-primary btn-small" onClick={onReview}>
-          Open review
+          Open moderation
         </button>
       )}
       {questId === 'hack-coffee' && (

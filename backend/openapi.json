@@ -27,6 +27,28 @@
         }
       }
     },
+    "/api/ai-check": {
+      "get": {
+        "tags": [
+          "challenges"
+        ],
+        "summary": "Get Ai Check Info",
+        "description": "So the forms can say honestly who looks at a submission.",
+        "operationId": "get_ai_check_info",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCheckInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/challenges": {
       "get": {
         "tags": [
@@ -811,6 +833,197 @@
         }
       }
     },
+    "/api/admin/moderation": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Moderation",
+        "operationId": "get_moderation",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/settings": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Update Moderation Settings",
+        "operationId": "update_moderation_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationSettings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/{kind}/{item_id}/decision": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Decide Item",
+        "operationId": "decide_item",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "compliment",
+                "meme"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/{kind}/{item_id}/recheck": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Recheck Item",
+        "operationId": "recheck_item",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "compliment",
+                "meme"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Item Id"
+            }
+          },
+          {
+            "name": "x-quest-desk",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "X-Quest-Desk"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/coffee/latest": {
       "delete": {
         "tags": [
@@ -986,7 +1199,8 @@
             "type": "string",
             "enum": [
               "pending",
-              "approved"
+              "approved",
+              "rejected"
             ],
             "title": "Status"
           }
@@ -1016,7 +1230,8 @@
             "type": "string",
             "enum": [
               "pending",
-              "approved"
+              "approved",
+              "rejected"
             ],
             "title": "Status"
           }
@@ -1073,7 +1288,8 @@
             "type": "string",
             "enum": [
               "pending",
-              "approved"
+              "approved",
+              "rejected"
             ],
             "title": "Status"
           },
@@ -1094,6 +1310,104 @@
           "created_at"
         ],
         "title": "AdminMeme"
+      },
+      "AiCheck": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "unsure"
+            ],
+            "title": "Decision"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "none",
+              "insult",
+              "hate",
+              "harassment",
+              "threat",
+              "sexual",
+              "violence",
+              "personal_data",
+              "negative",
+              "spam",
+              "manipulation",
+              "other",
+              "unavailable"
+            ],
+            "title": "Category"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "checked_at": {
+            "type": "integer",
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision",
+          "category",
+          "reason",
+          "model",
+          "checked_at"
+        ],
+        "title": "AiCheck"
+      },
+      "AiCheckInfo": {
+        "properties": {
+          "used": {
+            "type": "boolean",
+            "title": "Used"
+          },
+          "automatic": {
+            "type": "boolean",
+            "title": "Automatic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "used",
+          "automatic"
+        ],
+        "title": "AiCheckInfo"
+      },
+      "AiStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "suggest"
+            ],
+            "title": "Mode"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "mode",
+          "model"
+        ],
+        "title": "AiStatus"
       },
       "Body_add_meme": {
         "properties": {
@@ -1157,6 +1471,11 @@
           "paused": {
             "type": "boolean",
             "title": "Paused"
+          },
+          "visitor_uploads": {
+            "type": "boolean",
+            "title": "Visitor Uploads",
+            "default": true
           }
         },
         "type": "object",
@@ -1225,6 +1544,17 @@
               }
             ],
             "title": "Instruction"
+          },
+          "visitor_uploads": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitor Uploads"
           }
         },
         "type": "object",
@@ -1310,6 +1640,36 @@
         ],
         "title": "ComplimentText"
       },
+      "Decision": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 160,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Decision"
+      },
       "Done": {
         "properties": {
           "ok": {
@@ -1374,6 +1734,39 @@
           "status"
         ],
         "title": "Health"
+      },
+      "LogEntry": {
+        "properties": {
+          "at": {
+            "type": "integer",
+            "title": "At"
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "team",
+              "visitor"
+            ],
+            "title": "By"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "by",
+          "action"
+        ],
+        "title": "LogEntry"
       },
       "Meme": {
         "properties": {
@@ -1465,7 +1858,8 @@
                 "type": "string",
                 "enum": [
                   "pending",
-                  "approved"
+                  "approved",
+                  "rejected"
                 ]
               },
               {
@@ -1477,6 +1871,150 @@
         },
         "type": "object",
         "title": "MemeUpdate"
+      },
+      "ModerationItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "compliment",
+              "meme"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "integer",
+            "title": "Created At"
+          },
+          "checking": {
+            "type": "boolean",
+            "title": "Checking"
+          },
+          "ai": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ai",
+                  "team",
+                  "visitor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/LogEntry"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "text",
+          "image",
+          "status",
+          "created_at",
+          "checking",
+          "ai",
+          "decided_by",
+          "decided_at",
+          "history"
+        ],
+        "title": "ModerationItem"
+      },
+      "ModerationOverview": {
+        "properties": {
+          "ai": {
+            "$ref": "#/components/schemas/AiStatus"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModerationItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ai",
+          "items"
+        ],
+        "title": "ModerationOverview"
+      },
+      "ModerationSettings": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "suggest"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "ModerationSettings"
       },
       "NewTag": {
         "properties": {

@@ -5,9 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import admin_router, public_router
 from app.config import settings
+from app.lifespan import moderation_worker
 from app.openapi import operation_id
 
-app = FastAPI(title=settings.app_name, generate_unique_id_function=operation_id)
+app = FastAPI(
+    title=settings.app_name, generate_unique_id_function=operation_id, lifespan=moderation_worker
+)
 
 app.add_middleware(
     CORSMiddleware,

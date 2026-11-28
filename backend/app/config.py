@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     frontend_dist: Path = REPO_ROOT / "frontend" / "dist"
     # Public address of the citizen pages. Every sticker QR code points to <public_url>/<code>.
     public_url: str = "http://localhost:5173"
+    # AI check of submissions (Claude). Without a key, a person reviews everything.
+    anthropic_api_key: str = ""
+    moderation_model: str = "claude-opus-5-5"
+    # Runs the background checks in this process. Off for test runs during a deployment.
+    moderation_worker: bool = True
     # The coffee chart starts counting here (one bar per hour until event_end)
     event_start: datetime = datetime.fromisoformat("2026-11-27T18:00:00+01:00")
     event_end: datetime = datetime.fromisoformat("2026-11-29T14:00:00+01:00")

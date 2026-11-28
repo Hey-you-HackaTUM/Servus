@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Display } from '../components/dashboard/Display'
-import { MomentsFeed } from '../components/dashboard/MomentsFeed'
 import { DeskControls, Sheet, TopBar } from '../components/dashboard/Overlay'
 import type { Mode } from '../components/dashboard/Overlay'
 import { QuestEditor } from '../components/dashboard/QuestEditor'
 import { QuestMap } from '../components/dashboard/QuestMap'
 import type { MapFocus, PlaceDraft, Ripple } from '../components/dashboard/QuestMap'
 import { QuestPanel } from '../components/dashboard/QuestPanel'
-import { ReviewQueue } from '../components/dashboard/ReviewQueue'
+import { ModerationPanel } from '../components/dashboard/ModerationPanel'
 import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
-import { MemeManager } from '../components/dashboard/MemeManager'
+import { MemeSettings } from '../components/dashboard/MemeSettings'
 import { useChallenges } from '../hooks/useChallenges'
 import { isChallenge } from '../lib/challenges'
 import { Icon } from '../lib/icons'
@@ -98,8 +97,6 @@ export function DashboardPage() {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [focus, setFocus] = useState<MapFocus | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
-  const [memesOpen, setMemesOpen] = useState(false)
-  const [reviewTab, setReviewTab] = useState<'review' | 'shared'>('review')
   const [toast, setToast] = useState<string | null>(null)
 
   const questsRef = useRef(quests)
@@ -164,7 +161,7 @@ export function DashboardPage() {
   useEffect(() => {
     if (mode !== 'display') return
     const pop = () => {
-      const approved = momentsRef.current.filter((m) => m.status === 'approved')
+      const approved = momentsRef.current
       if (approved.length) showBubble(approved[Math.floor(Math.random() * approved.length)])
     }
     const first = setTimeout(pop, 1500)
@@ -177,9 +174,6 @@ export function DashboardPage() {
       window.removeEventListener('keydown', onKey)
     }
   }, [mode, showBubble])
-
-  const review = useMemo(() => moments.filter((m) => m.status === 'pending').sort((a, b) => b.createdAt - a.createdAt), [moments])
-  const shared = useMemo(() => moments.filter((m) => m.status === 'approved').sort((a, b) => b.createdAt - a.createdAt), [moments])
 
   // ----- Desk: create, edit, pause -----
   const flash = (message: string) => {
@@ -194,19 +188,7 @@ export function DashboardPage() {
       .then(() => success && flash(success))
       .catch(() => flash('That didn’t work. Please try again.'))
       .finally(refresh)
-  const approve = (id: string, text?: string) => {
-    const moment = moments.find((m) => m.id === id)
-    if (moment) report(challenges.approve(id, text ?? moment.text))
-  }
-  const reject = (id: string) => report(challenges.remove(id))
-  const openMemes = () => {
-    setReviewOpen(false)
-    setMemesOpen(true)
-  }
-  const openReview = () => {
-    setMemesOpen(false)
-    setReviewOpen(true)
-  }
+  const openReview = () => setReviewOpen(true)
 
   const nameFor = (position: LatLng) => {
     const candidates = [
@@ -387,7 +369,7 @@ export function DashboardPage() {
         today={kpi.completionsToday}
         scans={kpi.scansToday}
         stairway={stairway}
-        moments={shared.filter((m) => !m.image)}
+        moments={moments}
         joinUrl={challenges.joinUrl}
         onExit={() => setMode('desk')}
       />
@@ -397,11 +379,9 @@ export function DashboardPage() {
   return (
     <div className="desk">
       <TopBar
-        reviewCount={review.length}
+        reviewCount={challenges.reviewCount}
         reviewOpen={reviewOpen}
         onReview={() => (reviewOpen ? setReviewOpen(false) : openReview())}
-        memesOpen={memesOpen}
-        onMemes={() => (memesOpen ? setMemesOpen(false) : openMemes())}
         onDisplay={() => setMode('display')}
       />
 
@@ -424,13 +404,13 @@ export function DashboardPage() {
             onToggleStatus={() => toggleStatus(draft.id)}
             onPreview={() => openCitizenView(draft)}
             onSetPlace={place}
+            memes={draft.id === 'hack-memes' ? <MemeSettings /> : undefined}
             status={
               isChallenge(draft.id) ? (
                 <ChallengeStatus
                   questId={draft.id}
                   done={quests.find((q) => q.id === draft.id)?.completions ?? 0}
                   scans={quests.find((q) => q.id === draft.id)?.scans ?? 0}
-                  onMemes={openMemes}
                   onReview={openReview}
                 />
               ) : undefined
@@ -448,7 +428,7 @@ export function DashboardPage() {
         )}
       </aside>
 
-      <main className={`mapzone ${reviewOpen || memesOpen ? 'has-sheet' : ''}`}>
+      <main className={`mapzone ${reviewOpen ? 'has-sheet' : ''}`}>
         <QuestMap
           mode="desk"
           quests={mapQuests}
@@ -483,31 +463,8 @@ export function DashboardPage() {
         />
 
         {reviewOpen && (
-          <Sheet
-            title="Review"
-            onClose={() => setReviewOpen(false)}
-            tabs={
-              <div className="tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={reviewTab === 'review'} className={reviewTab === 'review' ? 'is-active' : ''} onClick={() => setReviewTab('review')}>
-                  Needs you <span>{review.length}</span>
-                </button>
-                <button type="button" role="tab" aria-selected={reviewTab === 'shared'} className={reviewTab === 'shared' ? 'is-active' : ''} onClick={() => setReviewTab('shared')}>
-                  On displays <span>{shared.length}</span>
-                </button>
-              </div>
-            }
-          >
-            {reviewTab === 'review' ? (
-              <ReviewQueue items={review} now={now} onApprove={approve} onReject={reject} />
-            ) : (
-              <MomentsFeed items={shared} now={now} onRemove={reject} />
-            )}
-          </Sheet>
-        )}
-
-        {memesOpen && (
-          <Sheet title="Memes" onClose={() => setMemesOpen(false)}>
-            <MemeManager />
+          <Sheet title="Moderation" onClose={() => setReviewOpen(false)}>
+            <ModerationPanel now={now} />
           </Sheet>
         )}
 

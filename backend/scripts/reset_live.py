@@ -26,7 +26,9 @@ def reset(remove_starter_memes: bool = False) -> None:
     tags.seed()
 
     gone = [key("coffee", "cups"), key("memes", "votes"), key("memes", "last_duel")]
-    gone += [key("compliments", "pending"), key("compliments", "approved")]
+    gone += [key("compliments", status) for status in ("pending", "approved", "rejected")]
+    gone += list(db.scan_iter(key("review", "compliment", "*")))
+    gone += list(db.scan_iter(key("reviewlog", "compliment", "*")))
     gone += list(db.scan_iter(key("compliment", "*"))) + list(db.scan_iter(key("voted", "*")))
     db.delete(*gone)
 

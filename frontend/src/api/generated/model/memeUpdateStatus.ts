@@ -11,4 +11,5 @@ export type MemeUpdateStatus = typeof MemeUpdateStatus[keyof typeof MemeUpdateSt
 export const MemeUpdateStatus = {
   pending: 'pending',
   approved: 'approved',
+  rejected: 'rejected',
 } as const;

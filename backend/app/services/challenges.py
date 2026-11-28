@@ -26,6 +26,7 @@ def get(slug: str) -> dict:
         "title": stored.get("title", title),
         "instruction": stored.get("instruction", instruction),
         "paused": stored.get("paused") == "1",
+        "visitor_uploads": stored.get("visitor_uploads", "1") == "1",
     }
 
 
@@ -35,8 +36,9 @@ def get_all() -> dict:
 
 def update(slug: str, changes: dict) -> dict:
     fields = {k: v for k, v in changes.items() if v is not None}
-    if "paused" in fields:
-        fields["paused"] = "1" if fields["paused"] else "0"
+    for flag in ("paused", "visitor_uploads"):
+        if flag in fields:
+            fields[flag] = "1" if fields[flag] else "0"
     if fields:
         client().hset(key("challenge", slug), mapping=fields)
     return get(slug)

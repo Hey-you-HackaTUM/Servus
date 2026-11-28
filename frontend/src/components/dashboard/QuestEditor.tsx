@@ -25,10 +25,11 @@ type Props = {
   onPreview: () => void
   onSetPlace: (place: PlaceDraft) => void
   status?: ReactNode // replaces the mock numbers for the real challenges
+  memes?: ReactNode // upload and manage pictures, for the real meme battle
 }
 
 /** Create and edit a quest. The map and the phone preview update while you type. */
-export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPick, onAtPlace, onAnywhere, onBack, onSave, onToggleStatus, onPreview, onSetPlace, status }: Props) {
+export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPick, onAtPlace, onAnywhere, onBack, onSave, onToggleStatus, onPreview, onSetPlace, status, memes }: Props) {
   const title = useRef<HTMLInputElement>(null)
   const anywhere = draft.place === null && !picking
   const valid = draft.title.trim().length >= 3 && (draft.place !== null || anywhere)
@@ -231,11 +232,13 @@ export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPic
               </div>
             )}
 
-            {draft.mechanic === 'meme' && (
-              <p className="block-note">
-                People upload their own memes and tap the funnier of two. Both are optional: nobody has to vote to post, or post to vote.
-              </p>
-            )}
+            {draft.mechanic === 'meme' &&
+              (memes ?? (
+                <p className="block-note">
+                  People tap the funnier of two memes. Picture uploads work in “Meme of hackaTUM” for now: new quests are not
+                  connected to the backend yet.
+                </p>
+              ))}
           </div>
         )}
 
@@ -243,8 +246,8 @@ export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPic
           <Icon name={MECHANICS[draft.mechanic].moderated ? 'inbox' : 'check'} size={14} />
           {MECHANICS[draft.mechanic].moderated
             ? draft.mechanic === 'meme'
-              ? 'Every upload is AI-checked and approved in Review before anyone can vote on it.'
-              : 'Every answer is AI-checked and approved in Review before anyone sees it.'
+              ? 'Visitor uploads are checked before anyone can vote on them. See Moderation.'
+              : 'Answers are checked before anyone sees them. See Moderation.'
             : draft.mechanic === 'ranking'
               ? 'Only pictures you provide, so there is nothing to moderate.'
               : 'No free text, so there is nothing to moderate.'}

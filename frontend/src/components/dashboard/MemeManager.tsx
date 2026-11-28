@@ -47,7 +47,7 @@ export function MemeManager() {
         <Icon name="plus" size={16} /> {progress ?? 'Add memes'}
         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={progress !== null} onChange={upload} />
       </label>
-      <p className="sheet-note">Your uploads are live at once. Uploads from visitors wait here until you approve them.</p>
+      <p className="block-note">Your uploads are live at once. Visitor uploads show up here and under Moderation.</p>
       {failed.map((message) => (
         <p key={message} className="memes-error" role="alert">
           {message}
@@ -93,9 +93,15 @@ function MemeRow({ meme, onRename, onApprove, onDelete }: RowProps) {
           }}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
-        <small>{meme.status === 'pending' ? 'Waiting for your OK' : `${meme.duels} duels · ${meme.wins} won · score ${Math.round(meme.rating)}`}</small>
+        <small>
+          {meme.status === 'pending'
+            ? 'Waiting for your OK'
+            : meme.status === 'rejected'
+              ? 'Rejected, not public (details in Moderation)'
+              : `${meme.duels} duels · ${meme.wins} won · score ${Math.round(meme.rating)}`}
+        </small>
         <span>
-          {meme.status === 'pending' && (
+          {meme.status !== 'approved' && (
             <button type="button" className="btn btn-primary btn-small" onClick={onApprove}>
               Approve
             </button>

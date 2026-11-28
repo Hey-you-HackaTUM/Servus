@@ -11,4 +11,5 @@ export type AdminComplimentStatus = typeof AdminComplimentStatus[keyof typeof Ad
 export const AdminComplimentStatus = {
   pending: 'pending',
   approved: 'approved',
+  rejected: 'rejected',
 } as const;

@@ -7,6 +7,7 @@ import {
   getGetCoffeeQueryKey,
   getGetMemeBoardQueryKey,
   useCountCoffee,
+  useGetAiCheckInfo,
   useGetCoffee,
   useGetMemeBoard,
   useSendCompliment,
@@ -25,10 +26,10 @@ import { CUP_LITRES } from '../../mocks/hackatumData'
 import { Done } from './Done'
 import { ToOverview } from './ToOverview'
 
-export function LiveFlow({ quest }: { quest: LiveQuestId }) {
+export function LiveFlow({ quest, uploads }: { quest: LiveQuestId; uploads: boolean }) {
   if (quest === 'hack-coffee') return <CoffeeFlow />
   if (quest === 'hack-kind') return <ComplimentFlow />
-  return <MemeFlow />
+  return <MemeFlow uploads={uploads} />
 }
 
 function Failure({ error }: { error: ApiError | null }) {
@@ -42,6 +43,19 @@ function Failure({ error }: { error: ApiError | null }) {
       {message}
     </p>
   )
+}
+
+/** Says who looks at a submission, depending on how the check is set up right now. */
+function useCheckNotes() {
+  const { data } = useGetAiCheckInfo()
+  return {
+    chip: data?.used ? 'Checked by AI and our team' : 'Checked by our team',
+    after: data?.automatic
+      ? 'An AI checks it first. If it is unsure, a person looks.'
+      : data?.used
+        ? 'A person decides, with help from an AI check.'
+        : 'A person gives it a quick look.',
+  }
 }
 
 /* ---------------- coffee ---------------- */
@@ -86,11 +100,12 @@ const MAX_COMPLIMENT = 160
 function ComplimentFlow() {
   const [text, setText] = useState('')
   const send = useSendCompliment<ApiError>()
+  const notes = useCheckNotes()
 
   if (send.isSuccess)
     return (
       <Done title="Thanks!">
-        <p>A person gives it a quick look, then it shows up on the big screen at hackaTUM.</p>
+        <p>{notes.after} If it passes, it shows up on the big screen.</p>
         <ToOverview
           scene="kind"
           sent
@@ -112,6 +127,7 @@ function ComplimentFlow() {
       <div className="c-chips">
         <span>No names, please</span>
         <span>{MAX_COMPLIMENT - text.length} characters left</span>
+        <span>{notes.chip}</span>
       </div>
       <button type="submit" className="c-btn" disabled={text.trim().length < 3 || send.isPending}>
         {send.isPending ? 'Sending…' : 'Send'} <Icon name="send" size={16} />
@@ -163,7 +179,7 @@ function TopThree({ memes }: { memes: Meme[] }) {
   )
 }
 
-function MemeFlow() {
+function MemeFlow({ uploads }: { uploads: boolean }) {
   const client = useQueryClient()
   const { data, isError } = useGetMemeBoard({ query: { refetchInterval: 10_000 } })
   const [view, setView] = useState<'vote' | 'upload' | 'top'>('vote')
@@ -198,7 +214,7 @@ function MemeFlow() {
     next()
   }
 
-  if (view === 'upload') return <MemeUpload onBack={() => setView('vote')} />
+  if (view === 'upload' && uploads) return <MemeUpload onBack={() => setView('vote')} />
   if (!data) return <p className="c-small">{isError ? 'No connection. We keep trying.' : 'Loading memes…'}</p>
   if (voted >= roundEnd)
     return (
@@ -212,10 +228,12 @@ function MemeFlow() {
   if (data.memes.length < 2)
     return (
       <div className="c-form">
-        <p className="c-small">The battle starts as soon as two memes are in. Got a good one?</p>
-        <button type="button" className="c-btn" onClick={() => setView('upload')}>
-          <Icon name="meme" size={18} /> Upload your meme
-        </button>
+        <p className="c-small">The battle starts as soon as two memes are in.{uploads && ' Got a good one?'}</p>
+        {uploads && (
+          <button type="button" className="c-btn" onClick={() => setView('upload')}>
+            <Icon name="meme" size={18} /> Upload your meme
+          </button>
+        )}
       </div>
     )
 
@@ -267,12 +285,16 @@ function MemeFlow() {
           <Failure error={vote.error} />
         </>
       )}
-      <div className="c-divider">
-        <span>Got a meme?</span>
-      </div>
-      <button type="button" className="c-btn c-btn--ghost" onClick={() => setView('upload')}>
-        <Icon name="meme" size={18} /> Upload your meme
-      </button>
+      {uploads && (
+        <>
+          <div className="c-divider">
+            <span>Got a meme?</span>
+          </div>
+          <button type="button" className="c-btn c-btn--ghost" onClick={() => setView('upload')}>
+            <Icon name="meme" size={18} /> Upload your meme
+          </button>
+        </>
+      )}
     </div>
   )
 }
@@ -282,6 +304,7 @@ function MemeUpload({ onBack }: { onBack: () => void }) {
   const [preview, setPreview] = useState('')
   const [title, setTitle] = useState('')
   const upload = useUploadMeme<ApiError>()
+  const notes = useCheckNotes()
 
   useEffect(() => () => URL.revokeObjectURL(preview), [preview])
 
@@ -292,7 +315,7 @@ function MemeUpload({ onBack }: { onBack: () => void }) {
   if (upload.isSuccess)
     return (
       <Done title="Thanks!">
-        <p>After a quick check your meme joins the battle.</p>
+        <p>{notes.after} If it passes, your meme joins the battle.</p>
         <ToOverview scene="memes" sent stayLabel="Back to voting" onStay={onBack} />
       </Done>
     )
@@ -324,7 +347,7 @@ function MemeUpload({ onBack }: { onBack: () => void }) {
       </label>
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Add a line (optional)" aria-label="Title" />
       <div className="c-chips">
-        <span>Checked before it joins</span>
+        <span>{notes.chip}</span>
         <span>No faces or names, please</span>
       </div>
       <button type="button" className="c-btn" disabled={!file || upload.isPending} onClick={send}>

@@ -9,4 +9,5 @@ export interface ChallengeUpdate {
   paused?: boolean | null;
   title?: string | null;
   instruction?: string | null;
+  visitor_uploads?: boolean | null;
 }

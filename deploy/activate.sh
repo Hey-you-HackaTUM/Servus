@@ -63,7 +63,7 @@ pids=()
 trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT
 for pair in "public 8190" "admin 8191"; do
   read -r app port <<<"$pair"
-  (cd "$RELEASE/backend" && exec "$RELEASE/.venv/bin/uvicorn" "app.$app:app" --port "$port" >"$RELEASE/test-$app.log" 2>&1 9>&-) &
+  (cd "$RELEASE/backend" && MODERATION_WORKER=0 exec "$RELEASE/.venv/bin/uvicorn" "app.$app:app" --port "$port" >"$RELEASE/test-$app.log" 2>&1 9>&-) &
   pids+=($!)
 done
 if ! { wait_for 8190 && wait_for 8191 && verify 8190 8191; }; then

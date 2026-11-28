@@ -106,6 +106,11 @@ def pending_count() -> int:
     return sum(1 for m in _raw_all() if m.get("status") == "pending")
 
 
+def raw_uploads() -> list[dict]:
+    """Memes that people or the team uploaded (without the starter memes)."""
+    return [m for m in _raw_all() if not m["id"].startswith("seed-")]
+
+
 def add(title: str, image_name: str, status: str) -> dict:
     seed()
     db = client()

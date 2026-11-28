@@ -21,7 +21,8 @@ from app.models.challenges import (
     Slug,
     one_line,
 )
-from app.services import challenges, coffee, compliments, media, memes
+from app.models.moderation import Decision, Kind, ModerationOverview, ModerationSettings
+from app.services import challenges, coffee, compliments, media, memes, moderation
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -53,11 +54,15 @@ def add_meme(
     title: Annotated[str, Form(max_length=MAX_TITLE)] = "",
 ) -> dict:
     """Memes added by the team are live right away."""
-    return memes.add(one_line(title), store_upload(image), "approved")
+    meme = memes.add(one_line(title), store_upload(image), "approved")
+    moderation.submitted("meme", meme["id"], by="team")
+    return meme
 
 
 @router.patch("/memes/{meme_id}", response_model=AdminMeme)
 def update_meme(meme_id: str, changes: MemeUpdate) -> dict:
+    if changes.status in ("approved", "rejected"):
+        moderation.decide("meme", meme_id, changes.status)
     meme = memes.update(meme_id, changes.model_dump())
     if meme is None:
         raise HTTPException(404, "Meme not found")
@@ -68,6 +73,7 @@ def update_meme(meme_id: str, changes: MemeUpdate) -> dict:
 def delete_meme(meme_id: str) -> Done:
     if not memes.delete(meme_id):
         raise HTTPException(404, "Meme not found")
+    moderation.forget("meme", meme_id)
     return Done()
 
 
@@ -89,7 +95,7 @@ def list_compliments() -> list[dict]:
 
 @router.post("/compliments/{compliment_id}/approve", response_model=Done)
 def approve_compliment(compliment_id: str, body: ComplimentText) -> Done:
-    if not compliments.approve(compliment_id, body.text):
+    if not moderation.decide("compliment", compliment_id, "approved", body.text):
         raise HTTPException(404, "Compliment not found")
     return Done()
 
@@ -98,6 +104,36 @@ def approve_compliment(compliment_id: str, body: ComplimentText) -> Done:
 def delete_compliment(compliment_id: str) -> Done:
     if not compliments.delete(compliment_id):
         raise HTTPException(404, "Compliment not found")
+    moderation.forget("compliment", compliment_id)
+    return Done()
+
+
+# ---------- moderation: everything submitted, with the AI's advice and every decision ----------
+
+
+@router.get("/moderation", response_model=ModerationOverview)
+def get_moderation() -> dict:
+    return moderation.overview()
+
+
+@router.put("/moderation/settings", response_model=ModerationSettings)
+def update_moderation_settings(settings_: ModerationSettings) -> ModerationSettings:
+    moderation.set_mode(settings_.mode)
+    return settings_
+
+
+@router.post("/moderation/{kind}/{item_id}/decision", response_model=Done)
+def decide_item(kind: Kind, item_id: str, decision: Decision) -> Done:
+    text = decision.text if kind == "compliment" else None
+    if not moderation.decide(kind, item_id, decision.status, text):
+        raise HTTPException(404, "Not found")
+    return Done()
+
+
+@router.post("/moderation/{kind}/{item_id}/recheck", response_model=Done)
+def recheck_item(kind: Kind, item_id: str, x_quest_desk: Annotated[str, Header()]) -> Done:
+    if not moderation.recheck(kind, item_id):
+        raise HTTPException(404, "Not found")
     return Done()
 
 

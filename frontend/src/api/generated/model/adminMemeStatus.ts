@@ -11,4 +11,5 @@ export type AdminMemeStatus = typeof AdminMemeStatus[keyof typeof AdminMemeStatu
 export const AdminMemeStatus = {
   pending: 'pending',
   approved: 'approved',
+  rejected: 'rejected',
 } as const;

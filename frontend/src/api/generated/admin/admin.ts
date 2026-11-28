@@ -32,10 +32,13 @@ import type {
   ChallengeUpdate,
   CoffeeStats,
   ComplimentText,
+  Decision,
   Done,
   HTTPValidationError,
   ListTagsParams,
   MemeUpdate,
+  ModerationOverview,
+  ModerationSettings,
   NewTag,
   Tag,
   TagUpdate
@@ -921,6 +924,324 @@ export const useDeleteCompliment = <TError = ErrorType<HTTPValidationError>,
         TContext
       > => {
       return useMutation(getDeleteComplimentMutationOptions(options), queryClient);
+    }
+    export const getGetModerationUrl = () => {
+
+
+
+
+  return `/api/admin/moderation`
+}
+
+/**
+ * @summary Get Moderation
+ */
+export const getModeration = async ( options?: Parameters<typeof http>[1]): Promise<ModerationOverview> => {
+
+  return http<ModerationOverview>(getGetModerationUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetModerationQueryKey = () => {
+    return [
+    `/api/admin/moderation`
+    ] as const;
+    }
+
+
+export const getGetModerationQueryOptions = <TData = Awaited<ReturnType<typeof getModeration>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModeration>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetModerationQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getModeration>>> = ({ signal }) => getModeration({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getModeration>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetModerationQueryResult = NonNullable<Awaited<ReturnType<typeof getModeration>>>
+export type GetModerationQueryError = ErrorType<unknown>
+
+
+/** @summary Get Moderation */
+export function useGetModeration<TData = Awaited<ReturnType<typeof getModeration>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModeration>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getModeration>>,
+          TError,
+          Awaited<ReturnType<typeof getModeration>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Moderation */
+export function useGetModeration<TData = Awaited<ReturnType<typeof getModeration>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModeration>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getModeration>>,
+          TError,
+          Awaited<ReturnType<typeof getModeration>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Moderation */
+export function useGetModeration<TData = Awaited<ReturnType<typeof getModeration>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModeration>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Moderation */
+export function useGetModeration<TData = Awaited<ReturnType<typeof getModeration>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModeration>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetModerationQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getUpdateModerationSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/moderation/settings`
+}
+
+/**
+ * @summary Update Moderation Settings
+ */
+export const updateModerationSettings = async (moderationSettings: ModerationSettings, options?: Parameters<typeof http>[1]): Promise<ModerationSettings> => {
+
+  return http<ModerationSettings>(getUpdateModerationSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(moderationSettings)
+  }
+);}
+
+
+
+
+
+export const getUpdateModerationSettingsMutationKey = () => ['updateModerationSettings'] as const;
+
+export const getUpdateModerationSettingsMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateModerationSettings>>, TError,UpdateModerationSettingsMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateModerationSettings>>, TError,UpdateModerationSettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateModerationSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateModerationSettings>>, UpdateModerationSettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateModerationSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateModerationSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateModerationSettings>>>
+    export type UpdateModerationSettingsMutationBody = ModerationSettings
+    export type UpdateModerationSettingsMutationError = ErrorType<HTTPValidationError>
+    export type UpdateModerationSettingsMutationVariables = {data: ModerationSettings}
+
+    /** @summary Update Moderation Settings */
+export const useUpdateModerationSettings = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateModerationSettings>>, TError,UpdateModerationSettingsMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateModerationSettings>>,
+        TError,
+        UpdateModerationSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateModerationSettingsMutationOptions(options), queryClient);
+    }
+    export const getDecideItemUrl = (kind: 'compliment' | 'meme',
+    itemId: string,) => {
+
+
+
+
+  return `/api/admin/moderation/${kind}/${itemId}/decision`
+}
+
+/**
+ * @summary Decide Item
+ */
+export const decideItem = async (kind: 'compliment' | 'meme',
+    itemId: string,
+    decision: Decision, options?: Parameters<typeof http>[1]): Promise<Done> => {
+
+  return http<Done>(getDecideItemUrl(kind,itemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(decision)
+  }
+);}
+
+
+
+
+
+export const getDecideItemMutationKey = () => ['decideItem'] as const;
+
+export const getDecideItemMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideItem>>, TError,DecideItemMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideItem>>, TError,DecideItemMutationVariables, TContext> => {
+
+const mutationKey = getDecideItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideItem>>, DecideItemMutationVariables> = (props) => {
+          const {kind,itemId,data} = props ?? {};
+
+          return  decideItem(kind,itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideItemMutationResult = NonNullable<Awaited<ReturnType<typeof decideItem>>>
+    export type DecideItemMutationBody = Decision
+    export type DecideItemMutationError = ErrorType<HTTPValidationError>
+    export type DecideItemMutationVariables = {kind: 'compliment' | 'meme';itemId: string;data: Decision}
+
+    /** @summary Decide Item */
+export const useDecideItem = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideItem>>, TError,DecideItemMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideItem>>,
+        TError,
+        DecideItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideItemMutationOptions(options), queryClient);
+    }
+    export const getRecheckItemUrl = (kind: 'compliment' | 'meme',
+    itemId: string,) => {
+
+
+
+
+  return `/api/admin/moderation/${kind}/${itemId}/recheck`
+}
+
+/**
+ * @summary Recheck Item
+ */
+export const recheckItem = async (kind: 'compliment' | 'meme',
+    itemId: string, options?: Parameters<typeof http>[1]): Promise<Done> => {
+
+  return http<Done>(getRecheckItemUrl(kind,itemId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRecheckItemMutationKey = () => ['recheckItem'] as const;
+
+export const getRecheckItemMutationOptions = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recheckItem>>, TError,RecheckItemMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof recheckItem>>, TError,RecheckItemMutationVariables, TContext> => {
+
+const mutationKey = getRecheckItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recheckItem>>, RecheckItemMutationVariables> = (props) => {
+          const {kind,itemId} = props ?? {};
+
+          return  recheckItem(kind,itemId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecheckItemMutationResult = NonNullable<Awaited<ReturnType<typeof recheckItem>>>
+
+    export type RecheckItemMutationError = ErrorType<HTTPValidationError>
+    export type RecheckItemMutationVariables = {kind: 'compliment' | 'meme';itemId: string}
+
+    /** @summary Recheck Item */
+export const useRecheckItem = <TError = ErrorType<HTTPValidationError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recheckItem>>, TError,RecheckItemMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recheckItem>>,
+        TError,
+        RecheckItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecheckItemMutationOptions(options), queryClient);
     }
     export const getRemoveLatestCoffeeUrl = () => {
 

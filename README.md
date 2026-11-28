@@ -71,7 +71,29 @@ Commit both. A test and the CI fail if they are out of date. The function name o
 
 Old addresses (`/`, `/wall`, `/c/…`) forward to the new pages on the public app. A sticker's code is looked up in the backend (`/api/tags/<code>`), which says which quest it opens. Stickers are made in the desk (quest editor → QR stickers).
 
-**Quest desk:** *Review* approves compliments and meme uploads. *Memes* adds new memes at any time (live at once) and removes them. The editor of a challenge changes its title and text and switches it live or paused.
+**Quest desk:** *Moderation* shows every submission (see below). The editor of a challenge changes its title and text and switches it live or paused. In the meme battle’s editor, the team adds memes at any time (live at once), removes them and decides whether visitors may upload their own.
+
+## Moderation (AI check)
+
+Visitor compliments and memes are checked by Claude (`backend/app/services/ai_check.py`, which holds the rules as a system prompt):
+
+| AI result | What happens in automatic mode |
+|---|---|
+| clearly fine | approved and published |
+| clearly not OK (insulting, hostile, not positive, personal data, …) | rejected, never public |
+| unsure, or any error | waits for a person |
+
+In the quest desk under **Moderation**, staff see everything that is waiting, approved or rejected, with the AI’s reason and a history of every decision. They can overrule each one (a person’s decision always wins), take something down, ask the AI again, or delete an entry for good. A switch turns automatic decisions off, so the AI only advises. Memes uploaded by the team are not sent to the AI.
+
+**Without an API key a person reviews everything.** To switch the check on, set `ANTHROPIC_API_KEY` on the server in `~/joyquest/shared/env` (never in the repository) and restart both services. This command asks for the key without showing it:
+
+```bash
+ssh -t user@host 'read -rsp "Anthropic API key: " K && echo && sed -i "/^ANTHROPIC_API_KEY=/d" ~/joyquest/shared/env && echo "ANTHROPIC_API_KEY=$K" >> ~/joyquest/shared/env && chmod 600 ~/joyquest/shared/env && systemctl --user restart joyquest-public joyquest-admin && echo done'
+```
+
+Then test the rules with the real model: `cd ~/joyquest/current/backend && ../.venv/bin/python scripts/check_moderation.py`. The model can be changed with `MODERATION_MODEL`.
+
+**Privacy:** with the check on, submitted texts and pictures are sent to Anthropic’s API. The forms say that an AI checks them. Before real city use, this needs a data protection review. The provider is isolated in `ai_check.py`, so another model, including a self-hosted one, can replace it.
 
 ## Deploy to the server
 

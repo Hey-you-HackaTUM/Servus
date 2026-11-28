@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from app.api.router import public_router
+from app.lifespan import moderation_worker
 from app.limits import BodyLimit
 from app.web import serve_frontend
 
@@ -16,7 +17,7 @@ MOVED = {
     "/c/compliments": "/compliment",
 }
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=moderation_worker)
 app.add_middleware(BodyLimit)
 app.include_router(public_router)
 

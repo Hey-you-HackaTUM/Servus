@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Slug = Literal["memes", "coffee", "compliments"]
-Status = Literal["pending", "approved"]
+Status = Literal["pending", "approved", "rejected"]
 
 MAX_COMPLIMENT = 160
 MAX_TITLE = 60
@@ -18,6 +18,7 @@ class Challenge(BaseModel):
     title: str
     instruction: str
     paused: bool
+    visitor_uploads: bool = True  # only used by the meme battle
 
 
 class ChallengeList(BaseModel):
@@ -32,12 +33,18 @@ class ChallengeUpdate(BaseModel):
     paused: bool | None = None
     title: str | None = Field(default=None, min_length=3, max_length=MAX_TITLE)
     instruction: str | None = Field(default=None, max_length=160)
+    visitor_uploads: bool | None = None
 
 
 class Accepted(BaseModel):
     """A submission was stored and waits for review."""
 
     status: Status
+
+
+class AiCheckInfo(BaseModel):
+    used: bool  # submissions are sent to an AI service
+    automatic: bool  # and it decides clear cases by itself
 
 
 class Done(BaseModel):

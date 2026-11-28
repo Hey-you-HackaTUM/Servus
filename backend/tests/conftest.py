@@ -13,5 +13,6 @@ def fresh_state(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "valkey_url", os.environ.get("TEST_VALKEY_URL", "memory://"))
     monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
     monkeypatch.setattr(settings, "public_url", "https://example.org")
+    monkeypatch.setattr(settings, "anthropic_api_key", "")  # tests never call the real service
     db.client().flushall()
     rate_limit.reset()

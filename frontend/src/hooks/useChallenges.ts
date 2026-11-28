@@ -4,20 +4,18 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import {
-  useApproveCompliment,
-  useDeleteCompliment,
-  useDeleteMeme,
   useGetAdminConfig,
+  useGetModeration,
   useListCompliments,
   useListMemes,
   useListTags,
   useUpdateChallenge,
-  useUpdateMeme,
 } from '../api/generated/admin/admin'
 import { useGetChallenges, useGetCoffee, useGetMemeBoard } from '../api/generated/challenges/challenges'
-import type { AdminCompliment, AdminMeme, ChallengeUpdate } from '../api/generated/model'
+import type { AdminCompliment, ChallengeUpdate } from '../api/generated/model'
 import { LIVE_QUESTS, isChallenge } from '../lib/challenges'
 import type { LatLng, Moment, Quest } from '../mocks/dashboardData'
+import { needsPerson } from '../lib/moderation'
 
 // The challenges have no place on the map: their moments are pinned to the campus in Garching.
 const CAMPUS: LatLng = [48.2625, 11.6679]
@@ -31,19 +29,7 @@ const fromCompliment = (c: AdminCompliment): Moment => ({
   position: CAMPUS,
   createdAt: c.created_at,
   heyYouToo: 0,
-  status: c.status,
-})
-
-const fromMeme = (m: AdminMeme): Moment => ({
-  id: `meme:${m.id}`,
-  text: m.title,
-  image: m.src,
-  place: 'Meme battle',
-  category: 'smile',
-  position: CAMPUS,
-  createdAt: m.created_at,
-  heyYouToo: 0,
-  status: m.status,
+  status: 'approved',
 })
 
 export function useChallenges() {
@@ -60,36 +46,16 @@ export function useChallenges() {
   /** After any change, reload what is on screen. */
   const refresh = useCallback(() => client.invalidateQueries(), [client])
 
-  const approveCompliment = useApproveCompliment()
-  const deleteCompliment = useDeleteCompliment()
-  const updateMeme = useUpdateMeme()
-  const deleteMeme = useDeleteMeme()
   const updateChallenge = useUpdateChallenge()
 
-  // Review: compliments (all states) and meme uploads that wait for a decision
+  // Approved compliments, shown on the live display
   const moments = useMemo(
-    () => [
-      ...(compliments.data ?? []).map(fromCompliment),
-      ...(memes.data ?? []).filter((m) => m.status === 'pending').map(fromMeme),
-    ],
-    [compliments.data, memes.data],
+    () => (compliments.data ?? []).filter((c) => c.status === 'approved').map(fromCompliment),
+    [compliments.data],
   )
+  const moderation = useGetModeration(live)
+  const reviewCount = (moderation.data?.items ?? []).filter(needsPerson).length
 
-  const parse = (momentId: string) => {
-    const [kind, id] = momentId.split(':')
-    return { kind, id }
-  }
-
-  const approve = (momentId: string, text: string) => {
-    const { kind, id } = parse(momentId)
-    return kind === 'meme'
-      ? updateMeme.mutateAsync({ memeId: id, data: { status: 'approved' } })
-      : approveCompliment.mutateAsync({ complimentId: id, data: { text } })
-  }
-  const remove = (momentId: string) => {
-    const { kind, id } = parse(momentId)
-    return kind === 'meme' ? deleteMeme.mutateAsync({ memeId: id }) : deleteCompliment.mutateAsync({ complimentId: id })
-  }
   const change = (questId: string, data: ChallengeUpdate) =>
     isChallenge(questId) ? updateChallenge.mutateAsync({ slug: LIVE_QUESTS[questId], data }) : Promise.resolve()
 
@@ -121,5 +87,5 @@ export function useChallenges() {
   const joinUrl = `${config.data?.public_url.replace(/\/$/, '') || window.location.origin}/rathaus`
   const offline = challenges.isError || compliments.isError || memes.isError
 
-  return { moments, withLiveData, joinUrl, offline, refresh, approve, remove, change }
+  return { moments, reviewCount, withLiveData, joinUrl, offline, refresh, change }
 }

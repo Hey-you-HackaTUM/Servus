@@ -36,7 +36,7 @@ export function PhoneOverview() {
         ))}
       </nav>
       <main>
-        {waiting && <p className="po-note">Got yours! It shows up here after a quick check.</p>}
+        {waiting && <p className="po-note">Got yours! If it passes the check, it shows up here.</p>}
         {scene === 'memes' && <Memes />}
         {scene === 'coffee' && <Coffee />}
         {scene === 'kind' && <Compliments />}

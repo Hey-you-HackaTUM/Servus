@@ -11,4 +11,5 @@ export type AcceptedStatus = typeof AcceptedStatus[keyof typeof AcceptedStatus];
 export const AcceptedStatus = {
   pending: 'pending',
   approved: 'approved',
+  rejected: 'rejected',
 } as const;

@@ -9,6 +9,7 @@ from app.api.uploads import store_upload
 from app.models.challenges import (
     MAX_TITLE,
     Accepted,
+    AiCheckInfo,
     ChallengeList,
     CoffeeStats,
     ComplimentBoard,
@@ -18,7 +19,7 @@ from app.models.challenges import (
     VoteResult,
     one_line,
 )
-from app.services import challenges, coffee, compliments, media, memes
+from app.services import challenges, coffee, compliments, media, memes, moderation
 from app.services.rate_limit import limit
 
 router = APIRouter(tags=["challenges"])
@@ -27,6 +28,13 @@ router = APIRouter(tags=["challenges"])
 def ensure_active(slug: str) -> None:
     if challenges.is_paused(slug):
         raise HTTPException(409, "This challenge is taking a break.")
+
+
+@router.get("/ai-check", response_model=AiCheckInfo)
+def get_ai_check_info() -> AiCheckInfo:
+    """So the forms can say honestly who looks at a submission."""
+    status = moderation.ai_status()
+    return AiCheckInfo(automatic=status["enabled"] and status["mode"] == "auto", used=status["enabled"])
 
 
 @router.get("/challenges", response_model=ChallengeList)
@@ -50,9 +58,12 @@ def upload_meme(
     title: Annotated[str, Form(max_length=MAX_TITLE)] = "",
 ) -> Accepted:
     ensure_active("memes")
+    if not challenges.get("memes")["visitor_uploads"]:
+        raise HTTPException(403, "Uploads are closed for this challenge.")
     if memes.pending_count() >= memes.MAX_PENDING:
         raise HTTPException(503, "The review queue is full. Try again later.")
-    memes.add(one_line(title), store_upload(image), "pending")
+    meme = memes.add(one_line(title), store_upload(image), "pending")
+    moderation.submitted("meme", meme["id"])
     return Accepted(status="pending")
 
 
@@ -93,8 +104,10 @@ def get_compliments() -> dict:
 )
 def send_compliment(compliment: ComplimentText) -> Accepted:
     ensure_active("compliments")
-    if not compliments.add(compliment.text):
+    compliment_id = compliments.add(compliment.text)
+    if compliment_id is None:
         raise HTTPException(503, "The review queue is full. Try again later.")
+    moderation.submitted("compliment", compliment_id)
     return Accepted(status="pending")
 
 

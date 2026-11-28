@@ -65,7 +65,7 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
             (challenge?.paused ? (
               <p className="c-lead">This challenge is taking a break. Back soon!</p>
             ) : (
-              <LiveFlow quest={quest.id} />
+              <LiveFlow quest={quest.id} uploads={challenge?.visitor_uploads ?? false} />
             ))}
           {!live && quest.mechanic === 'checkin' && <CheckinFlow />}
           {!live && quest.mechanic === 'text' && (

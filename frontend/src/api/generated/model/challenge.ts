@@ -11,4 +11,5 @@ export interface Challenge {
   title: string;
   instruction: string;
   paused: boolean;
+  visitor_uploads?: boolean;
 }
