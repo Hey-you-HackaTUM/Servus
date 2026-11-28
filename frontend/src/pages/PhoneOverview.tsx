@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { useGetCoffee, useGetCompliments, useGetMemeBoard } from '../api/generated/challenges/challenges'
+import { HEART, ROOMY_PATHS } from '../components/screen/wallShapes'
+import { StackFigure } from '../components/screen/CoffeeCounter'
 import { formatFull } from '../lib/format'
+import { RANKING_RULE, duelRecord, isRanked, rankMemes, winPercent } from '../lib/memeScore'
 import type { Scene } from '../lib/overview'
-import { CUP_HEIGHT_M, CUP_LITRES } from '../mocks/hackatumData'
+import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../mocks/hackatumData'
 import './phone.css'
 
 // /screen on a phone: the same live data as the big screen, as a page you can scroll.
@@ -52,66 +56,195 @@ function Waiting({ failed }: { failed: boolean }) {
   return <p>{failed ? 'No connection. We keep trying.' : 'Loading…'}</p>
 }
 
+/** Same idea as the big screen: the top 3 on a podium, the rest chasing it. */
 function Memes() {
   const { data, isError } = useGetMemeBoard(live)
   if (!data) return <Waiting failed={isError} />
+  const ranked = rankMemes(data.memes) // same order and score as the big screen
+  const podium = ranked.slice(0, 3)
+  const chase = ranked.slice(3, 10)
   return (
     <>
       <h1>
         Meme of <em>hackaTUM</em>
       </h1>
-      <p>{formatFull(data.votes)} votes so far</p>
+      <p>
+        <strong>{formatFull(data.votes)}</strong> votes · <strong>{formatFull(data.memes.length)}</strong> memes
+      </p>
       {data.memes.length === 0 && <p>The battle starts soon.</p>}
-      <ol className="po-memes">
-        {data.memes.slice(0, 10).map((m, i) => (
-          <li key={m.id}>
-            <img src={m.src} alt="Meme" loading="lazy" />
-            <p>
-              <b>{i + 1}</b>
-              <small>{m.duels ? `${Math.round((m.wins / m.duels) * 100)} % won` : 'new'}</small>
-            </p>
-          </li>
-        ))}
-      </ol>
+      {podium.length > 0 && (
+        <ol className="po-podium" aria-label="Top 3">
+          {podium.map((m, i) => {
+            return (
+              <li key={m.id} className={`po-place po-place--${i + 1}`}>
+                <div className="po-pic">
+                  <img src={m.src} alt={`The meme in place ${i + 1}`} loading="lazy" />
+                </div>
+                <p className="po-step">
+                  <b>{i + 1}</b>
+                  <span>
+                    <strong>{isRanked(m) ? `${winPercent(m)} % won` : 'New'}</strong>
+                    <small>{duelRecord(m)}</small>
+                  </span>
+                </p>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+      {chase.length > 0 && (
+        <ol className="po-chase" aria-label="Chasing the podium">
+          {chase.map((m, i) => {
+            return (
+              <li key={m.id}>
+                <b>{i + 4}</b>
+                <img src={m.src} alt="" loading="lazy" />
+                <span className="po-bar">
+                  <i style={{ width: `${winPercent(m)}%` }} />
+                </span>
+                <span className="po-pct">{isRanked(m) ? `${winPercent(m)} %` : 'new'}</span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
+      {data.memes.length > 0 && <p className="po-explain">{RANKING_RULE}</p>}
     </>
   )
 }
 
+/** Coffee: one big number, a few silly comparisons, the cup stack and the last hours. */
 function Coffee() {
   const { data, isError } = useGetCoffee(live)
   if (!data) return <Waiting failed={isError} />
+  const total = data.total
+  const litres = total * CUP_LITRES
+  const days = (total * MINUTES_PER_CUP) / 60 / 24
+  const { stackM, landmark, share } = cupStack(total)
+  const recent = data.hours.slice(-12)
+  const peak = Math.max(...recent, 1)
   return (
     <>
       <h1>
         Coffee <em>counter</em>
       </h1>
-      <div className="po-card">
-        <strong>{formatFull(data.total)}</strong>
+      <div className="po-hero">
+        <strong>{formatFull(total)}</strong>
         <span>coffees at hackaTUM so far</span>
-        <span>
-          +{data.hours[data.hours.length - 1]} this hour · {(data.total * CUP_LITRES).toFixed(1)} Maß · cups stacked{' '}
-          {(data.total * CUP_HEIGHT_M).toFixed(1)} m high
-        </span>
+        <small>
+          <i className="po-dot" /> +{formatFull(recent[recent.length - 1] ?? 0)} this hour
+        </small>
       </div>
+
+      <h2 className="po-sub">That’s about</h2>
+      <ul className="po-facts">
+        <li>
+          <strong>{litres < 10 ? litres.toFixed(1) : formatFull(litres)}</strong>
+          <span>Maß of coffee</span>
+        </li>
+        <li>
+          <strong>{(litres / BATHTUB_LITRES).toFixed(litres < BATHTUB_LITRES ? 2 : 1)}</strong>
+          <span>bathtubs full</span>
+        </li>
+        <li>
+          <strong>{days.toFixed(1)}</strong>
+          <span>days for one person, a cup every {MINUTES_PER_CUP} min</span>
+        </li>
+      </ul>
+
+      <figure className="po-stack">
+        <StackFigure stackM={stackM} landmark={landmark} />
+        <figcaption>
+          Stacked up, the cups reach <strong>{Math.round(share * 100)} %</strong> of {landmark.what}.
+        </figcaption>
+      </figure>
+
+      <section className="po-hours" aria-label="Coffees per hour, last 12 hours">
+        <h2 className="po-sub">Coffees per hour</h2>
+        <div className="po-bars">
+          {recent.map((v, i) => (
+            <span key={i} className={i === recent.length - 1 ? 'is-now' : ''} style={{ height: `${Math.max(4, (v / peak) * 100)}%` }} title={`${v} coffees`} />
+          ))}
+        </div>
+        <div className="po-bars-axis">
+          <span>12 h ago</span>
+          <span>now</span>
+        </div>
+      </section>
     </>
   )
 }
 
+/** Re-render every half minute, so "2 min ago" stays true. */
+function useNow(everyMs = 30_000) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), everyMs)
+    return () => clearInterval(timer)
+  }, [everyMs])
+  return now
+}
+
+// The wall's colours: each compliment gets one, the newest is always blue.
+const BUBBLE_COLORS = ['yellow', 'sky', 'mist', 'blue', 'ink'] as const
+const NEW_FOR_MS = 15 * 60_000
+
+/** Compliments: a small version of the wall on the big screen, newest first. */
 function Compliments() {
   const { data, isError } = useGetCompliments(live)
+  const now = useNow()
   if (!data) return <Waiting failed={isError} />
   return (
-    <>
+    <section className="pw">
       <h1>
         Love <em>hackaTUM?</em> Say it.
       </h1>
-      <p>{formatFull(data.total)} compliments so far</p>
-      {data.items.length === 0 && <p>The first one is on its way.</p>}
-      <ul className="po-list">
-        {data.items.map((c) => (
-          <li key={c.id}>{c.text}</li>
-        ))}
-      </ul>
-    </>
+      <p className="pw-count">
+        <strong>{formatFull(data.total)}</strong> compliments so far · each one is checked before it shows up
+      </p>
+      {data.items.length === 0 ? (
+        <p className="pw-empty">The first one is on its way. Maybe it’s yours?</p>
+      ) : (
+        <div className="pw-field">
+          {data.items.flatMap((c, i) => {
+            const color = i === 0 ? 'blue' : BUBBLE_COLORS[(i * 2) % BUBBLE_COLORS.length]
+            const bubble = (
+              <div
+                key={c.id}
+                className={`pw-bubble cw--${color} ${c.text.length > 42 ? 'is-wide' : ''} ${i % 2 ? 'is-flip' : ''}`}
+                style={{ '--tilt': `${((i * 37) % 7) - 3}deg` } as CSSProperties}
+              >
+                <svg viewBox="0 0 230 200" className="pw-shape" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={ROOMY_PATHS[(i * 3) % ROOMY_PATHS.length]} />
+                </svg>
+                <p>{c.text}</p>
+                {i === 0 && now - c.created_at < NEW_FOR_MS && <span className="pw-new">new</span>}
+              </div>
+            )
+            if (i % 2 === 0) return [bubble]
+            // a small empty bubble now and then, like on the wall
+            const deco = (
+              <div key={`deco-${c.id}`} className={`pw-deco cw--${BUBBLE_COLORS[(i + 3) % BUBBLE_COLORS.length]}`} aria-hidden="true">
+                <svg viewBox="0 0 230 200" className="pw-shape" preserveAspectRatio="none">
+                  <path d={ROOMY_PATHS[(i * 5) % ROOMY_PATHS.length]} />
+                </svg>
+                {i % 4 === 1 ? (
+                  <svg viewBox="0 0 24 24" className="pw-deco-mark">
+                    <path d={HEART} />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 52 12" className="pw-deco-mark pw-deco-mark--dots">
+                    <circle cx="6" cy="6" r="6" />
+                    <circle cx="26" cy="6" r="6" />
+                    <circle cx="46" cy="6" r="6" />
+                  </svg>
+                )}
+              </div>
+            )
+            return [bubble, deco]
+          })}
+        </div>
+      )}
+    </section>
   )
 }

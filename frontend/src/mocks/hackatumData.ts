@@ -17,3 +17,10 @@ export const LANDMARKS: Landmark[] = [
   { id: 'olympiaturm', name: 'Olympiaturm', heightM: 291, what: 'the Olympiaturm' },
   { id: 'zugspitze', name: 'Zugspitze', heightM: 2962, what: 'the Zugspitze summit' },
 ]
+
+/** How high the cups stack up, and the landmark they are measured against (the next one they haven't reached). */
+export function cupStack(cups: number): { stackM: number; landmark: Landmark; share: number } {
+  const stackM = cups * CUP_HEIGHT_M
+  const landmark = LANDMARKS.find((l) => l.heightM > stackM) ?? LANDMARKS[LANDMARKS.length - 1]
+  return { stackM, landmark, share: Math.min(stackM / landmark.heightM, 1) }
+}

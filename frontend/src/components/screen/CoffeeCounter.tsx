@@ -1,20 +1,17 @@
 import { formatFull } from '../../lib/format'
-import { BATHTUB_LITRES, CUP_HEIGHT_M, CUP_LITRES, EVENT_START, LANDMARKS, MINUTES_PER_CUP } from '../../mocks/hackatumData'
+import { BATHTUB_LITRES, CUP_LITRES, EVENT_START, MINUTES_PER_CUP, cupStack } from '../../mocks/hackatumData'
 import type { Landmark } from '../../mocks/hackatumData'
 
 /** Coffee counter: one big number, silly comparisons, cups stacked against a Munich landmark, coffees per hour. */
 export function CoffeeCounter({ hours }: { hours: number[] }) {
   const total = hours.reduce((s, v) => s + v, 0)
   const litres = total * CUP_LITRES
-  const stackM = total * CUP_HEIGHT_M
-  const landmark = LANDMARKS.find((l) => l.heightM > stackM) ?? LANDMARKS[LANDMARKS.length - 1]
-  const share = Math.min(stackM / landmark.heightM, 1)
+  const { stackM, landmark, share } = cupStack(total)
   const days = (total * MINUTES_PER_CUP) / 60 / 24
 
   return (
     <div className="cc">
       <section className="cc-main">
-        <span className="sc-kicker">Coffee machine challenge</span>
         <p className="cc-label">Coffees at hackaTUM so far</p>
         <div className="cc-count">
           <div className="cc-number">{formatFull(total)}</div>
@@ -147,7 +144,8 @@ const SHAPES: Record<Landmark['id'], { w: number; parts: Part[] }> = {
   },
 }
 
-function StackFigure({ stackM, landmark }: { stackM: number; landmark: Landmark }) {
+/** The cups stacked next to a Munich landmark (also used on the phone overview). */
+export function StackFigure({ stackM, landmark }: { stackM: number; landmark: Landmark }) {
   const W = 640
   const ground = 740
   const topY = 96
