@@ -76,8 +76,9 @@ def _raw_all() -> list[dict]:
 
 
 def board() -> dict:
-    """Approved memes, best first."""
-    memes = [_meme(m, "/api/media") for m in _raw_all() if m.get("status") == "approved"]
+    """Approved memes, best first. Titles stay private for now (file names and captions can contain
+    names); the field stays, empty, so pages that are already open keep working."""
+    memes = [{**_meme(m, "/api/media"), "title": ""} for m in _raw_all() if m.get("status") == "approved"]
     memes.sort(key=lambda m: (-m["rating"], m["created_at"]))
     db = client()
     duel = db.get(key("memes", "last_duel"))

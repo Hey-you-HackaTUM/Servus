@@ -448,6 +448,18 @@
   letter-spacing: 1px;
   text-transform: uppercase;
 }
+.mb-duel {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.mb-duel img {
+  width: 64px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--ink);
+}
 .mb-ticker em {
   overflow: hidden;
   font-style: normal;

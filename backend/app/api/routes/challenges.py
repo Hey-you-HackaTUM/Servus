@@ -62,7 +62,8 @@ def upload_meme(
         raise HTTPException(403, "Uploads are closed for this challenge.")
     if memes.pending_count() >= memes.MAX_PENDING:
         raise HTTPException(503, "The review queue is full. Try again later.")
-    meme = memes.add(one_line(title), store_upload(image), "pending")
+    # Titles are not used for now: they could carry names. The field stays for pages that are still open.
+    meme = memes.add("", store_upload(image), "pending")
     moderation.submitted("meme", meme["id"])
     return Accepted(status="pending")
 

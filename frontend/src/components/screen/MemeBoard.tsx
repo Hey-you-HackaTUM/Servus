@@ -43,12 +43,11 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
 
         <figure key={top.id} className="mb-top">
           <div className="mb-top-img">
-            <img src={top.src} alt={top.title} />
+            <img src={top.src} alt="The meme in first place" />
           </div>
           <figcaption>
             <span className="mb-crown">1</span>
             <div>
-              <strong>{top.title}</strong>
               <span className="mb-meta">
                 won {Math.round(winRate(top) * 100)} % of {formatFull(top.duels)} duels
               </span>
@@ -76,7 +75,6 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
                   <img src={m.src} alt="" />
                 </div>
                 <div className="mb-info">
-                  <strong>{m.title}</strong>
                   <div className="mb-bar" title={`Won ${Math.round(rate * 100)} % of ${m.duels} duels`}>
                     <i style={{ width: `${rate * 100}%` }} />
                   </div>
@@ -96,8 +94,8 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
         {winner && loser && (
           <p key={duel.at} className="mb-ticker">
             <span>Just now</span>
-            <em>
-              “{winner.title}” beat “{loser.title}”
+            <em className="mb-duel">
+              <img src={winner.src} alt="" /> beat <img src={loser.src} alt="" />
             </em>
           </p>
         )}
