@@ -1,0 +1,13 @@
+[Unit]
+Description=Joyquest public app
+Requires=joyquest-public.socket
+After=joyquest-public.socket
+
+[Service]
+WorkingDirectory=%h/joyquest/current/backend
+ExecStart=%h/joyquest/current/.venv/bin/uvicorn app.public:app --fd 3 --timeout-graceful-shutdown 10
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

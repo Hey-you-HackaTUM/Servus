@@ -1,0 +1,13 @@
+[Unit]
+Description=Joyquest admin app (quest desk, tailnet only)
+Requires=joyquest-admin.socket
+After=joyquest-admin.socket
+
+[Service]
+WorkingDirectory=%h/joyquest/current/backend
+ExecStart=%h/joyquest/current/.venv/bin/uvicorn app.admin:app --fd 3 --timeout-graceful-shutdown 10
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

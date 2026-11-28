@@ -1,0 +1,9 @@
+# systemd holds the port. While the app restarts, requests wait here instead of failing.
+[Unit]
+Description=Joyquest admin app (quest desk, tailnet only) socket
+
+[Socket]
+ListenStream=127.0.0.1:8101
+
+[Install]
+WantedBy=sockets.target
