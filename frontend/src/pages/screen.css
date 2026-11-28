@@ -734,15 +734,6 @@
 .cw-shape path {
   fill: var(--fill);
 }
-.cw-tail--br .cw-shape {
-  transform: scaleX(-1);
-}
-.cw-tail--tl .cw-shape {
-  transform: scaleY(-1);
-}
-.cw-tail--tr .cw-shape {
-  transform: scale(-1, -1);
-}
 .cw--blue {
   --fill: var(--blue);
   --text: var(--white);
@@ -764,8 +755,7 @@
   --text: var(--blue);
 }
 .cw-text {
-  position: absolute;
-  inset: 13% 11% 21%;
+  position: absolute; /* the box inside the bubble comes from the layout */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -777,31 +767,6 @@
   letter-spacing: -0.3px;
   text-align: center;
   text-wrap: balance;
-}
-.cw-tail--tl .cw-text,
-.cw-tail--tr .cw-text {
-  inset: 21% 11% 13%;
-}
-.cw-deco {
-  position: absolute;
-  top: 46%;
-  left: 50%;
-  width: 40%;
-  height: 40%;
-  fill: var(--text);
-  transform: translate(-50%, -50%);
-}
-.cw-dots {
-  position: absolute;
-  top: 46%; /* the middle of the body, without the tail */
-  left: 50%;
-  width: 46%;
-  fill: var(--text);
-  transform: translate(-50%, -50%);
-}
-.cw-tail--tl .cw-dots,
-.cw-tail--tr .cw-dots {
-  top: 54%;
 }
 .cw-bubble.is-fresh {
   z-index: 2;
@@ -819,8 +784,6 @@
 }
 .cw-new {
   position: absolute;
-  top: 4%;
-  right: 10%;
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--ink);

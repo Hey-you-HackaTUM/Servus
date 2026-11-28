@@ -1,13 +1,16 @@
-"""Arranges the speech bubbles of the compliment wall and writes the result into wallLayout.ts.
+"""Shapes the speech bubbles of the compliment wall and writes them into wallLayout.ts.
 
-The bubbles are packed with their real outlines (not as ellipses), so they nestle into each
-other and tails slip into the gaps. Run again after changing the shapes or sizes:
+The free space around the headline is split into one organic region per compliment. Each bubble
+fills its region with an even gap, so neighbours share the same curve and form around each other.
+The outlines are smoothed mathematically (a few waves per bubble), so they have no corners; the
+tail grows out of the outline without a kink.
 
     ../backend/.venv/bin/python scripts/pack-wall.py      (in frontend/, needs Pillow)
 """
 
+import cmath
+import math
 import random
-import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -15,194 +18,321 @@ from PIL import Image, ImageDraw, ImageFilter
 SCREEN = Path(__file__).resolve().parents[1] / "src" / "components" / "screen"
 
 WALL_W, WALL_H = 1920, 960
-CENTRE = (900, 392)  # kept free for the headline
+CENTRE_W, CENTRE_H, CENTRE_ROUND = 956, 412, 160  # kept free for the headline
+BUBBLES = 14  # one per compliment on the wall
 CELL = 4  # grid resolution in px
-GAP = 2  # cells between two bubbles
-TEXT_GAP = 3  # a little more for bubbles with text, which are tilted slightly
-STEP = 3  # cells between tried positions
-SEED = 20261128
-
-# radius = half the height; the bubble's box is 2.3 r wide and 2 r high
-TEXT_SIZES = [142, 138, 134, 130, 128, 126, 124, 122, 120, 118, 116, 114, 112, 110]  # these carry compliments
-FILL_SIZES = [128, 116, 106, 96, 88, 80, 72, 64, 56]  # empty ones, biggest that fits first
-SMALL_SIZES = [46, 38, 31]
-MAX_SMALL = 9
-ROOMY = 6  # the first shapes in wallShapes.ts have room for text, a heart or dots
-COLORS = ["blue"] * 3 + ["yellow"] * 3 + ["sky"] * 2 + ["mist"] * 2 + ["ink"]
-TAILS = ["bl", "br", "tl", "tr"]
-
-
-def read_shapes() -> list[list[tuple[float, float]]]:
-    source = (SCREEN / "wallShapes.ts").read_text()
-    paths = re.findall(r"^\s*'(M[^']+Z)',", source, re.M)
-    outlines = []
-    for path in paths:
-        numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", path)]
-        points = [(numbers[0], numbers[1])]
-        for i in range(2, len(numbers), 6):  # cubic segments
-            p0 = points[-1]
-            c1, c2, p3 = ((numbers[i + k], numbers[i + k + 1]) for k in (0, 2, 4))
-            for s in range(1, 13):
-                t = s / 12
-                u = 1 - t
-                points.append(tuple(u**3 * p0[a] + 3 * u * u * t * c1[a] + 3 * u * t * t * c2[a] + t**3 * p3[a] for a in (0, 1)))
-        outlines.append(points)
-    return outlines
-
-
-SHAPES = read_shapes()
-MASKS: dict = {}
-
-
-def mask(shape: int, tail: str, r: int, gap: int):
-    """The bubble as rows of bits, grown by `gap` cells. Returns (rows, dx, dy) relative to the box."""
-    found = MASKS.get((shape, tail, r, gap))
-    if found:
-        return found
-    points = []
-    for x, y in SHAPES[shape]:
-        if tail in ("br", "tr"):
-            x = 230 - x
-        if tail in ("tl", "tr"):
-            y = 200 - y
-        points.append((x * 2.3 * r / 230 / CELL, y * 2 * r / 200 / CELL))
-    pad = gap + 2
-    min_x = int(min(p[0] for p in points)) - pad
-    min_y = int(min(p[1] for p in points)) - pad
-    size = (int(max(p[0] for p in points)) - min_x + pad + 1, int(max(p[1] for p in points)) - min_y + pad + 1)
-    image = Image.new("1", size, 0)
-    ImageDraw.Draw(image).polygon([(x - min_x, y - min_y) for x, y in points], fill=1, outline=1)
-
-    def rows(grown: int):
-        picture = image if grown == 0 else image.convert("L").filter(ImageFilter.MaxFilter(2 * grown + 1))
-        data = picture.load()
-        return [sum(1 << x for x in range(size[0]) if data[x, y]) for y in range(size[1])]
-
-    result = MASKS[(shape, tail, r, gap)] = (rows(0), rows(gap), rows(gap + 2), min_x, min_y, size)
-    return result
-
+GAP = 18  # px between two bubbles
+EDGE = 8  # px to the edge of the wall
+WARP = 34  # px, how much the borders between bubbles swing
+WAVES = 5  # smoothing: fewer waves give a calmer outline
+POINTS = 180
+SEED = 7
+COLORS = ["blue", "yellow", "sky", "blue", "yellow", "mist", "ink"]
 
 COLS, ROWS = WALL_W // CELL, WALL_H // CELL
 
 
-def empty_grid() -> list[int]:
-    grid = [0] * ROWS
-    cw, ch = CENTRE[0] // CELL, CENTRE[1] // CELL
-    x0, y0 = (COLS - cw) // 2, (ROWS - ch) // 2
-    radius = 24
-    for row in range(ch):  # rounded corners let bubbles move in closer
-        edge = min(row, ch - 1 - row)
-        cut = int(radius - (radius**2 - (radius - edge) ** 2) ** 0.5) if edge < radius else 0
-        grid[y0 + row] |= ((1 << (cw - 2 * cut)) - 1) << (x0 + cut)
-    return grid
+def in_centre(x: float, y: float) -> bool:
+    dx = max(abs(x - WALL_W / 2) - (CENTRE_W / 2 - CENTRE_ROUND), 0)
+    dy = max(abs(y - WALL_H / 2) - (CENTRE_H / 2 - CENTRE_ROUND), 0)
+    return math.hypot(dx, dy) < CENTRE_ROUND
 
 
-def best_spot(grid, candidate, rng):
-    """The free position where the bubble touches the most (others or the edge): that packs tightly."""
-    raw, grown, ring, min_x, min_y, (w, h) = candidate
-    filled = [y for y, bits in enumerate(raw) if bits]
-    left = min((bits & -bits).bit_length() - 1 for bits in raw if bits)
-    right = max(bits.bit_length() - 1 for bits in raw if bits)
-    best = None
-    for y in range(-filled[0] + 1, ROWS - filled[-1] - 1, STEP):
-        for x in range(-left + 1, COLS - right - 1, STEP):
-            free = True
-            for dy, bits in enumerate(grown):
-                row = y + dy
-                if 0 <= row < ROWS and grid[row] & (bits << x if x >= 0 else bits >> -x):
-                    free = False
-                    break
-            if not free:
-                continue
-            touch = 0
-            for dy, bits in enumerate(ring):
-                row = y + dy
-                moved = bits << x if x >= 0 else bits >> -x
-                if 0 <= row < ROWS:
-                    touch += (grid[row] & moved).bit_count()
-                    touch += (moved >> COLS).bit_count()  # right edge
-                    if x < 0:
-                        touch += (bits & ((1 << -x) - 1)).bit_count()  # left edge
-                else:
-                    touch += bits.bit_count()  # top or bottom edge
-            score = touch / max(sum(b.bit_count() for b in ring) ** 0.5, 1) + rng.random() * 0.4
-            if best is None or score > best[0]:
-                best = (score, x, y)
-    return best
+def free_points():
+    for row in range(ROWS):
+        for col in range(COLS):
+            x, y = (col + 0.5) * CELL, (row + 0.5) * CELL
+            if EDGE < x < WALL_W - EDGE and EDGE < y < WALL_H - EDGE and not in_centre(x, y):
+                yield col, row, x, y
 
 
-def pack(seed: int):
-    rng = random.Random(seed)
-    grid = empty_grid()
-    bubbles: list[dict] = []
-    usage = [0] * len(SHAPES)
+def regions(rng: random.Random):
+    """Evenly sized regions (repeatedly moving each seed to the middle of its area) with swinging borders."""
+    points = list(free_points())
+    a, b, c, d = (rng.uniform(0, 6.3) for _ in range(4))
+    warped = [
+        (col, row, x + WARP * math.sin(y / 83 + a) + WARP * 0.5 * math.sin(y / 41 + c),
+         y + WARP * math.sin(x / 97 + b) + WARP * 0.5 * math.sin(x / 47 + d))
+        for col, row, x, y in points
+    ]
+    seeds = [(p[2], p[3]) for p in rng.sample(points, BUBBLES)]
+    weights = [0.0] * BUBBLES
+    for _ in range(40):
+        sums = [[0.0, 0.0, 0] for _ in range(BUBBLES)]
+        for _, _, x, y in points[::3]:
+            best = min(range(BUBBLES), key=lambda i: (x - seeds[i][0]) ** 2 + ((y - seeds[i][1]) * 1.15) ** 2 - weights[i])
+            s = sums[best]
+            s[0] += x
+            s[1] += y
+            s[2] += 1
+        average = sum(s[2] for s in sums) / BUBBLES
+        for i, (sx, sy, n) in enumerate(sums):
+            if n:
+                seeds[i] = (sx / n, sy / n)
+            weights[i] += (average - n) * 9  # small areas grow, large ones shrink
+    masks = [Image.new("L", (COLS, ROWS), 0) for _ in range(BUBBLES)]
+    pixels = [m.load() for m in masks]
+    for col, row, x, y in warped:
+        best = min(range(BUBBLES), key=lambda i: (x - seeds[i][0]) ** 2 + ((y - seeds[i][1]) * 1.15) ** 2 - weights[i])
+        pixels[best][col, row] = 255
+    return masks
 
-    def place(r: int, text: bool, small: bool) -> bool:
-        shapes = range(ROOMY) if not small else range(len(SHAPES))
-        # the least used shapes first, so the wall stays varied
-        options = sorted(shapes, key=lambda s: usage[s] + rng.random())[: 3 if not small else 4]
-        found = None
-        for shape in options:
-            for tail in rng.sample(TAILS, 2):
-                candidate = mask(shape, tail, r, TEXT_GAP if text else GAP)
-                spot = best_spot(grid, candidate, rng)
-                if spot and (found is None or spot[0] > found[0]):
-                    found = (spot[0], spot[1], spot[2], shape, tail, candidate)
-        if found is None:
-            return False
-        _, x, y, shape, tail, (raw, _, ring, min_x, min_y, _) = found
-        near = set()
-        for other in bubbles:
-            if any(0 <= y + dy < ROWS and other["rows"].get(y + dy, 0) & (b << x if x >= 0 else b >> -x) for dy, b in enumerate(ring)):
-                near.add(other["color"])
-        color = rng.choice([c for c in COLORS if c not in near] or COLORS)
-        rows = {}
-        for dy, bits in enumerate(raw):
-            if 0 <= y + dy < ROWS:
-                rows[y + dy] = bits << x if x >= 0 else bits >> -x
-                grid[y + dy] |= rows[y + dy]
-        usage[shape] += 1
-        bubbles.append(
-            {
-                "x": round((x - min_x) * CELL + 1.15 * r), "y": round((y - min_y) * CELL + r), "r": r,
-                "shape": shape, "tail": tail, "color": color, "text": text,
-                "tilt": round((rng.random() - 0.5) * 6, 1), "deco": None, "rows": rows,
-            }
-        )
-        return True
 
-    for r in TEXT_SIZES:
-        while not place(r, True, False):
-            r -= 4
-            if r < 96:
-                return None
-    sizes = list(FILL_SIZES)
-    while sizes:
-        if not place(sizes[0], False, False):
-            sizes.pop(0)
-    small, sizes = 0, list(SMALL_SIZES)
-    while sizes and small < MAX_SMALL:
-        if place(sizes[0], False, True):
-            small += 1
-        else:
-            sizes.pop(0)
-    for number, bubble in enumerate(b for b in bubbles if b["r"] <= SMALL_SIZES[0]):
-        bubble["deco"] = ["heart", "dots", None][number % 3] if bubble["shape"] < ROOMY else None
-    covered = sum(row.bit_count() for row in grid) / (COLS * ROWS)
-    return bubbles, covered
+def resample(points, n: int = POINTS):
+    """`n` points, evenly spaced along the closed outline."""
+    lengths = [math.dist(points[i], points[(i + 1) % len(points)]) for i in range(len(points))]
+    step = sum(lengths) / n
+    out, i, done = [], 0, 0.0
+    for k in range(n):
+        while done + lengths[i] < k * step:
+            done += lengths[i]
+            i += 1
+        t = (k * step - done) / lengths[i] if lengths[i] else 0
+        a, b = points[i], points[(i + 1) % len(points)]
+        out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+    return out
+
+
+def waves_only(points, waves: int):
+    """Keeps only the first few waves of the outline (a Fourier low-pass): smooth everywhere."""
+    n = len(points)
+    z = [complex(*p) for p in points]
+    keep = {k % n: sum(z[i] * cmath.exp(-2j * math.pi * k * i / n) for i in range(n)) / n for k in range(-waves, waves + 1)}
+    return [
+        (v.real, v.imag)
+        for v in (sum(c * cmath.exp(2j * math.pi * k * i / n) for k, c in keep.items()) for i in range(n))
+    ]
+
+
+def outline(mask: Image.Image):
+    """One smooth closed outline that fills the region, with an even gap to its neighbours."""
+    soft = mask.filter(ImageFilter.GaussianBlur(24 / CELL))
+    data = soft.load()
+    xs = ys = n = 0
+    for y in range(ROWS):
+        for x in range(COLS):
+            if data[x, y] > 160:
+                xs += x
+                ys += y
+                n += 1
+    cx, cy = xs / n, ys / n
+
+    def inside(x: float, y: float, level: int) -> bool:
+        gx, gy = int(x / CELL), int(y / CELL)
+        return 0 <= gx < COLS and 0 <= gy < ROWS and data[gx, gy] >= level
+
+    def reach(angle: float, level: int) -> float:
+        r = 0.0
+        while inside(cx * CELL + (r + 2) * math.cos(angle), cy * CELL + (r + 2) * math.sin(angle), level):
+            r += 2
+        return r
+
+    centre = (cx * CELL, cy * CELL)
+    angles = [2 * math.pi * i / POINTS for i in range(POINTS)]
+    start = [reach(t, 150) - GAP / 2 for t in angles]
+    shape = [(centre[0] + r * math.cos(t), centre[1] + r * math.sin(t)) for t, r in zip(angles, start)]
+    shape = waves_only(resample(shape), WAVES)
+    # pull back whatever sticks out, then smooth again, until it fits without any corner
+    for turn in range(14):
+        moved = []
+        for x, y in shape:
+            dx, dy = x - centre[0], y - centre[1]
+            limit = reach(math.atan2(dy, dx), 150) - GAP / 2 + 3
+            scale = min(limit / math.hypot(dx, dy), 1)
+            moved.append((centre[0] + dx * scale, centre[1] + dy * scale))
+        shape = waves_only(resample(moved), WAVES if turn < 10 else WAVES - 1)
+
+    radii = [math.dist(centre, p) for p in shape]
+    # spare room outside the outline, towards each of its points: that's where a tail fits
+    room = []
+    for (x, y), r in zip(shape, radii):
+        angle = math.atan2(y - centre[1], x - centre[0])
+        room.append(max(reach(angle, 118) - r, 0))
+    return centre, shape, room
+
+
+def cubic(p0, p1, p2, p3, steps: int = 24):
+    for s in range(1, steps + 1):
+        t = s / steps
+        u = 1 - t
+        yield tuple(u**3 * p0[a] + 3 * u * u * t * p1[a] + 3 * u * t * t * p2[a] + t**3 * p3[a] for a in (0, 1))
+
+
+def with_tail(centre, body, room, rng: random.Random):
+    """Path segments of the bubble. The tail leaves the body exactly in the body's direction (no
+    corner) and only comes to a point at its tip. Returns (start, segments)."""
+    n = len(body)
+
+    def tangent(i):
+        a, b = body[(i - 1) % n], body[(i + 1) % n]
+        return ((b[0] - a[0]) / 2, (b[1] - a[1]) / 2)
+
+    def normal(i):
+        tx, ty = tangent(i)
+        size = math.hypot(tx, ty)
+        return ty / size, -tx / size  # outwards for this direction of travel
+
+    def score(i):
+        return min(room[i], 40) + 16 * normal(i)[1] + rng.random() * 5  # roomy, preferably downwards
+
+    best = max(range(n), key=score)
+    half = 9
+    length = min(max(room[best] + 14, 34), 52)
+    nx, ny = normal(best)
+    tx, ty = tangent(best)
+    size = math.hypot(tx, ty)
+    tx, ty = tx / size, ty / size
+    curl = rng.choice([-1, 1]) * 16
+    tip = (body[best][0] + nx * length + tx * curl, body[best][1] + ny * length + ty * curl)
+    tip = (min(max(tip[0], 5), WALL_W - 5), min(max(tip[1], 5), WALL_H - 5))
+    left, right = (best - half) % n, (best + half) % n
+    span = math.dist(body[left], body[right])
+
+    def along(i, amount):  # a control point continuing the body's direction
+        vx, vy = tangent(i)
+        size = math.hypot(vx, vy)
+        return body[i][0] + vx / size * amount, body[i][1] + vy / size * amount
+
+    def near_tip(i, share):
+        return (body[best][0] * (1 - share) + tip[0] * share + (body[i][0] - body[best][0]) * 0.08,
+                body[best][1] * (1 - share) + tip[1] * share + (body[i][1] - body[best][1]) * 0.08)
+
+    segments = []
+    i = right
+    while i != left:  # the body: a smooth curve through its points
+        p0, p1, p2, p3 = (body[(i + k - 1) % n] for k in range(4))
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        segments.append((c1, c2, p2))
+        i = (i + 1) % n
+    segments.append((along(left, span * 0.34), near_tip(left, 0.5), tip))
+    segments.append((near_tip(right, 0.5), along(right, -span * 0.34), body[right]))
+    return body[right], segments
+
+
+def polygon_of(start, segments):
+    points = [start]
+    for c1, c2, end in segments:
+        points.extend(cubic(points[-1], c1, c2, end, 8))
+    return points
+
+
+def path_of(start, segments, ox: float, oy: float) -> str:
+    fmt = lambda *v: " ".join(f"{a:.1f}".rstrip("0").rstrip(".") for a in v)
+    out = [f"M{fmt(start[0] - ox, start[1] - oy)}"]
+    for c1, c2, end in segments:
+        out.append("C" + fmt(c1[0] - ox, c1[1] - oy, c2[0] - ox, c2[1] - oy, end[0] - ox, end[1] - oy))
+    return "".join(out) + "Z"
+
+
+def tightest_curve(body) -> float:
+    """Radius in px of the tightest bend of the body: small values would look like a corner."""
+    n, tightest = len(body), 1e9
+    for i in range(n):
+        a, b, c = body[i - 2], body[i], body[(i + 2) % n]
+        area = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2
+        if area > 1e-6:
+            tightest = min(tightest, math.dist(a, b) * math.dist(b, c) * math.dist(a, c) / (4 * area))
+    return tightest
+
+
+def text_box(centre, body):
+    """The largest wide rectangle inside the body (without the tail), with some padding."""
+    image = Image.new("1", (WALL_W // 2, WALL_H // 2), 0)
+    ImageDraw.Draw(image).polygon([(x / 2, y / 2) for x, y in body], fill=1)
+    inside = image.load()
+
+    def fits(x0, y0, w, h):
+        edge = [(x0 + w * k / 12, yy) for k in range(13) for yy in (y0, y0 + h)]
+        edge += [(xx, y0 + h * k / 8) for k in range(9) for xx in (x0, x0 + w)]
+        return all(0 <= x < WALL_W and 0 <= y < WALL_H and inside[int(x / 2), int(y / 2)] for x, y in edge)
+
+    best = (0, None)
+    for dx in range(-40, 41, 10):
+        for dy in range(-40, 41, 10):
+            for aspect in (1.25, 1.5, 1.8, 2.1):
+                w = 80.0
+                while fits(centre[0] + dx - (w + 4) / 2, centre[1] + dy - (w + 4) / aspect / 2, w + 4, (w + 4) / aspect):
+                    w += 4
+                h = w / aspect
+                score = w * h - (dx * dx + dy * dy) * 3
+                if score > best[0]:
+                    best = (score, (centre[0] + dx - w / 2 * 0.9, centre[1] + dy - h / 2 * 0.9, w * 0.9, h * 0.9))
+    return best[1]
+
+
+def raster(points, grow: int = 0) -> Image.Image:
+    image = Image.new("1", (WALL_W // 2, WALL_H // 2), 0)
+    ImageDraw.Draw(image).polygon([(x / 2, y / 2) for x, y in points], fill=1)
+    return image.convert("L").filter(ImageFilter.MaxFilter(2 * grow + 1)) if grow else image.convert("L")
+
+
+def collisions(shapes):
+    """Pairs of bubbles (or bubble and headline) closer than a few px."""
+    plain = [raster(s).load() for s in shapes]
+    near = [raster(s, 2).load() for s in shapes]  # 4 px
+    found = []
+    for i in range(len(shapes)):
+        cells = [(x, y) for y in range(WALL_H // 2) for x in range(WALL_W // 2) if near[i][x, y]]
+        for j in range(len(shapes)):
+            if j > i:
+                n = sum(1 for x, y in cells if plain[j][x, y])
+                if n:
+                    found.append((i, j, n * 4))
+        n = sum(1 for x, y in cells if plain[i][x, y] and in_centre(x * 2 + 1, y * 2 + 1))
+        if n > 60:
+            found.append((i, "headline", n * 4))
+    return found
+
+
+def filling_order(centres):
+    """Compliment number k takes place k (the first one is number 1). Each new place is as far
+    as possible from the ones already taken, so the wall also looks balanced while it fills."""
+    top_left = min(range(len(centres)), key=lambda i: sum(centres[i]))
+    order = [top_left]
+    while len(order) < len(centres):
+        rest = [i for i in range(len(centres)) if i not in order]
+        order.append(max(rest, key=lambda i: min(math.dist(centres[i], centres[j]) for j in order)))
+    return [order[-1], *order[:-1]]  # ids start at 1, so place 0 is filled last
 
 
 def main() -> None:
-    results = [r for r in (pack(SEED + n) for n in range(4)) if r]
-    bubbles, covered = max(results, key=lambda r: r[1])
+    rng = random.Random(SEED)
+    parts = [outline(mask) for mask in regions(rng)]
+    tails = [with_tail(*part, rng) for part in parts]
+    shapes = [polygon_of(*tail) for tail in tails]
+
+    # neighbours: for colours that differ
+    grown = [raster(s, 8) for s in shapes]
+    near = [set() for _ in shapes]
+    for i in range(BUBBLES):
+        a = grown[i].load()
+        cells = [(x, y) for y in range(0, WALL_H // 2, 3) for x in range(0, WALL_W // 2, 3) if a[x, y]]
+        for j in range(BUBBLES):
+            if i != j:
+                b = grown[j].load()
+                if any(b[x, y] for x, y in cells):
+                    near[i].add(j)
+    colors: list = [None] * BUBBLES
+    used = {c: 0 for c in COLORS}
+    for i in sorted(range(BUBBLES), key=lambda i: -len(near[i])):
+        taken = {colors[j] for j in near[i]}
+        options = [c for c in used if c not in taken] or list(used)
+        colors[i] = min(options, key=lambda c: used[c] / COLORS.count(c) + rng.random() * 0.1)
+        used[colors[i]] += 1
+
     lines = []
-    for b in bubbles:
-        deco = f"'{b['deco']}'" if b["deco"] else "null"
+    for i, ((centre, body, _), tail, shape) in enumerate(zip(parts, tails, shapes)):
+        x0, y0 = min(p[0] for p in shape), min(p[1] for p in shape)
+        x1, y1 = max(p[0] for p in shape), max(p[1] for p in shape)
+        tx, ty, tw, th = text_box(centre, body)
         lines.append(
-            f"  {{ x: {b['x']}, y: {b['y']}, r: {b['r']}, shape: {b['shape']}, tail: '{b['tail']}', color: '{b['color']}', "
-            f"tilt: {b['tilt']}, deco: {deco} }},"
+            f"  {{\n    x: {x0:.0f}, y: {y0:.0f}, w: {x1 - x0:.0f}, h: {y1 - y0:.0f}, color: '{colors[i]}', tilt: {rng.uniform(-1.5, 1.5):.1f},\n"
+            f"    text: {{ x: {tx - round(x0):.0f}, y: {ty - round(y0):.0f}, w: {tw:.0f}, h: {th:.0f} }},\n"
+            f"    path: '{path_of(*tail, round(x0), round(y0))}',\n  }},"
         )
-    slots = [i for i, b in enumerate(bubbles) if b["text"]]
+    lines = [lines[i] for i in filling_order([part[0] for part in parts])]
+
     target = SCREEN / "wallLayout.ts"
     source = target.read_text()
     head = source[: source.index("// ---- generated by scripts/pack-wall.py ----")]
@@ -210,12 +340,12 @@ def main() -> None:
         head
         + "// ---- generated by scripts/pack-wall.py ----\n\nconst BUBBLES: Bubble[] = [\n"
         + "\n".join(lines)
-        + f"\n]\n\n// the bubbles that carry compliments\nconst SLOTS = {slots}\n\n"
-        + "/** The wall: where each bubble sits, and which ones carry compliments. */\n"
-        + "export function wallLayout() {\n  return { bubbles: BUBBLES, slots: SLOTS }\n}\n"
+        + "\n]\n\n/** The wall: every bubble holds one compliment. */\n"
+        + "export function wallLayout() {\n  return { bubbles: BUBBLES, slots: BUBBLES.map((_, i) => i) }\n}\n"
     )
-    small = sum(b["r"] <= SMALL_SIZES[0] for b in bubbles)
-    print(f"{len(bubbles)} bubbles, {len(slots)} with room for text, {small} small, {covered:.0%} of the wall covered")
+    found = collisions(shapes)
+    bends = [tightest_curve(body) for _, body, _ in parts]
+    print(f"{BUBBLES} bubbles | too close: {found or 'none'} | tightest bend of any body: {min(bends):.0f} px radius")
 
 
 if __name__ == "__main__":
