@@ -4,6 +4,8 @@ Signs: the public pages show a TLS error or time out.
 
 You never have to start the apps by hand. They start automatically when the Pi boots.
 
+The [Wi-Fi watchdog](#wi-fi-watchdog) fixes most outages on its own within 15 minutes. If you can wait, wait.
+
 ## 1. Restart the Pi (works without a screen)
 
 1. Unplug the power, wait 10 seconds, plug it in again. Use its own power supply, not a laptop USB port.
@@ -53,13 +55,32 @@ The laptop must be in the same tailnet for the SSH part.
 
 ## Wi-Fi watchdog
 
-`deploy/wifi-watchdog.sh` restarts Wi-Fi after about two minutes or more without internet and reboots the Pi after 20 minutes. Install once on the Pi:
+`deploy/wifi-watchdog.sh` runs on the Pi as a system service and recovers on its own:
+
+| Situation | Reaction |
+|---|---|
+| No internet for about a minute | Wi-Fi off and on again, repeated while offline |
+| Internet works, Tailscale offline for a few minutes | restarts Tailscale |
+| No internet for 10 minutes | reboots the Pi |
+| The whole system freezes | the hardware watchdog reboots the Pi |
+
+It also tells NetworkManager to retry saved Wi-Fi networks forever, without power saving. It cannot fix a network that is down or overloaded, or a Pi without power.
+
+**So if the pages are down, wait 15 minutes before you touch the Pi**, unless you need it right away.
+
+Install on the running Pi:
 
 ```bash
 cd ~/joyquest && sudo ./deploy/wifi-watchdog.sh install
 ```
 
-Logs: `journalctl -u wifi-watchdog`. It cannot fix a network that is down or overloaded.
+Or on its SD card in a Linux laptop (power off the Pi first):
+
+```bash
+sudo ./deploy/wifi-watchdog.sh install /path/to/rootfs
+```
+
+Logs (kept across reboots): `journalctl -u wifi-watchdog`
 
 ## Keep it stable
 
