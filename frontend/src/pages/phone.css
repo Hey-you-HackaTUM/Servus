@@ -463,8 +463,3 @@
 .po-step span strong {
   color: var(--ink);
 }
-.po main .po-explain {
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.35;
-}
