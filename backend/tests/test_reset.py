@@ -19,7 +19,7 @@ def test_fresh_start_keeps_uploads_and_stickers() -> None:
 
     board = memes.board()
     assert board["votes"] == 0 and board["last_duel"] is None
-    assert [(m["title"], m["rating"], m["duels"]) for m in board["memes"]] == [("From Discord", 1000, 0)]
+    assert [(m["id"], m["rating"], m["duels"]) for m in board["memes"]] == [(mine["id"], 1000, 0)]
     assert coffee.stats()["total"] == 0
     assert compliments.board()["total"] == 0 and compliments.pending_count() == 0
     assert tags.get_tag("COFFEE")["scans"] == 0 and tags.get_tag("MEME") is not None

@@ -50,7 +50,8 @@ def test_upload_stays_private_until_approved():
     assert "My meme" not in [m["title"] for m in public.get("/api/memes").json()["memes"]]
 
     admin.patch(f"/api/admin/memes/{pending[0]['id']}", json={"status": "approved", "title": "Better"})
-    shown = next(m for m in public.get("/api/memes").json()["memes"] if m["title"] == "Better")
+    shown = next(m for m in public.get("/api/memes").json()["memes"] if m["id"] == pending[0]["id"])
+    assert shown["title"] == ""  # titles stay private for now
     assert public.get(shown["src"]).headers["content-type"] == "image/jpeg"
 
 

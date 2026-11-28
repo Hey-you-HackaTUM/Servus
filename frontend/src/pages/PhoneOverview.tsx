@@ -65,10 +65,9 @@ function Memes() {
       <ol className="po-memes">
         {data.memes.slice(0, 10).map((m, i) => (
           <li key={m.id}>
-            <img src={m.src} alt={m.title || 'Meme'} loading="lazy" />
+            <img src={m.src} alt="Meme" loading="lazy" />
             <p>
               <b>{i + 1}</b>
-              <span>{m.title || 'Untitled'}</span>
               <small>{m.duels ? `${Math.round((m.wins / m.duels) * 100)} % won` : 'new'}</small>
             </p>
           </li>

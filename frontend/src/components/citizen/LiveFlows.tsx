@@ -154,7 +154,7 @@ function MemePicture({ meme }: { meme: Meme }) {
   return (
     <figure className="c-meme">
       <div className="c-meme-img">
-        <img src={meme.src} alt={meme.title || 'Meme'} />
+        <img src={meme.src} alt="Meme" />
       </div>
     </figure>
   )
@@ -171,7 +171,7 @@ function TopThree({ memes }: { memes: Meme[] }) {
             <div className="c-meme-img">
               <img src={m.src} alt="" />
             </div>
-            <figcaption>{m.title || 'Untitled'}</figcaption>
+            <figcaption>{m.duels ? `${Math.round((m.wins / m.duels) * 100)} % won` : 'new'}</figcaption>
           </figure>
         </div>
       ))}
@@ -256,11 +256,11 @@ function MemeFlow({ uploads }: { uploads: boolean }) {
             <>
               <p className="c-small">Tap the one you like more. Stop whenever you like.</p>
               <div className="c-versus">
-                <button type="button" onClick={() => choose(first, second)} aria-label={`Vote for: ${first.title || 'first meme'}`}>
+                <button type="button" onClick={() => choose(first, second)} aria-label="Vote for the first meme">
                   <MemePicture meme={first} />
                 </button>
                 <span className="c-or">or</span>
-                <button type="button" onClick={() => choose(second, first)} aria-label={`Vote for: ${second.title || 'second meme'}`}>
+                <button type="button" onClick={() => choose(second, first)} aria-label="Vote for the second meme">
                   <MemePicture meme={second} />
                 </button>
               </div>
@@ -302,14 +302,13 @@ function MemeFlow({ uploads }: { uploads: boolean }) {
 function MemeUpload({ onBack }: { onBack: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
-  const [title, setTitle] = useState('')
   const upload = useUploadMeme<ApiError>()
   const notes = useCheckNotes()
 
   useEffect(() => () => URL.revokeObjectURL(preview), [preview])
 
   const send = async () => {
-    if (file) upload.mutate({ data: { image: await shrinkImage(file), title: title.trim() } })
+    if (file) upload.mutate({ data: { image: await shrinkImage(file) } })
   }
 
   if (upload.isSuccess)
@@ -345,7 +344,6 @@ function MemeUpload({ onBack }: { onBack: () => void }) {
           </>
         )}
       </label>
-      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Add a line (optional)" aria-label="Title" />
       <div className="c-chips">
         <span>{notes.chip}</span>
         <span>No faces or names, please</span>

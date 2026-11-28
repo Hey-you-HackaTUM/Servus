@@ -9,8 +9,6 @@ import { Icon } from '../../lib/icons'
 
 const PICTURE = /\.(jpe?g|png|webp|gif)$/i
 
-/** The meme's first title comes from its file name; it can be changed in the list. */
-const titleOf = (file: File) => file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60)
 
 /** All files inside dropped folders (and dropped files). Must start inside the drop event. */
 async function droppedFiles(items: DataTransferItemList): Promise<File[]> {
@@ -49,24 +47,25 @@ export function MemeManager() {
   // One by one through the normal upload, so a folder of any size works and one bad file stops nothing.
   const uploadAll = async (chosen: File[]) => {
     if (progress !== null) return
-    const known = new Set((memes ?? []).map((m) => m.title.toLowerCase()))
     const pictures = chosen
       .filter((f) => !f.name.startsWith('.') && PICTURE.test(f.name))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-    const fresh = pictures.filter((f) => !known.has(titleOf(f).toLowerCase())) // same name already in the battle
+    // the same file twice in one upload (e.g. a folder with copies in subfolders) goes up once
+    const fresh = pictures.filter((f, i) => pictures.findIndex((g) => g.name === f.name && g.size === f.size) === i)
     const errors: string[] = []
     setFailed([])
     setSummary(null)
     for (const [index, file] of fresh.entries()) {
       setProgress(`Uploading ${index + 1} of ${fresh.length}…`)
       try {
-        await addMeme({ image: await shrinkImage(file), title: titleOf(file) }, { headers: { 'X-Quest-Desk': '1' } })
+        // no title: file names can carry names of people, and titles are not shown for now
+        await addMeme({ image: await shrinkImage(file) }, { headers: { 'X-Quest-Desk': '1' } })
       } catch (error) {
         errors.push(`${file.name}: ${error instanceof ApiError && error.detail ? error.detail : 'upload failed'}`)
       }
     }
     const notes = [`${fresh.length - errors.length} added`]
-    if (pictures.length > fresh.length) notes.push(`${pictures.length - fresh.length} already in the battle`)
+    if (pictures.length > fresh.length) notes.push(`${pictures.length - fresh.length} duplicates skipped`)
     if (chosen.length > pictures.length) notes.push(`${chosen.length - pictures.length} skipped (not JPEG, PNG, WebP or GIF)`)
     setProgress(null)
     setFailed(errors)
@@ -114,7 +113,7 @@ export function MemeManager() {
         </label>
       </div>
       <p className="block-note">
-        Or drop pictures or a whole folder here. Pictures with a name that is already in the battle are skipped. Your uploads are live at once;
+        Or drop pictures or a whole folder here. Your uploads are live at once;
         visitor uploads show up here and under Moderation.
       </p>
       {summary && <p className="memes-summary">{summary}</p>}
@@ -129,10 +128,9 @@ export function MemeManager() {
           <MemeRow
             key={meme.id}
             meme={meme}
-            onRename={(title) => update.mutate({ memeId: meme.id, data: { title } })}
             onApprove={() => update.mutate({ memeId: meme.id, data: { status: 'approved' } })}
             onDelete={() => {
-              if (window.confirm(`Delete “${meme.title || 'this meme'}” for good?`)) remove.mutate({ memeId: meme.id })
+              if (window.confirm('Delete this meme for good?')) remove.mutate({ memeId: meme.id })
             }}
           />
         ))}
@@ -141,28 +139,16 @@ export function MemeManager() {
   )
 }
 
-type RowProps = { meme: AdminMeme; onRename: (title: string) => void; onApprove: () => void; onDelete: () => void }
+type RowProps = { meme: AdminMeme; onApprove: () => void; onDelete: () => void }
 
-function MemeRow({ meme, onRename, onApprove, onDelete }: RowProps) {
-  const [title, setTitle] = useState<string | null>(null) // only set while typing
+/** One meme. No title for now: titles could carry names, so they are neither shown nor asked for. */
+function MemeRow({ meme, onApprove, onDelete }: RowProps) {
   return (
     <li className={meme.status === 'pending' ? 'is-pending' : ''}>
       <a href={meme.src} target="_blank" rel="noreferrer">
         <img src={meme.src} alt="" loading="lazy" />
       </a>
       <div>
-        <input
-          value={title ?? meme.title}
-          maxLength={60}
-          placeholder="Title"
-          aria-label="Meme title"
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => {
-            if (title !== null && title.trim() !== meme.title) onRename(title.trim())
-            setTitle(null)
-          }}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-        />
         <small>
           {meme.status === 'pending'
             ? 'Waiting for your OK'
