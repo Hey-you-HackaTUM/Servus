@@ -66,7 +66,7 @@ export function StickerPage({ code, questId }: { code: string; questId: string |
               <Icon name="qr" size={12} strokeWidth={2.6} /> Sticker {code.toUpperCase()}
             </span>
             <h1 className="c-title">This sticker is taking a break</h1>
-            <p className="c-lead">Maybe its quest is over, or it moved. Look around: there are more Servus stickers out there.</p>
+            <p className="c-lead">Maybe its challenge is over, or it moved. Look around: there are more Servus stickers out there.</p>
           </section>
         )}
       </main>

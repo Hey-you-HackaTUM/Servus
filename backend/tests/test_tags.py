@@ -13,7 +13,7 @@ def test_seeded_sticker_opens_its_quest() -> None:
     assert res.json() == {
         "id": "COFFEE",
         "quest": "hack-coffee",
-        "label": "hackaTUM · coffee machine",
+        "label": "hackaTUM · Garching",
         "url": "https://example.org/coffee",  # the address printed on the poster
     }
 

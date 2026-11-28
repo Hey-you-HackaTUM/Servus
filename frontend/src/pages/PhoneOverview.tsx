@@ -104,7 +104,7 @@ function Compliments() {
   return (
     <>
       <h1>
-        You’re doing <em>great</em>
+        Love <em>hackaTUM?</em> Say it.
       </h1>
       <p>{formatFull(data.total)} compliments so far</p>
       {data.items.length === 0 && <p>The first one is on its way.</p>}

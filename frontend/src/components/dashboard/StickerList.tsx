@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { getListTagsQueryKey, useCreateTag, useListTags } from '../../api/generated/admin/admin'
+import { getListTagsQueryKey, useCreateTag, useListTags, useUpdateTag } from '../../api/generated/admin/admin'
+import type { Tag } from '../../api/generated/model'
 import { qrSvgUrl } from '../../api/tags'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
@@ -11,12 +12,12 @@ type Props = { questId: string; isNew: boolean; place?: string }
 export function StickerList({ questId, isNew, place }: Props) {
   const client = useQueryClient()
   const list = useListTags({ quest: questId }, { query: { enabled: !isNew, refetchInterval: 10_000 } })
-  const create = useCreateTag({
-    mutation: { onSuccess: () => client.invalidateQueries({ queryKey: getListTagsQueryKey() }) },
-  })
+  const refresh = () => client.invalidateQueries({ queryKey: getListTagsQueryKey() })
+  const create = useCreateTag({ mutation: { onSuccess: refresh } })
+  const update = useUpdateTag({ mutation: { onSettled: refresh } })
   const [label, setLabel] = useState(place ?? '')
   const tags = list.data
-  const offline = list.isError || create.isError
+  const offline = list.isError || create.isError || update.isError
   const busy = create.isPending
 
   const add = () => create.mutate({ data: { quest: questId, label: label.trim() } })
@@ -35,18 +36,7 @@ export function StickerList({ questId, isNew, place }: Props) {
           {tags && tags.length > 0 && (
             <ul className="stickers">
               {tags.map((t) => (
-                <li key={t.id}>
-                  <img src={qrSvgUrl(t.id)} alt={`QR code for ${t.url}`} />
-                  <div>
-                    <strong>{t.url.replace(/^https?:\/\//, '')}</strong>
-                    <small>
-                      {t.label || 'No place noted'} · {formatFull(t.scans)} {t.scans === 1 ? 'scan' : 'scans'}
-                    </small>
-                  </div>
-                  <a className="sticker-download" href={qrSvgUrl(t.id, true)} download aria-label={`Download the QR code for ${t.url}`}>
-                    <Icon name="external" size={14} /> SVG
-                  </a>
-                </li>
+                <StickerRow key={t.id} tag={t} onPlace={(label) => update.mutate({ code: t.id, data: { label } })} />
               ))}
             </ul>
           )}
@@ -59,5 +49,37 @@ export function StickerList({ questId, isNew, place }: Props) {
         </>
       )}
     </div>
+  )
+}
+
+/** One sticker. Its place (shown on the phone, top right) can be changed here; scans stay. */
+function StickerRow({ tag, onPlace }: { tag: Tag; onPlace: (label: string) => void }) {
+  const [place, setPlace] = useState<string | null>(null) // only set while typing
+  return (
+    <li>
+      <img src={qrSvgUrl(tag.id)} alt={`QR code for ${tag.url}`} />
+      <div>
+        <strong>{tag.url.replace(/^https?:\/\//, '')}</strong>
+        <input
+          className="sticker-place"
+          value={place ?? tag.label}
+          maxLength={80}
+          placeholder="Where does it hang?"
+          aria-label={`Place of sticker ${tag.id.toLowerCase()}`}
+          onChange={(e) => setPlace(e.target.value)}
+          onBlur={() => {
+            if (place !== null && place.trim() !== tag.label) onPlace(place.trim())
+            setPlace(null)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <small>
+          {formatFull(tag.scans)} {tag.scans === 1 ? 'scan' : 'scans'}
+        </small>
+      </div>
+      <a className="sticker-download" href={qrSvgUrl(tag.id, true)} download aria-label={`Download the QR code for ${tag.url}`}>
+        <Icon name="external" size={14} /> SVG
+      </a>
+    </li>
   )
 }

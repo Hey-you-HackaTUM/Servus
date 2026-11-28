@@ -54,7 +54,7 @@ function useCheckNotes() {
       ? 'An AI checks it first. If it is unsure, a person looks.'
       : data?.used
         ? 'A person decides, with help from an AI check.'
-        : 'A person gives it a quick look.',
+        : 'A person checks it first.',
   }
 }
 
@@ -123,7 +123,7 @@ function ComplimentFlow() {
   }
   return (
     <form className="c-form" onSubmit={submit}>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_COMPLIMENT} rows={3} placeholder="Something nice…" aria-label="Your compliment" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_COMPLIMENT} rows={3} placeholder="e.g. the people, the food, the 3 AM energy…" aria-label="What you love about hackaTUM" />
       <div className="c-chips">
         <span>No names, please</span>
         <span>{MAX_COMPLIMENT - text.length} characters left</span>
