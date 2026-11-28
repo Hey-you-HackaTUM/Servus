@@ -4,7 +4,7 @@ You never have to start anything by hand. The apps and Tailscale start automatic
 
 ## 1. Is it really the server?
 
-Open the public wall (`/wall`) on a phone using **mobile data**. If it loads, the problem is the network you were using before.
+Open the event screen (`/screen`) on a phone using **mobile data**. If it loads, the problem is the network you were using before.
 
 ## 2. Check from a laptop
 
@@ -19,19 +19,29 @@ For continuous monitoring, point an uptime service at `https://public-address/ap
 
 ## 3. SSH works, pages still down
 
-As root on the server:
+A release broke something: `./deploy/rollback.sh user@host`.
+
+Otherwise, as root on the server:
 
 ```bash
+systemctl status valkey-server      # the database; restart: systemctl restart valkey-server
 systemctl restart tailscaled
-tailscale status
-tailscale serve status    # 443 -> 8100 "Funnel on", 10000 -> 8101 "tailnet only"
+tailscale serve status              # 443 -> 8100 "Funnel on", 10000 -> 8101 "tailnet only"
 ```
 
 If a line is missing, publish it again (see "Deploy to the server" in `README.md`). Never put port 8101 (admin) on Funnel.
 
-App logs, as the app user: `journalctl --user -u joyquest-public -n 50` or `systemctl --user status joyquest-public`.
+App logs, as the app user: `journalctl --user -u joyquest-public -n 50`. `/api/health` answers 503 if the app runs but the database is unreachable.
 
-If a bad deployment broke the apps, check out a working version and run `./deploy/deploy.sh user@host` again.
+**Data lost or damaged:** restore a dump, as the app user (replaces all current data):
+
+```bash
+cd ~/joyquest/current/backend
+ls ~/joyquest/shared/backups/
+../.venv/bin/python scripts/backup.py restore ~/joyquest/shared/backups/before-<version>.json
+```
+
+Dumps are made before every deployment, so newer entries are not in them. Uploaded pictures are not part of the dumps.
 
 ## 4. No SSH
 
