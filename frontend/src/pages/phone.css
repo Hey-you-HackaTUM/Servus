@@ -182,7 +182,6 @@
 }
 .po-place--1 .po-step b {
   background: var(--yellow);
-  box-shadow: inset 0 0 0 2px var(--ink);
   color: var(--ink);
 }
 .po-chase {

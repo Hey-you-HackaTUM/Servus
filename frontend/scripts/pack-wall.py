@@ -27,13 +27,13 @@ TEXT_SIZES = [142, 138, 134, 130, 128, 126, 124, 122, 120, 118, 116, 114, 112, 1
 FILL_SIZES = [128, 116, 106, 96, 88, 80, 72, 64, 56]  # empty ones, biggest that fits first
 SMALL_SIZES = [46, 38, 31]
 MAX_SMALL = 9
-ROOMY = 6  # the first shapes in ComplimentWall.tsx have room for text, a heart or dots
+ROOMY = 6  # the first shapes in wallShapes.ts have room for text, a heart or dots
 COLORS = ["blue"] * 3 + ["yellow"] * 3 + ["sky"] * 2 + ["mist"] * 2 + ["ink"]
 TAILS = ["bl", "br", "tl", "tr"]
 
 
 def read_shapes() -> list[list[tuple[float, float]]]:
-    source = (SCREEN / "ComplimentWall.tsx").read_text()
+    source = (SCREEN / "wallShapes.ts").read_text()
     paths = re.findall(r"^\s*'(M[^']+Z)',", source, re.M)
     outlines = []
     for path in paths:

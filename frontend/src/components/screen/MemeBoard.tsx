@@ -1,5 +1,5 @@
 import { formatFull } from '../../lib/format'
-import { duelRecord, memeScore, rankMemes } from '../../lib/memeScore'
+import { RANKING_RULE, duelRecord, isRanked, rankMemes, winPercent } from '../../lib/memeScore'
 import type { Duel, ScreenMeme } from './useEventLive'
 
 const PODIUM = 3 // places on the podium
@@ -8,6 +8,47 @@ const LIST_ROWS = 7 // places 4–10
 
 // left to right on screen: 2nd · 1st · 3rd, like a real podium
 const PODIUM_ORDER = [1, 0, 2] as const
+
+// Width and height of each step (index = place - 1). The cards above use the same widths.
+const STEPS = [
+  { w: 420, h: 150 },
+  { w: 320, h: 92 },
+  { w: 320, h: 56 },
+]
+const CORNER = 18
+
+/** The outline of a polygon with every corner rounded, outer and inner ones alike (inner ones as fillets). */
+function roundedOutline(points: [number, number][], radius: number) {
+  const n = points.length
+  let d = ''
+  points.forEach(([cx, cy], i) => {
+    const [px, py] = points[(i + n - 1) % n]
+    const [nx, ny] = points[(i + 1) % n]
+    const lin = Math.hypot(cx - px, cy - py)
+    const lout = Math.hypot(nx - cx, ny - cy)
+    const r = Math.min(radius, lin / 2, lout / 2) // short edges get smaller corners
+    const ax = cx + ((px - cx) / lin) * r
+    const ay = cy + ((py - cy) / lin) * r
+    const bx = cx + ((nx - cx) / lout) * r
+    const by = cy + ((ny - cy) / lout) * r
+    d += `${i ? 'L' : 'M'}${ax} ${ay} Q${cx} ${cy} ${bx} ${by} `
+  })
+  return `${d}Z`
+}
+
+// The podium as one shape: steps of 2nd, 1st and 3rd place side by side, standing on one baseline.
+const PODIUM_W = PODIUM_ORDER.reduce<number>((sum, p) => sum + STEPS[p].w, 0)
+const PODIUM_H = Math.max(...STEPS.map((s) => s.h))
+const PODIUM_PATH = (() => {
+  const top: [number, number][] = []
+  let x = 0
+  for (const p of PODIUM_ORDER) {
+    const y = PODIUM_H - STEPS[p].h
+    top.push([x, y], [x + STEPS[p].w, y])
+    x += STEPS[p].w
+  }
+  return roundedOutline([...top, [PODIUM_W, PODIUM_H], [0, PODIUM_H]], CORNER)
+})()
 
 
 /** Meme leaderboard for the big screen: the top 3 on a podium, the rest chasing it in a list that re-sorts live. */
@@ -45,12 +86,16 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
           </p>
         </header>
 
-        <ol className="mb-podium" aria-label="Top 3">
+        <div className="mb-podium">
+          <svg className="mb-podium-shape" width={PODIUM_W} height={PODIUM_H} viewBox={`0 0 ${PODIUM_W} ${PODIUM_H}`} aria-hidden="true">
+            <path d={PODIUM_PATH} />
+          </svg>
+          <ol className="mb-places" aria-label="Top 3">
           {PODIUM_ORDER.map((place) => {
             const m = ranked[place]
             const up = m && justWon(m)
             return (
-              <li key={place} className={`mb-place mb-place--${place + 1}`}>
+              <li key={place} className={`mb-place mb-place--${place + 1}`} style={{ width: STEPS[place].w }}>
                 {m ? (
                   // keyed by meme: a new meme on this place pops in
                   <figure key={m.id} className="mb-pic">
@@ -64,20 +109,21 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
                       <img src={m.src} alt={`The meme in place ${place + 1}`} />
                     </div>
                     <figcaption>
-                      Score <strong>{memeScore(m)}</strong> · {duelRecord(m)}
+                      {isRanked(m) && <strong>{winPercent(m)} %</strong>} {duelRecord(m)}
                     </figcaption>
                   </figure>
                 ) : (
                   <div className="mb-pic mb-pic--free">Your meme?</div>
                 )}
-                {/* the podium step, drawn as a line like the pitch illustrations: no extra colour */}
-                <div className="mb-step" aria-label={`Place ${place + 1}`}>
+                {/* the number sits on the podium shape drawn behind */}
+                <div className="mb-step" style={{ height: STEPS[place].h }} aria-label={`Place ${place + 1}`}>
                   {place + 1}
                 </div>
               </li>
             )
           })}
-        </ol>
+          </ol>
+        </div>
       </section>
 
       <section className="mb-chase">
@@ -104,10 +150,10 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
                     <img src={m.src} alt="" />
                   </div>
                   <div className="mb-bar" title={duelRecord(m)}>
-                    <i style={{ width: `${memeScore(m)}%` }} />
+                    <i style={{ width: `${winPercent(m)}%` }} />
                   </div>
                   <span className="mb-pct">
-                    {memeScore(m)}
+                    {isRanked(m) ? `${winPercent(m)} %` : 'new'}
                     <small>{duelRecord(m)}</small>
                   </span>
                   {up && (
@@ -122,7 +168,7 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
         ) : (
           <p className="mb-chase-empty">More memes, more places. Scan the code and upload yours.</p>
         )}
-        <p className="mb-explain">Score = share of duels won. Every meme starts with 2 wins and 2 losses, so one lucky duel isn’t enough.</p>
+        <p className="mb-explain">{RANKING_RULE}</p>
       </section>
     </div>
   )

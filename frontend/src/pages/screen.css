@@ -264,12 +264,24 @@
 /* podium: white cards like the rest of the app, the steps only as ink outlines,
    floating in the free space below the title (not stuck to the screen edge) */
 .mb-podium {
+  position: relative;
+  margin: auto 0 0; /* bottom flush with the list next to it */
+}
+/* one white shape for all three steps, every corner rounded (also where the steps meet) */
+.mb-podium-shape {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: block;
+  fill: var(--white);
+  transform: translateX(-50%);
+}
+.mb-places {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 26px;
-  min-height: 0;
-  margin: auto 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -277,14 +289,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: 320px;
-}
-.mb-place--1 {
-  width: 420px;
 }
 .mb-pic {
   position: relative;
-  margin: 0;
+  margin: 0 13px;
   padding: 10px 10px 0;
   border-radius: 26px;
   background: var(--white);
@@ -347,27 +355,20 @@
     transform: translateY(18px);
   }
 }
-/* the steps: white boxes like the cards; the 1 in yellow (with an ink outline so it reads on white), 2 and 3 in blue */
+/* the steps: white boxes like the cards; the 1 in yellow, 2 and 3 in blue */
 .mb-step {
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 64px;
-  border-radius: 18px;
-  background: var(--white);
   color: var(--blue);
   font: 800 44px/1 var(--head);
 }
 .mb-place--1 .mb-step {
-  height: 120px;
   color: var(--yellow);
   font-size: 76px;
-  -webkit-text-stroke: 2.5px var(--ink);
-  paint-order: stroke fill;
 }
 .mb-place--2 .mb-step {
-  height: 90px;
   font-size: 52px;
 }
 
@@ -720,6 +721,7 @@
 }
 
 /* ---------------- compliment board ---------------- */
+
 
 .cw {
   position: relative;

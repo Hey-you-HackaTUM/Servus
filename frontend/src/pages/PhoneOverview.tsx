@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useGetCoffee, useGetCompliments, useGetMemeBoard } from '../api/generated/challenges/challenges'
-import { BUBBLE_PATHS, HEART } from '../components/screen/bubbleShapes'
+import { HEART, ROOMY_PATHS } from '../components/screen/wallShapes'
 import { StackFigure } from '../components/screen/CoffeeCounter'
 import { formatFull } from '../lib/format'
-import { duelRecord, memeScore, rankMemes } from '../lib/memeScore'
+import { RANKING_RULE, duelRecord, isRanked, rankMemes, winPercent } from '../lib/memeScore'
 import type { Scene } from '../lib/overview'
 import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../mocks/hackatumData'
 import './phone.css'
@@ -83,7 +83,7 @@ function Memes() {
                 <p className="po-step">
                   <b>{i + 1}</b>
                   <span>
-                    Score <strong>{memeScore(m)}</strong>
+                    <strong>{isRanked(m) ? `${winPercent(m)} % won` : 'New'}</strong>
                     <small>{duelRecord(m)}</small>
                   </span>
                 </p>
@@ -100,15 +100,15 @@ function Memes() {
                 <b>{i + 4}</b>
                 <img src={m.src} alt="" loading="lazy" />
                 <span className="po-bar">
-                  <i style={{ width: `${memeScore(m)}%` }} />
+                  <i style={{ width: `${winPercent(m)}%` }} />
                 </span>
-                <span className="po-pct">{memeScore(m)}</span>
+                <span className="po-pct">{isRanked(m) ? `${winPercent(m)} %` : 'new'}</span>
               </li>
             )
           })}
         </ol>
       )}
-      {data.memes.length > 0 && <p className="po-explain">Score = share of duels won. Every meme starts with 2 wins and 2 losses, so one lucky duel isn’t enough.</p>}
+      {data.memes.length > 0 && <p className="po-explain">{RANKING_RULE}</p>}
     </>
   )
 }
@@ -215,7 +215,7 @@ function Compliments() {
                 style={{ '--tilt': `${((i * 37) % 7) - 3}deg` } as CSSProperties}
               >
                 <svg viewBox="0 0 230 200" className="pw-shape" preserveAspectRatio="none" aria-hidden="true">
-                  <path d={BUBBLE_PATHS[(i * 3) % BUBBLE_PATHS.length]} />
+                  <path d={ROOMY_PATHS[(i * 3) % ROOMY_PATHS.length]} />
                 </svg>
                 <p>{c.text}</p>
                 {i === 0 && now - c.created_at < NEW_FOR_MS && <span className="pw-new">new</span>}
@@ -226,7 +226,7 @@ function Compliments() {
             const deco = (
               <div key={`deco-${c.id}`} className={`pw-deco cw--${BUBBLE_COLORS[(i + 3) % BUBBLE_COLORS.length]}`} aria-hidden="true">
                 <svg viewBox="0 0 230 200" className="pw-shape" preserveAspectRatio="none">
-                  <path d={BUBBLE_PATHS[(i * 5) % BUBBLE_PATHS.length]} />
+                  <path d={ROOMY_PATHS[(i * 5) % ROOMY_PATHS.length]} />
                 </svg>
                 {i % 4 === 1 ? (
                   <svg viewBox="0 0 24 24" className="pw-deco-mark">
