@@ -88,6 +88,7 @@ export type ReviewCheck = { ok: boolean; label: string }
 export type Moment = {
   id: string
   text: string
+  image?: string // a meme upload
   place: string
   position: LatLng
   category: Category
@@ -127,52 +128,6 @@ export const kpis = {
 }
 
 export const quests: Quest[] = [
-  // The three challenges behind /wall. Status and counts come from the backend (see useChallenges).
-  {
-    id: 'meme',
-    title: 'Wall: meme challenge',
-    instruction: 'Finish the meme. One line is enough.',
-    category: 'smile',
-    status: 'live',
-    place: null,
-    radius: 0,
-    schedule: 'always',
-    goal: null,
-    ...setup('meme'),
-    scans: 0,
-    completions: 0,
-    trend: [],
-  },
-  {
-    id: 'coffee',
-    title: 'Wall: coffee challenge',
-    instruction: 'Just got a coffee? Tap it in.',
-    category: 'talk',
-    status: 'live',
-    place: null,
-    radius: 0,
-    schedule: 'always',
-    goal: null,
-    ...setup('checkin'),
-    scans: 0,
-    completions: 0,
-    trend: [],
-  },
-  {
-    id: 'compliments',
-    title: 'Wall: compliment board',
-    instruction: 'Leave a compliment for whoever reads it next.',
-    category: 'kindness',
-    status: 'live',
-    place: null,
-    radius: 0,
-    schedule: 'always',
-    goal: null,
-    ...setup('text'),
-    scans: 0,
-    completions: 0,
-    trend: [],
-  },
   {
     id: 'stairway',
     title: 'Stairway to Joy',

@@ -24,12 +24,12 @@ if [[ "$name" == *.ts.net ]]; then
   fi
 fi
 
-for path in /meme /coffee /compliment /screen /wall /api/tags/coffee /api/state; do
+for path in /meme /coffee /compliment /screen /api/tags/coffee /api/memes /api/coffee /api/compliments /api/health; do
   code=$(curl -s -m 20 ${public_path[@]+"${public_path[@]}"} -o /dev/null -w '%{http_code}' "$URL$path")
   if [ "$code" = 200 ]; then echo "OK    $path"; else echo "DOWN  $path ($code)"; failed=1; fi
 done
 
-remote='systemctl --user is-active joyquest-public joyquest-admin'
+remote='echo "version: $(cat ~/joyquest/current/VERSION)"; systemctl --user is-active joyquest-public joyquest-admin'
 [ "${3:-}" = "--restart" ] && remote="systemctl --user restart joyquest-public joyquest-admin; sleep 3; $remote"
 
 echo "--- Server (services: public app, admin app)"

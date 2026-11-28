@@ -1,59 +1,54 @@
-"""SQLite storage. One file, no server: enough for the hackathon, easy to move to Postgres later."""
+"""Access to the NoSQL database (Valkey, through the redis client library).
 
-import sqlite3
+All keys start with "hy:". Data layout:
+
+    hy:challenge:<slug>      hash   paused, title, instruction (set in the quest desk)
+    hy:meme:<id>             hash   a meme and its voting score
+    hy:memes                 set    ids of all memes
+    hy:compliment:<id>       hash   a compliment
+    hy:compliments:<status>  zset   ids by creation time ("pending" or "approved")
+    hy:coffee:cups           list   one timestamp per counted cup
+    hy:tag:<CODE>            hash   a QR sticker, including its scan count
+    hy:tags                  set    all sticker codes
+
+When the layout changes, keep reading old records (add fields with defaults),
+so a new release works with existing data and a rollback stays possible.
+"""
+
 import time
-from collections.abc import Iterator
-from contextlib import contextmanager
+from functools import cache
+
+import redis
 
 from app.config import settings
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS tags (
-    id TEXT PRIMARY KEY,               -- the short code inside the QR code, e.g. K7Q2M
-    quest TEXT NOT NULL,               -- the quest the sticker opens (quests still live in the frontend mock)
-    label TEXT NOT NULL DEFAULT '',    -- where the sticker hangs, e.g. "Coffee machine, Magistrale"
-    active INTEGER NOT NULL DEFAULT 1,
-    created_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS scans (
-    tag_id TEXT NOT NULL REFERENCES tags(id),
-    created_at INTEGER NOT NULL        -- nothing about the person: no IP, no device, no location
-);
-CREATE INDEX IF NOT EXISTS scans_by_tag ON scans (tag_id);
-"""
+PREFIX = "hy:"
 
-# Stickers that exist from the start: the three hackaTUM challenges (already printed on the
-# posters in design/hackatum: <host>/meme, /coffee, /compliment) and the demo stickers of the city mockup.
-SEED_TAGS = [
-    ("MEME", "hack-memes", "hackaTUM · meme battle"),
-    ("COFFEE", "hack-coffee", "hackaTUM · coffee machine"),
-    ("COMPLIMENT", "hack-kind", "hackaTUM · compliment board"),
-    ("RATHAUS", "meme-week", "Marienplatz · city hall screen"),
-    ("A12", "stairway", "U Sendlinger Tor · stairs"),
-    ("B07", "eisbach", "Eisbachwelle"),
-    ("C33", "servus-bench", "Ratschbankerl, Gärtnerplatz"),
-    ("K09", "eisbach", "Eisbach bridge"),
-    ("7F3", "valentin", "Karl-Valentin-Brunnen"),
-    ("G40", "bus-driver", "Münchner Freiheit · bus stop"),
-]
+
+@cache
+def _client(url: str) -> redis.Redis:
+    if url == "memory://":
+        import fakeredis  # development and tests only
+
+        return fakeredis.FakeRedis(decode_responses=True)
+    return redis.Redis.from_url(url, decode_responses=True, socket_timeout=5, socket_connect_timeout=5)
+
+
+def client() -> redis.Redis:
+    return _client(settings.valkey_url)
+
+
+def key(*parts: object) -> str:
+    return PREFIX + ":".join(str(p) for p in parts)
 
 
 def now_ms() -> int:
     return int(time.time() * 1000)
 
 
-@contextmanager
-def connect() -> Iterator[sqlite3.Connection]:
-    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(settings.db_path, timeout=10)
-    db.row_factory = sqlite3.Row
-    try:
-        db.executescript(SCHEMA)
-        with db:  # commits on success
-            db.executemany(
-                "INSERT OR IGNORE INTO tags (id, quest, label, created_at) VALUES (?, ?, ?, ?)",
-                [(*tag, 0) for tag in SEED_TAGS],
-            )
-            yield db
-    finally:
-        db.close()
+def get_all(keys: list[str]) -> list[dict]:
+    """Several hashes in one round trip. Missing ones are left out."""
+    pipe = client().pipeline()
+    for k in keys:
+        pipe.hgetall(k)
+    return [h for h in pipe.execute() if h]

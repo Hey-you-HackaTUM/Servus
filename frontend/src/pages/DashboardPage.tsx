@@ -8,8 +8,10 @@ import { QuestMap } from '../components/dashboard/QuestMap'
 import type { MapFocus, PlaceDraft, Ripple } from '../components/dashboard/QuestMap'
 import { QuestPanel } from '../components/dashboard/QuestPanel'
 import { ReviewQueue } from '../components/dashboard/ReviewQueue'
-import { approveEntry, deleteEntry, setChallengePaused } from '../api/client'
-import { isChallenge, useChallenges } from '../hooks/useChallenges'
+import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
+import { MemeManager } from '../components/dashboard/MemeManager'
+import { useChallenges } from '../hooks/useChallenges'
+import { isChallenge } from '../lib/challenges'
 import { Icon } from '../lib/icons'
 import { reverseAddress } from '../lib/geocode'
 import { openCitizenView } from '../lib/preview'
@@ -26,7 +28,7 @@ import {
 import './dashboard.css'
 
 // Mockup: a simulation makes the mock numbers move like live data.
-// Moments and the three challenges are real (see useChallenges).
+// Review, memes, stickers and the three hackaTUM challenges are real (see useChallenges).
 const TICK_MS = 2400
 const RIPPLE_MS = 1900
 const BUBBLE_MS = 6000
@@ -96,6 +98,7 @@ export function DashboardPage() {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [focus, setFocus] = useState<MapFocus | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
+  const [memesOpen, setMemesOpen] = useState(false)
   const [reviewTab, setReviewTab] = useState<'review' | 'shared'>('review')
   const [toast, setToast] = useState<string | null>(null)
 
@@ -185,18 +188,24 @@ export function DashboardPage() {
   }
   const focusOn = (position: LatLng) => setFocus({ position, key: Date.now() })
 
-  // ----- Review: real submissions from the public pages -----
-  const moderate = (request: Promise<unknown>) =>
-    request.catch(() => flash('That didn’t work. Please try again.')).finally(refresh)
+  // ----- Real data: review, and texts / live state of the challenges -----
+  const report = (request: Promise<unknown>, success?: string) =>
+    request
+      .then(() => success && flash(success))
+      .catch(() => flash('That didn’t work. Please try again.'))
+      .finally(refresh)
   const approve = (id: string, text?: string) => {
     const moment = moments.find((m) => m.id === id)
-    if (moment) moderate(approveEntry(Number(id), text ?? moment.text))
+    if (moment) report(challenges.approve(id, text ?? moment.text))
   }
-  const reject = (id: string) => moderate(deleteEntry(Number(id)))
-
-  /** For the three real challenges, live/pause also changes the public pages. */
-  const publishStatus = (id: string, status: QuestStatus) => {
-    if (isChallenge(id)) moderate(setChallengePaused(id, status !== 'live'))
+  const reject = (id: string) => report(challenges.remove(id))
+  const openMemes = () => {
+    setReviewOpen(false)
+    setMemesOpen(true)
+  }
+  const openReview = () => {
+    setMemesOpen(false)
+    setReviewOpen(true)
   }
 
   const nameFor = (position: LatLng) => {
@@ -306,20 +315,23 @@ export function DashboardPage() {
     const latest = quests.find((q) => q.id === draft.id)
     const saved: Quest = { ...(latest ?? draft), ...JSON.parse(editable(draft)), status: status ?? draft.status }
     setQuests((all) => (isNew ? [saved, ...all] : all.map((q) => (q.id === saved.id ? saved : q))))
-    publishStatus(saved.id, saved.status)
+    if (isChallenge(saved.id)) {
+      report(
+        challenges.change(saved.id, {
+          title: saved.title.trim(),
+          instruction: saved.instruction,
+          paused: saved.status !== 'live',
+        }),
+        'Saved. The public pages show it now.',
+      )
+    }
     setDraft(null)
     setPicking(false)
     setHoveredId(saved.id)
     setTimeout(() => setHoveredId((h) => (h === saved.id ? null : h)), 1800)
-    flash(
-      isChallenge(saved.id)
-        ? 'Saved on this desk. The public page keeps its own text.'
-        : isNew && saved.status === 'live'
-          ? 'Quest is live. 20 stickers are ready to print.'
-          : isNew
-            ? 'Saved as draft.'
-            : 'Changes saved.',
-    )
+    if (!isChallenge(saved.id)) {
+      flash(isNew && saved.status === 'live' ? 'Quest is live. 20 stickers are ready to print.' : isNew ? 'Saved as draft.' : 'Changes saved.')
+    }
   }
 
   const toggleStatus = (id: string) => {
@@ -327,12 +339,13 @@ export function DashboardPage() {
     if (!quest || quest.status === 'draft') return
     const status: QuestStatus = quest.status === 'live' ? 'paused' : 'live'
     setQuests((all) => all.map((q) => (q.id === id ? { ...q, status } : q)))
-    publishStatus(id, status)
     if (draft?.id === id) {
       setDraft((d) => (d ? { ...d, status } : d))
       setOriginal((o) => (o ? { ...o, status } : o))
     }
-    flash(status === 'paused' ? `Paused. Stickers now show “back soon”.` : 'Live again.')
+    const message = status === 'paused' ? 'Paused. Stickers now show “back soon”.' : 'Live again.'
+    if (isChallenge(id)) report(challenges.change(id, { paused: status !== 'live' }), message)
+    else flash(message)
   }
 
   const dirty = draft !== null && original !== null && editable(draft) !== editable(original)
@@ -374,7 +387,7 @@ export function DashboardPage() {
         today={kpi.completionsToday}
         scans={kpi.scansToday}
         stairway={stairway}
-        moments={shared}
+        moments={shared.filter((m) => !m.image)}
         joinUrl={challenges.joinUrl}
         onExit={() => setMode('desk')}
       />
@@ -386,7 +399,9 @@ export function DashboardPage() {
       <TopBar
         reviewCount={review.length}
         reviewOpen={reviewOpen}
-        onReview={() => setReviewOpen((o) => !o)}
+        onReview={() => (reviewOpen ? setReviewOpen(false) : openReview())}
+        memesOpen={memesOpen}
+        onMemes={() => (memesOpen ? setMemesOpen(false) : openMemes())}
         onDisplay={() => setMode('display')}
       />
 
@@ -409,6 +424,17 @@ export function DashboardPage() {
             onToggleStatus={() => toggleStatus(draft.id)}
             onPreview={() => openCitizenView(draft)}
             onSetPlace={place}
+            status={
+              isChallenge(draft.id) ? (
+                <ChallengeStatus
+                  questId={draft.id}
+                  done={quests.find((q) => q.id === draft.id)?.completions ?? 0}
+                  scans={quests.find((q) => q.id === draft.id)?.scans ?? 0}
+                  onMemes={openMemes}
+                  onReview={openReview}
+                />
+              ) : undefined
+            }
           />
         ) : (
           <QuestPanel
@@ -422,7 +448,7 @@ export function DashboardPage() {
         )}
       </aside>
 
-      <main className={`mapzone ${reviewOpen ? 'has-sheet' : ''}`}>
+      <main className={`mapzone ${reviewOpen || memesOpen ? 'has-sheet' : ''}`}>
         <QuestMap
           mode="desk"
           quests={mapQuests}
@@ -476,6 +502,12 @@ export function DashboardPage() {
             ) : (
               <MomentsFeed items={shared} now={now} onRemove={reject} />
             )}
+          </Sheet>
+        )}
+
+        {memesOpen && (
+          <Sheet title="Memes" onClose={() => setMemesOpen(false)}>
+            <MemeManager />
           </Sheet>
         )}
 

@@ -1,41 +1,114 @@
 """Public challenge routes. Reachable by anyone on the internet."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
 
-from app.models.challenges import NewCup, NewEntry
-from app.services import store
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+
+from app.api.uploads import store_upload
+from app.models.challenges import (
+    MAX_TITLE,
+    Accepted,
+    ChallengeList,
+    CoffeeStats,
+    ComplimentBoard,
+    ComplimentText,
+    MemeBoard,
+    Vote,
+    VoteResult,
+    one_line,
+)
+from app.services import challenges, coffee, compliments, media, memes
 from app.services.rate_limit import limit
 
 router = APIRouter(tags=["challenges"])
 
 
-def ensure_active(challenge: str) -> None:
-    if store.is_paused(challenge):
+def ensure_active(slug: str) -> None:
+    if challenges.is_paused(slug):
         raise HTTPException(409, "This challenge is taking a break.")
 
 
-@router.get("/state")
-def state() -> dict:
-    return store.public_state()
+@router.get("/challenges", response_model=ChallengeList)
+def get_challenges() -> dict:
+    return challenges.get_all()
 
 
-@router.post("/entries", status_code=201, dependencies=[Depends(limit("entry", 20))])
-def create_entry(entry: NewEntry) -> dict[str, str]:
-    ensure_active(entry.challenge)
-    if store.add_entry(entry.challenge, entry.text) is None:
+# ---------- memes ----------
+
+
+@router.get("/memes", response_model=MemeBoard)
+def get_meme_board() -> dict:
+    return memes.board()
+
+
+@router.post(
+    "/memes", status_code=201, response_model=Accepted, dependencies=[Depends(limit("meme", 10))]
+)
+def upload_meme(
+    image: Annotated[UploadFile, File()],
+    title: Annotated[str, Form(max_length=MAX_TITLE)] = "",
+) -> Accepted:
+    ensure_active("memes")
+    if memes.pending_count() >= memes.MAX_PENDING:
         raise HTTPException(503, "The review queue is full. Try again later.")
-    return {"status": "pending"}
+    memes.add(one_line(title), store_upload(image), "pending")
+    return Accepted(status="pending")
 
 
-@router.post("/entries/{entry_id}/react", dependencies=[Depends(limit("react", 120))])
-def react(entry_id: int) -> dict[str, str]:
-    if not store.react(entry_id):
-        raise HTTPException(404, "Entry not found")
-    return {"status": "ok"}
+@router.post(
+    "/memes/vote", response_model=VoteResult, dependencies=[Depends(limit("vote", 600))]
+)
+def vote_meme(vote: Vote) -> VoteResult:
+    ensure_active("memes")
+    counted = memes.vote(vote.winner_id, vote.loser_id, vote.voter_id)
+    if counted is None:
+        raise HTTPException(404, "Meme not found")
+    return VoteResult(counted=counted)
 
 
-@router.post("/coffee", status_code=201, dependencies=[Depends(limit("coffee", 40))])
-def add_cup(cup: NewCup) -> dict:
+@router.get("/media/{name}", response_class=FileResponse)
+def get_media(name: str) -> FileResponse:
+    """Uploaded pictures, only once they are approved."""
+    path = media.path_of(name)
+    if path is None or not memes.is_public_image(name):
+        raise HTTPException(404, "Picture not found")
+    # short cache, so a removed picture disappears soon
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=300"})
+
+
+# ---------- compliments ----------
+
+
+@router.get("/compliments", response_model=ComplimentBoard)
+def get_compliments() -> dict:
+    return compliments.board()
+
+
+@router.post(
+    "/compliments",
+    status_code=201,
+    response_model=Accepted,
+    dependencies=[Depends(limit("compliment", 30))],
+)
+def send_compliment(compliment: ComplimentText) -> Accepted:
+    ensure_active("compliments")
+    if not compliments.add(compliment.text):
+        raise HTTPException(503, "The review queue is full. Try again later.")
+    return Accepted(status="pending")
+
+
+# ---------- coffee ----------
+
+
+@router.get("/coffee", response_model=CoffeeStats)
+def get_coffee() -> dict:
+    return coffee.stats()
+
+
+@router.post(
+    "/coffee", status_code=201, response_model=CoffeeStats, dependencies=[Depends(limit("coffee", 40))]
+)
+def count_coffee() -> dict:
     ensure_active("coffee")
-    store.add_cup(cup.size)
-    return store.public_state()["coffee"]
+    return coffee.add()

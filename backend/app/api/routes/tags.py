@@ -8,7 +8,7 @@ from app.services import qr, tags
 from app.services.rate_limit import limit
 
 public = APIRouter(prefix="/tags", tags=["tags"])
-admin = APIRouter(prefix="/tags", tags=["tags (admin)"])
+admin = APIRouter(prefix="/admin/tags", tags=["admin"])
 
 
 def tag_url(code: str) -> str:
@@ -29,7 +29,7 @@ def found(tag: dict | None) -> dict:
 
 
 @public.get("/{code}", response_model=PublicTag)
-def resolve(code: TagCode) -> dict:
+def resolve_tag(code: TagCode) -> dict:
     tag = tags.get_tag(code)
     if tag is None or not tag["active"]:
         raise HTTPException(404, "This sticker is not active")
@@ -37,14 +37,14 @@ def resolve(code: TagCode) -> dict:
 
 
 @public.post("/{code}/scans", status_code=204, dependencies=[Depends(limit("scan", 120))])
-def count_scan(code: TagCode) -> Response:
+def count_tag_scan(code: TagCode) -> Response:
     if not tags.add_scan(code):
         raise HTTPException(404, "This sticker is not active")
     return Response(status_code=204)
 
 
 @public.get("/{code}/qr.svg", response_class=Response)
-def qr_code(code: TagCode, download: bool = False) -> Response:
+def get_tag_qr(code: TagCode, download: bool = False) -> Response:
     """The sticker's QR code (also shown on the event screen). Only reveals the sticker's address."""
     tag = found(tags.get_tag(code))
     headers = {"Content-Disposition": f'attachment; filename="sticker-{tag["id"].lower()}.svg"'} if download else {}
@@ -55,12 +55,12 @@ def qr_code(code: TagCode, download: bool = False) -> Response:
 
 
 @admin.get("", response_model=list[Tag])
-def list_all(quest: str | None = None) -> list[dict]:
+def list_tags(quest: str | None = None) -> list[dict]:
     return [with_url(t) for t in tags.list_tags(quest)]
 
 
 @admin.post("", response_model=Tag, status_code=201)
-def create(new: NewTag) -> dict:
+def create_tag(new: NewTag) -> dict:
     tag = tags.create_tag(new.quest, new.label, new.id)
     if tag is None:
         raise HTTPException(409, "This code is taken or reserved")
@@ -68,5 +68,5 @@ def create(new: NewTag) -> dict:
 
 
 @admin.patch("/{code}", response_model=Tag)
-def update(code: TagCode, changes: TagUpdate) -> dict:
+def update_tag(code: TagCode, changes: TagUpdate) -> dict:
     return found(tags.update_tag(code, changes.model_dump()))

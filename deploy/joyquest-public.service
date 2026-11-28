@@ -1,11 +1,13 @@
 [Unit]
-Description=Joyquest public app (wall and challenges)
+Description=Joyquest public app
+Requires=joyquest-public.socket
+After=joyquest-public.socket
 
 [Service]
-WorkingDirectory=%h/joyquest/backend
-ExecStart=%h/joyquest/.venv/bin/uvicorn app.public:app --host 127.0.0.1 --port 8100
+WorkingDirectory=%h/joyquest/current/backend
+ExecStart=%h/joyquest/current/.venv/bin/uvicorn app.public:app --fd 3 --timeout-graceful-shutdown 10
 Restart=always
-RestartSec=3
+RestartSec=2
 
 [Install]
 WantedBy=default.target

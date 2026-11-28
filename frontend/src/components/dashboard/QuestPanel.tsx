@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { isChallenge } from '../../hooks/useChallenges'
+import { isChallenge } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 import type { Quest, QuestStatus } from '../../mocks/dashboardData'

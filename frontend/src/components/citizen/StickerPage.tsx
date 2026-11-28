@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { UnknownTag, countScan, resolveTag } from '../../api/tags'
+import { resolveTag } from '../../api/generated/tags/tags'
+import { countScan } from '../../api/tags'
+import { ApiError } from '../../api/http'
 import { Icon } from '../../lib/icons'
 import { readPreview } from '../../lib/preview'
 import type { Quest } from '../../mocks/dashboardData'
@@ -34,7 +36,7 @@ export function StickerPage({ code, questId }: { code: string; questId: string |
   useEffect(() => {
     if (!loading) return
     const ctrl = new AbortController()
-    resolveTag(code, ctrl.signal)
+    resolveTag(encodeURIComponent(code), { signal: ctrl.signal })
       .then((tag) => {
         const quest = findQuest(tag.quest)
         setState(quest ? { status: 'ready', quest, place: tag.label || undefined, demo: false } : { status: 'unknown' })
@@ -42,7 +44,7 @@ export function StickerPage({ code, questId }: { code: string; questId: string |
       })
       .catch((err) => {
         if (ctrl.signal.aborted) return
-        if (err instanceof UnknownTag) return setState({ status: 'unknown' })
+        if (err instanceof ApiError && (err.status === 404 || err.status === 422)) return setState({ status: 'unknown' })
         // Backend not reachable (e.g. a static demo): fall back to the built-in demo stickers.
         const quest = findQuest(STICKER_QUEST[code.toUpperCase()])
         setState(quest ? { status: 'ready', quest, demo: false } : { status: 'unknown' })

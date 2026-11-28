@@ -2576,3 +2576,92 @@ textarea:focus-visible {
   color: var(--ink);
   font-weight: 600;
 }
+
+/* ---------- Real challenges: review pictures, meme manager, live numbers ---------- */
+.review-image {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  margin-top: 8px;
+  border-radius: 14px;
+  object-fit: contain;
+  background: var(--ink);
+}
+.memes-add {
+  position: relative;
+  align-self: flex-start;
+}
+.memes-add input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.memes-add.is-busy {
+  opacity: 0.6;
+}
+.memes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.memes-error {
+  margin: 0;
+  font-weight: 700;
+}
+.memes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.memes-list li {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 18px;
+  background: #f1f1f2;
+}
+.memes-list li.is-pending {
+  background: var(--yellow);
+}
+.memes-list img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--ink);
+}
+.memes-list li > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.memes-list input {
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--white);
+  font: 700 14px var(--body);
+  color: var(--ink);
+}
+.memes-list span {
+  display: flex;
+  gap: 6px;
+}
+.challenge-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 0 12px;
+}
+.challenge-status p {
+  margin: 0;
+}

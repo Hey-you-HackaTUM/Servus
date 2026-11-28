@@ -52,7 +52,8 @@ export function ReviewQueue({ items, now, onApprove, onReject }: Props) {
                   <span className="cat-dot" style={{ background: CATEGORY[m.category].color }} />
                   {m.place} · {timeAgo(m.createdAt, now)}
                 </div>
-                <p className="review-text">“{m.text}”</p>
+                {m.image && <img className="review-image" src={m.image} alt="Uploaded meme" />}
+                <p className="review-text">{m.image && !m.text ? 'No title' : `“${m.text}”`}</p>
 
                 <div className="checks">
                   {m.checks?.map((c) => (

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useGetChallenges } from '../../api/generated/challenges/challenges'
+import { LIVE_QUESTS, isChallenge } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import { CUP_LITRES, coffeeHistory, eventHoursNow } from '../../mocks/hackatumData'
 import type { MemeEntry, Quest } from '../../mocks/dashboardData'
 import { IMAGE_SETS, MECHANICS, kpis, memeEntries, pollVotes, quests, relayInbox } from '../../mocks/dashboardData'
-import { MemeArt } from './MemeArt'
+import { Done } from './Done'
+import { LiveFlow } from './LiveFlows'
+import { Picture } from './Picture'
 import './citizen.css'
 
 // What a person sees after scanning a sticker: one quest, one clear action, a friendly "done".
@@ -25,7 +27,13 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
   const [round, setRound] = useState(0) // remount flows when switching quests
   const block = MECHANICS[quest.mechanic]
   const isVote = quest.mechanic === 'meme' || quest.mechanic === 'ranking'
-  const atEvent = quest.id.startsWith('hack-') // the hackaTUM challenges end up on the big screen
+  // The three hackaTUM challenges are real: texts and live/paused come from the quest desk.
+  const live = isChallenge(quest.id)
+  const { data: challenges } = useGetChallenges({ query: { enabled: live, refetchInterval: 5000 } })
+  const challenge = isChallenge(quest.id) ? challenges?.[LIVE_QUESTS[quest.id]] : undefined
+  const preview = sticker.toUpperCase() === 'PREVIEW' // shows the unsaved text from the desk
+  const title = (!preview && challenge?.title) || quest.title
+  const instruction = (!preview && challenge?.instruction) || quest.instruction
 
   const switchTo = (id: string) => {
     const next = quests.find((q) => q.id === id)
@@ -49,29 +57,31 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
           <span className="c-pill">
             <Icon name={block.icon} size={12} strokeWidth={2.6} /> {block.label}
           </span>
-          <h1 className="c-title">{quest.title || 'Your quest'}</h1>
+          <h1 className="c-title">{title || 'Your quest'}</h1>
           {/* voting quests: the pictures come first, the explanation goes below */}
-          {quest.instruction && !isVote && <p className="c-lead">{quest.instruction}</p>}
+          {instruction && !isVote && <p className="c-lead">{instruction}</p>}
 
-          {quest.id === 'hack-coffee' ? <CoffeeFlow /> : quest.mechanic === 'checkin' && <CheckinFlow />}
-          {quest.mechanic === 'text' && (
-            <TextFlow
-              question={quest.config.question}
-              placeholder={atEvent ? 'Something nice…' : undefined}
-              shownOn={atEvent ? 'the big screen at hackaTUM' : 'the city displays'}
-            />
+          {isChallenge(quest.id) &&
+            (challenge?.paused ? (
+              <p className="c-lead">This challenge is taking a break. Back soon!</p>
+            ) : (
+              <LiveFlow quest={quest.id} />
+            ))}
+          {!live && quest.mechanic === 'checkin' && <CheckinFlow />}
+          {!live && quest.mechanic === 'text' && (
+            <TextFlow question={quest.config.question} shownOn="the city displays" />
           )}
           {quest.mechanic === 'relay' && <RelayFlow inbox={relayInbox[quest.id] ?? quest.config.starter} />}
           {quest.mechanic === 'poll' && (
             <PollFlow question={quest.config.question} options={quest.config.options} votes={pollVotes[quest.id]} />
           )}
-          {quest.mechanic === 'meme' && (
+          {!live && quest.mechanic === 'meme' && (
             <VoteFlow
               question="This or that?"
               theme={quest.config.question}
-              pool={atEvent ? memeEntries.filter((e) => e.id.startsWith('m-hack-')) : memeEntries}
+              pool={memeEntries}
               allowUpload
-              shownOn={atEvent ? 'on the big screen at hackaTUM' : 'on the Marienplatz display on Friday'}
+              shownOn="on the Marienplatz display on Friday"
             />
           )}
           {quest.mechanic === 'ranking' && (
@@ -81,12 +91,12 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
               showCaptions
             />
           )}
-          {quest.instruction && isVote && <p className="c-lead c-lead--after">{quest.instruction}</p>}
+          {instruction && isVote && <p className="c-lead c-lead--after">{instruction}</p>}
         </section>
 
         <footer className="c-foot">
           <span>
-            {atEvent ? (
+            {live ? (
               <>Part of the hackaTUM challenges. See them all on the big screen.</>
             ) : (
               <>
@@ -120,21 +130,6 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
   )
 }
 
-/* ---------------- shared pieces ---------------- */
-
-function Done({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <div className="c-done">
-      <span className="c-done-mark">
-        <Icon name="check" size={26} strokeWidth={3} />
-      </span>
-      <h2>{title}</h2>
-      {children}
-      <span className="c-points">+1 Joy Point for Munich</span>
-    </div>
-  )
-}
-
 /* ---------------- blocks ---------------- */
 
 function CheckinFlow() {
@@ -147,29 +142,7 @@ function CheckinFlow() {
   )
 }
 
-function CoffeeFlow() {
-  // the count so far (from the event screen's history until the backend counts for real)
-  const [count] = useState(() => coffeeHistory(eventHoursNow()).reduce((s, v) => s + v, 0))
-  const [done, setDone] = useState(false)
-  if (done)
-    return (
-      <Done title={`Coffee #${formatFull(count + 1)}`}>
-        <p>That makes {formatFull((count + 1) * CUP_LITRES)} Maß of coffee at hackaTUM. Have a glass of water too.</p>
-      </Done>
-    )
-  return (
-    <div className="c-form">
-      <p className="c-small">
-        <strong>{formatFull(count)}</strong> coffees counted so far
-      </p>
-      <button type="button" className="c-btn" onClick={() => setDone(true)}>
-        <Icon name="coffee" size={18} /> Count my coffee
-      </button>
-    </div>
-  )
-}
-
-function TextFlow({ question, placeholder, shownOn }: { question: string; placeholder?: string; shownOn: string }) {
+function TextFlow({ question, shownOn }: { question: string; shownOn: string }) {
   const [text, setText] = useState('')
   const [done, setDone] = useState(false)
   if (done)
@@ -181,7 +154,7 @@ function TextFlow({ question, placeholder, shownOn }: { question: string; placeh
   return (
     <div className="c-form">
       {question && <h2 className="c-question">{question}</h2>}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={160} rows={3} placeholder={placeholder ?? 'Your answer…'} />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={160} rows={3} placeholder="Your answer…" />
       <div className="c-chips">
         <span>No names, please</span>
         <span>{160 - text.length} characters left</span>
@@ -281,20 +254,6 @@ function PollFlow({ question, options, votes }: { question: string; options: str
 const K = 32
 function expected(a: number, b: number) {
   return 1 / (1 + 10 ** ((b - a) / 400))
-}
-
-/** A picture shown whole (never cropped): memes keep their text at the top and bottom. */
-function Picture({ entry, small, showCaption }: { entry: MemeEntry; small?: boolean; showCaption?: boolean }) {
-  // big cards: memes carry their text inside the image; small cards (top 3) always get a line of text
-  const caption = small ? entry.caption || entry.alt || '' : entry.caption && (showCaption || !entry.src) ? entry.caption : ''
-  return (
-    <figure className={`c-meme ${small ? 'c-meme--small' : ''}`}>
-      <div className="c-meme-img">
-        {entry.src ? <img src={entry.src} alt={entry.alt || entry.caption || 'Meme'} loading="lazy" /> : <MemeArt template={entry.art ?? 'brezn'} />}
-      </div>
-      {caption && <figcaption>{caption}</figcaption>}
-    </figure>
-  )
 }
 
 function TopThree({ entries, showCaptions }: { entries: MemeEntry[]; showCaptions?: boolean }) {

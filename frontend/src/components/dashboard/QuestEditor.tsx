@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { formatFull } from '../../lib/format'
 import { searchAddress } from '../../lib/geocode'
 import type { AddressHit } from '../../lib/geocode'
@@ -23,10 +24,11 @@ type Props = {
   onToggleStatus: () => void
   onPreview: () => void
   onSetPlace: (place: PlaceDraft) => void
+  status?: ReactNode // replaces the mock numbers for the real challenges
 }
 
 /** Create and edit a quest. The map and the phone preview update while you type. */
-export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPick, onAtPlace, onAnywhere, onBack, onSave, onToggleStatus, onPreview, onSetPlace }: Props) {
+export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPick, onAtPlace, onAnywhere, onBack, onSave, onToggleStatus, onPreview, onSetPlace, status }: Props) {
   const title = useRef<HTMLInputElement>(null)
   const anywhere = draft.place === null && !picking
   const valid = draft.title.trim().length >= 3 && (draft.place !== null || anywhere)
@@ -75,7 +77,8 @@ export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPic
         </button>
       </div>
 
-      {!isNew && draft.scans > 0 && (
+      {status}
+      {!status && !isNew && draft.scans > 0 && (
         <div className="editor-stats">
           <span>
             <strong>{formatFull(draft.completions)}</strong> done

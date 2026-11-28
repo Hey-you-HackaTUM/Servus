@@ -28,11 +28,11 @@ export function CoffeeCounter({ hours }: { hours: number[] }) {
 
         <div className="cc-facts">
           <div className="cc-fact cc-fact--blue">
-            <strong>{formatFull(litres)} Maß</strong>
+            <strong>{litres < 10 ? litres.toFixed(1) : formatFull(litres)} Maß</strong>
             <span>of coffee. Oktoberfest, but everyone is awake.</span>
           </div>
           <div className="cc-fact cc-fact--ink">
-            <strong>{(litres / BATHTUB_LITRES).toFixed(1)} bathtubs</strong>
+            <strong>{(litres / BATHTUB_LITRES).toFixed(litres < BATHTUB_LITRES ? 2 : 1)} bathtubs</strong>
             <span>filled to the brim with filter coffee</span>
           </div>
           <div className="cc-fact cc-fact--white">
@@ -99,7 +99,7 @@ function HourChart({ hours }: { hours: number[] }) {
           </g>
         ) : null,
       )}
-      {spike >= 0 && spike !== now && (
+      {spike >= 0 && spike !== now && hours[spike] > 0 && (
         <text x={spike * band + band / 2} y={y(hours[spike]) - 12} textAnchor="middle" className="cc-note">
           3 AM: {hours[spike]} cups
         </text>

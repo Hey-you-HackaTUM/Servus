@@ -1,6 +1,5 @@
 import { formatFull } from '../../lib/format'
-import type { ScreenMeme } from '../../mocks/hackatumData'
-import type { Duel } from './useEventLive'
+import type { Duel, ScreenMeme } from './useEventLive'
 
 const ROW_H = 112
 const VISIBLE_ROWS = 6
@@ -13,8 +12,12 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
   const top = ranked[0]
   const rankOf = new Map(ranked.map((m, i) => [m.id, i]))
   const byId = new Map(memes.map((m) => [m.id, m]))
+  // by id: rows keep their DOM position when the ranking changes
+  const rows = [...memes].sort((a, b) => a.id.localeCompare(b.id))
   const winner = duel && byId.get(duel.winner)
   const loser = duel && byId.get(duel.loser)
+
+  if (!top) return <div className="mb" />
 
   return (
     <div className="mb">
@@ -52,7 +55,7 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
         </header>
         <div className="mb-rows" style={{ height: ROW_H * VISIBLE_ROWS }}>
           {/* stable DOM order, position by rank: rows glide to their new place */}
-          {memes.map((m) => {
+          {rows.map((m) => {
             const rank = rankOf.get(m.id) ?? 0
             const rate = winRate(m)
             return (

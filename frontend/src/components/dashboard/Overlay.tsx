@@ -8,10 +8,12 @@ type TopBarProps = {
   reviewCount: number
   reviewOpen: boolean
   onReview: () => void
+  memesOpen: boolean
+  onMemes: () => void
   onDisplay: () => void
 }
 
-export function TopBar({ reviewCount, reviewOpen, onReview, onDisplay }: TopBarProps) {
+export function TopBar({ reviewCount, reviewOpen, onReview, memesOpen, onMemes, onDisplay }: TopBarProps) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -25,6 +27,9 @@ export function TopBar({ reviewCount, reviewOpen, onReview, onDisplay }: TopBarP
         <button type="button" className={`pill ${reviewOpen ? 'is-active' : ''}`} onClick={onReview}>
           <Icon name="inbox" size={16} /> Review
           {reviewCount > 0 && <span className="pill-count pill-count--news">{reviewCount}</span>}
+        </button>
+        <button type="button" className={`pill ${memesOpen ? 'is-active' : ''}`} onClick={onMemes}>
+          <Icon name="meme" size={16} /> Memes
         </button>
         <button type="button" className="pill" onClick={onDisplay} title="Full-screen view for the city hall screen">
           <Icon name="display" size={16} /> Live display

@@ -9,7 +9,7 @@ export function MomentsFeed({ items, now, onRemove }: Props) {
   return (
     <section className="moments" aria-label="Shared moments">
       <p className="sheet-note">
-        <Icon name="display" size={13} /> These moments are on the public wall.
+        <Icon name="display" size={13} /> These compliments are on the big screen.
       </p>
       <ul className="moment-list">
         {items.map((m) => (

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import { createTag, listTags, qrSvgUrl } from '../../api/tags'
-import type { Tag } from '../../api/tags'
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { getListTagsQueryKey, useCreateTag, useListTags } from '../../api/generated/admin/admin'
+import { qrSvgUrl } from '../../api/tags'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 
@@ -8,25 +9,17 @@ type Props = { questId: string; isNew: boolean; place?: string }
 
 /** The QR stickers of a quest: make one, download it for print, see how often it was scanned. */
 export function StickerList({ questId, isNew, place }: Props) {
-  const [tags, setTags] = useState<Tag[] | null>(null)
-  const [offline, setOffline] = useState(false)
+  const client = useQueryClient()
+  const list = useListTags({ quest: questId }, { query: { enabled: !isNew, refetchInterval: 10_000 } })
+  const create = useCreateTag({
+    mutation: { onSuccess: () => client.invalidateQueries({ queryKey: getListTagsQueryKey() }) },
+  })
   const [label, setLabel] = useState(place ?? '')
-  const [busy, setBusy] = useState(false)
+  const tags = list.data
+  const offline = list.isError || create.isError
+  const busy = create.isPending
 
-  useEffect(() => {
-    if (isNew) return
-    listTags(questId)
-      .then(setTags)
-      .catch(() => setOffline(true))
-  }, [questId, isNew])
-
-  const add = () => {
-    setBusy(true)
-    createTag(questId, label.trim())
-      .then((tag) => setTags((all) => [tag, ...(all ?? [])]))
-      .catch(() => setOffline(true))
-      .finally(() => setBusy(false))
-  }
+  const add = () => create.mutate({ data: { quest: questId, label: label.trim() } })
 
   return (
     <div className="field">
