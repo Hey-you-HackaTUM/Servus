@@ -66,4 +66,5 @@ This builds the frontend locally and restarts the systemd user services `joyques
 - Settings on the Pi: `~/joyquest/backend/.env` (set `PUBLIC_URL`)
 - Data on the Pi: `~/joyquest/data/heyyou.db`
 - Logs: `systemctl --user status joyquest-public`
+- **Pi offline?** See [deploy/RECOVERY.md](deploy/RECOVERY.md).
 - Printable QR codes (on the Pi, in `~/joyquest`): `.venv/bin/python backend/scripts/make_qr.py <public address>`
