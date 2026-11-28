@@ -211,3 +211,19 @@ def test_background_workers_handle_the_queue(claude):
     assert public_total() == 6
     history = admin.get("/api/admin/moderation").json()["items"][0]["history"]
     assert [e["by"] for e in history] == ["visitor", "ai", "ai"]  # checked exactly once
+
+
+def test_starting_workers_recovers_interrupted_jobs_only_once(claude, monkeypatch):
+    claude()
+    calls = []
+    real = moderation.requeue_unfinished
+
+    def counted():
+        calls.append(1)
+        real()
+
+    monkeypatch.setattr(moderation, "requeue_unfinished", counted)
+    stop = moderation.start_workers(4)
+    time.sleep(0.3)
+    stop.set()
+    assert len(calls) == 1
