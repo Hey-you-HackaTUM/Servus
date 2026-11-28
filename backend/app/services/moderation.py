@@ -165,13 +165,17 @@ def requeue_unfinished() -> None:
         pass
 
 
-def _work(stop: threading.Event) -> None:
-    requeued = False
+def _work(stop: threading.Event, ready: threading.Event, recover: bool) -> None:
     while not stop.is_set():
         try:
-            if not requeued:
+            if recover:
+                # Only one worker does this, before any worker takes a job. Otherwise a
+                # job that another worker is busy with would be checked a second time.
                 requeue_unfinished()
-                requeued = True
+                recover = False
+                ready.set()
+            if not ready.wait(1):
+                continue
             if not process_next():
                 stop.wait(1)  # nothing to do
         except Exception:  # database briefly away: try again, never die
@@ -180,9 +184,11 @@ def _work(stop: threading.Event) -> None:
 
 
 def start_workers(count: int = 2) -> threading.Event:
-    stop = threading.Event()
+    stop, ready = threading.Event(), threading.Event()
     for number in range(count):
-        threading.Thread(target=_work, args=(stop,), name=f"moderation-{number}", daemon=True).start()
+        threading.Thread(
+            target=_work, args=(stop, ready, number == 0), name=f"moderation-{number}", daemon=True
+        ).start()
     return stop
 
 
