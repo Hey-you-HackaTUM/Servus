@@ -160,29 +160,10 @@ function MemePicture({ meme }: { meme: Meme }) {
   )
 }
 
-function TopThree({ memes }: { memes: Meme[] }) {
-  return (
-    <div className="c-top3">
-      <span className="c-note-label">Top 3 so far</span>
-      {memes.slice(0, 3).map((m, i) => (
-        <div key={m.id} className="c-rank">
-          <span className="c-rank-no">{i + 1}</span>
-          <figure className="c-meme c-meme--small">
-            <div className="c-meme-img">
-              <img src={m.src} alt="" />
-            </div>
-            <figcaption>{m.duels ? `${Math.round((m.wins / m.duels) * 100)} % won` : 'new'}</figcaption>
-          </figure>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function MemeFlow({ uploads }: { uploads: boolean }) {
   const client = useQueryClient()
   const { data, isError } = useGetMemeBoard({ query: { refetchInterval: 10_000 } })
-  const [view, setView] = useState<'vote' | 'upload' | 'top'>('vote')
+  const [view, setView] = useState<'vote' | 'upload'>('vote')
   const [seen, setSeen] = useState<string[]>([])
   const [pair, setPair] = useState<[string, string] | null>(null)
   const [voted, setVoted] = useState(0)
@@ -239,52 +220,41 @@ function MemeFlow({ uploads }: { uploads: boolean }) {
 
   return (
     <div className="c-form">
-      {view === 'top' ? (
+      {/* the standings live in one place for everyone: the overview (/screen) */}
+      <div className="c-step">
+        <h2 className="c-question">This or that?</h2>
+        {voted > 0 && <span className="c-points c-points--small">{voted} voted · thanks!</span>}
+      </div>
+      {first && second ? (
         <>
-          <TopThree memes={data.memes} />
-          <button type="button" className="c-link" onClick={() => setView('vote')}>
-            Back to voting
-          </button>
+          <p className="c-small">Tap the one you like more. Stop whenever you like.</p>
+          <div className="c-versus">
+            <button type="button" onClick={() => choose(first, second)} aria-label="Vote for the first meme">
+              <MemePicture meme={first} />
+            </button>
+            <span className="c-or">or</span>
+            <button type="button" onClick={() => choose(second, first)} aria-label="Vote for the second meme">
+              <MemePicture meme={second} />
+            </button>
+          </div>
+          <div className="c-links">
+            <button type="button" className="c-link" onClick={next}>
+              Skip this pair
+            </button>
+            <a className="c-link" href={overviewUrl('memes')}>
+              See the overview
+            </a>
+          </div>
         </>
       ) : (
         <>
-          <div className="c-step">
-            <h2 className="c-question">This or that?</h2>
-            {voted > 0 && <span className="c-points c-points--small">{voted} voted · thanks!</span>}
-          </div>
-          {first && second ? (
-            <>
-              <p className="c-small">Tap the one you like more. Stop whenever you like.</p>
-              <div className="c-versus">
-                <button type="button" onClick={() => choose(first, second)} aria-label="Vote for the first meme">
-                  <MemePicture meme={first} />
-                </button>
-                <span className="c-or">or</span>
-                <button type="button" onClick={() => choose(second, first)} aria-label="Vote for the second meme">
-                  <MemePicture meme={second} />
-                </button>
-              </div>
-              <div className="c-links">
-                <button type="button" className="c-link" onClick={next}>
-                  Skip this pair
-                </button>
-                <button type="button" className="c-link" onClick={() => setView('top')}>
-                  Top 3 so far
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="c-small">You have seen every meme for now. New ones show up here.</p>
-              <a className="c-btn" href={overviewUrl('memes')}>
-                See the overview
-              </a>
-              <TopThree memes={data.memes} />
-            </>
-          )}
-          <Failure error={vote.error} />
+          <p className="c-small">You have seen every meme for now. New ones show up here.</p>
+          <a className="c-btn" href={overviewUrl('memes')}>
+            See the overview
+          </a>
         </>
       )}
+      <Failure error={vote.error} />
       {uploads && (
         <>
           <div className="c-divider">
