@@ -1,5 +1,5 @@
 import { formatFull } from '../../lib/format'
-import { RANKING_RULE, duelRecord, isRanked, rankMemes, winPercent } from '../../lib/memeScore'
+import { duelRecord, memeScore, rankMemes } from '../../lib/memeScore'
 import type { Duel, ScreenMeme } from './useEventLive'
 
 const PODIUM = 3 // places on the podium
@@ -109,7 +109,7 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
                       <img src={m.src} alt={`The meme in place ${place + 1}`} />
                     </div>
                     <figcaption>
-                      {isRanked(m) && <strong>{winPercent(m)} %</strong>} {duelRecord(m)}
+                      Score <strong>{memeScore(m)}</strong> · {duelRecord(m)}
                     </figcaption>
                   </figure>
                 ) : (
@@ -129,9 +129,6 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
       <section className="mb-chase">
         <header>
           <h2>Chasing the podium</h2>
-          <span className="sc-live-tag">
-            <i /> live
-          </span>
         </header>
         {ranked.length > PODIUM ? (
           <div className="mb-rows" style={{ height: ROW_H * LIST_ROWS }}>
@@ -150,10 +147,10 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
                     <img src={m.src} alt="" />
                   </div>
                   <div className="mb-bar" title={duelRecord(m)}>
-                    <i style={{ width: `${winPercent(m)}%` }} />
+                    <i style={{ width: `${memeScore(m)}%` }} />
                   </div>
                   <span className="mb-pct">
-                    {isRanked(m) ? `${winPercent(m)} %` : 'new'}
+                    {memeScore(m)}
                     <small>{duelRecord(m)}</small>
                   </span>
                   {up && (
@@ -168,7 +165,6 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
         ) : (
           <p className="mb-chase-empty">More memes, more places. Scan the code and upload yours.</p>
         )}
-        <p className="mb-explain">{RANKING_RULE}</p>
       </section>
     </div>
   )

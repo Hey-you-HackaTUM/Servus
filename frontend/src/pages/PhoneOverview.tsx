@@ -4,7 +4,7 @@ import { useGetCoffee, useGetCompliments, useGetMemeBoard } from '../api/generat
 import { HEART, ROOMY_PATHS } from '../components/screen/wallShapes'
 import { StackFigure } from '../components/screen/CoffeeCounter'
 import { formatFull } from '../lib/format'
-import { RANKING_RULE, duelRecord, isRanked, rankMemes, winPercent } from '../lib/memeScore'
+import { duelRecord, memeScore, rankMemes } from '../lib/memeScore'
 import type { Scene } from '../lib/overview'
 import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../mocks/hackatumData'
 import './phone.css'
@@ -83,7 +83,7 @@ function Memes() {
                 <p className="po-step">
                   <b>{i + 1}</b>
                   <span>
-                    <strong>{isRanked(m) ? `${winPercent(m)} % won` : 'New'}</strong>
+                    <strong>Score {memeScore(m)}</strong>
                     <small>{duelRecord(m)}</small>
                   </span>
                 </p>
@@ -100,15 +100,14 @@ function Memes() {
                 <b>{i + 4}</b>
                 <img src={m.src} alt="" loading="lazy" />
                 <span className="po-bar">
-                  <i style={{ width: `${winPercent(m)}%` }} />
+                  <i style={{ width: `${memeScore(m)}%` }} />
                 </span>
-                <span className="po-pct">{isRanked(m) ? `${winPercent(m)} %` : 'new'}</span>
+                <span className="po-pct">{memeScore(m)}</span>
               </li>
             )
           })}
         </ol>
       )}
-      {data.memes.length > 0 && <p className="po-explain">{RANKING_RULE}</p>}
     </>
   )
 }

@@ -1,28 +1,27 @@
-// How the meme battle is ranked, in words anyone can follow:
-// the higher the share of duels won, the higher the place. A meme joins the ranking after a few duels,
-// so one lucky first duel (1 of 1 = 100 %) can't put it on top. Until then it is shown as "new".
+// How the meme battle is ranked: by Wilson score, the standard way to rank by a share when some items
+// have far fewer votes than others. It is the lower bound of the 95 % confidence interval of the share
+// of duels won: the win share we can be fairly sure of. Few duels mean a low score (2 of 2 = 34),
+// many duels make it count (30 of 40 = 60). The score is also the number people see, so the order
+// always matches it.
 
 type Duels = { id: string; wins: number; duels: number }
 
-export const MIN_DUELS = 5
+const Z = 1.96 // 95 % confidence
 
-const share = (m: Duels) => (m.duels ? m.wins / m.duels : 0)
-
-/** The win share people see, 0–100. */
-export const winPercent = (m: Duels) => Math.round(share(m) * 100)
-
-/** Has had enough duels to be ranked. */
-export const isRanked = (m: Duels) => m.duels >= MIN_DUELS
-
-/** Ranked memes first (best win share first, more duels breaks a tie), then the new ones. */
-export function rankMemes<T extends Duels>(memes: T[]): T[] {
-  return [...memes].sort(
-    (a, b) => Number(isRanked(b)) - Number(isRanked(a)) || share(b) - share(a) || b.duels - a.duels || a.id.localeCompare(b.id),
-  )
+function wilson({ wins, duels }: Duels) {
+  if (!duels) return 0
+  const p = wins / duels
+  const z2 = Z * Z
+  return (p + z2 / (2 * duels) - Z * Math.sqrt((p * (1 - p)) / duels + z2 / (4 * duels * duels))) / (1 + z2 / duels)
 }
 
-/** "won 20 of 30", or for new memes "new · 2 duels" */
-export const duelRecord = (m: Duels) =>
-  isRanked(m) ? `won ${m.wins} of ${m.duels}` : `new · ${m.duels} ${m.duels === 1 ? 'duel' : 'duels'}`
+/** 0–100, shown next to every meme. */
+export const memeScore = (m: Duels) => Math.round(wilson(m) * 100)
 
-export const RANKING_RULE = `Ranked by share of duels won. A meme joins the ranking after ${MIN_DUELS} duels.`
+/** Best first; on a tie the meme with more duels, then a stable order. */
+export function rankMemes<T extends Duels>(memes: T[]): T[] {
+  return [...memes].sort((a, b) => wilson(b) - wilson(a) || b.duels - a.duels || a.id.localeCompare(b.id))
+}
+
+/** "won 30 of 40" */
+export const duelRecord = (m: Duels) => (m.duels ? `won ${m.wins} of ${m.duels}` : 'no duels yet')
