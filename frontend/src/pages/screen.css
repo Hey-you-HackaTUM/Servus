@@ -771,17 +771,15 @@
 }
 .cw-dots {
   position: absolute;
-  top: 46%;
+  top: 46%; /* the middle of the body, without the tail */
   left: 50%;
-  display: flex;
-  gap: 7px;
+  width: 46%;
+  fill: var(--text);
   transform: translate(-50%, -50%);
 }
-.cw-dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text);
+.cw-tail--tl .cw-dots,
+.cw-tail--tr .cw-dots {
+  top: 54%;
 }
 .cw-bubble.is-fresh {
   z-index: 2;
