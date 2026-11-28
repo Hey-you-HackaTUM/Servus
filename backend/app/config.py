@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     public_url: str = "http://localhost:5173"
     # AI check of submissions (Claude). Without a key, a person reviews everything.
     anthropic_api_key: str = ""
-    moderation_model: str = "claude-opus-5-5"
+    moderation_model: str = "claude-sonnet-5-5"
     # Runs the background checks in this process. Off for test runs during a deployment.
     moderation_worker: bool = True
     # The coffee chart starts counting here (one bar per hour until event_end)
