@@ -479,11 +479,12 @@ export type TimeRangeId = (typeof TIME_RANGES)[number]['id']
 // ----- Citizen side (after scanning) -----
 
 /** Which quest a sticker leads to. RATHAUS is the QR code on the city hall display. */
+/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/db.py seeds the same). */
 export const STICKER_QUEST: Record<string, string> = {
-  // hackaTUM stickers (QR codes from design/gen-qr.cjs)
+  // hackaTUM posters (design/hackatum): <host>/meme, /coffee, /compliment
   MEME: 'hack-memes',
   COFFEE: 'hack-coffee',
-  BOARD: 'hack-kind',
+  COMPLIMENT: 'hack-kind',
   RATHAUS: 'meme-week',
   '7F3': 'valentin',
   A12: 'stairway',

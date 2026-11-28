@@ -2,38 +2,37 @@ import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import { readPreview } from '../../lib/preview'
+import { CUP_LITRES, coffeeHistory, eventHoursNow } from '../../mocks/hackatumData'
 import type { MemeEntry, Quest } from '../../mocks/dashboardData'
-import { IMAGE_SETS, MECHANICS, STICKER_QUEST, kpis, memeEntries, pollVotes, quests, relayInbox } from '../../mocks/dashboardData'
+import { IMAGE_SETS, MECHANICS, kpis, memeEntries, pollVotes, quests, relayInbox } from '../../mocks/dashboardData'
 import { MemeArt } from './MemeArt'
 import './citizen.css'
 
 // What a person sees after scanning a sticker: one quest, one clear action, a friendly "done".
-// Mockup: everything runs on mock data in the browser.
+// The quest's building block is the template. Answers still stay in the browser (mockup).
 
 const DEMO_QUESTS = ['stairway', 'valentin', 'servus-bench', 'eisbach', 'meme-week', 'beautiful-spot']
 
-function pickQuest(sticker: string, questId: string | null): Quest {
-  if (sticker === 'PREVIEW') {
-    const preview = readPreview()
-    if (preview) return preview
-  }
-  const id = questId ?? STICKER_QUEST[sticker] ?? 'meme-week'
-  return quests.find((q) => q.id === id) ?? quests[0]
+type Props = {
+  sticker: string
+  quest: Quest
+  place?: string // where the sticker hangs (from the tag)
+  demo: boolean // show the switcher to try other blocks
 }
 
-export function CitizenPage({ sticker, questId }: { sticker: string; questId: string | null }) {
-  const [quest, setQuest] = useState(() => pickQuest(sticker, questId))
+export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props) {
+  const [quest, setQuest] = useState(initialQuest)
   const [round, setRound] = useState(0) // remount flows when switching quests
   const block = MECHANICS[quest.mechanic]
   const isVote = quest.mechanic === 'meme' || quest.mechanic === 'ranking'
+  const atEvent = quest.id.startsWith('hack-') // the hackaTUM challenges end up on the big screen
 
   const switchTo = (id: string) => {
     const next = quests.find((q) => q.id === id)
     if (!next) return
     setQuest(next)
     setRound((r) => r + 1)
-    window.history.replaceState(null, '', `/s/${sticker}?q=${id}`)
+    window.history.replaceState(null, '', `/${sticker.toLowerCase()}?q=${id}`)
   }
 
   return (
@@ -42,7 +41,7 @@ export function CitizenPage({ sticker, questId }: { sticker: string; questId: st
         <header className="c-top">
           <span className="c-say">Servus!</span>
           <span className="c-place">
-            <Icon name="pin" size={13} /> {quest.place ? quest.place.name : 'Munich'}
+            <Icon name="pin" size={13} /> {place ?? (quest.place ? quest.place.name : 'Munich')}
           </span>
         </header>
 
@@ -54,13 +53,27 @@ export function CitizenPage({ sticker, questId }: { sticker: string; questId: st
           {/* voting quests: the pictures come first, the explanation goes below */}
           {quest.instruction && !isVote && <p className="c-lead">{quest.instruction}</p>}
 
-          {quest.mechanic === 'checkin' && <CheckinFlow />}
-          {quest.mechanic === 'text' && <TextFlow question={quest.config.question} />}
+          {quest.id === 'hack-coffee' ? <CoffeeFlow /> : quest.mechanic === 'checkin' && <CheckinFlow />}
+          {quest.mechanic === 'text' && (
+            <TextFlow
+              question={quest.config.question}
+              placeholder={atEvent ? 'Something nice…' : undefined}
+              shownOn={atEvent ? 'the big screen at hackaTUM' : 'the city displays'}
+            />
+          )}
           {quest.mechanic === 'relay' && <RelayFlow inbox={relayInbox[quest.id] ?? quest.config.starter} />}
           {quest.mechanic === 'poll' && (
             <PollFlow question={quest.config.question} options={quest.config.options} votes={pollVotes[quest.id]} />
           )}
-          {quest.mechanic === 'meme' && <VoteFlow question="This or that?" theme={quest.config.question} pool={memeEntries} allowUpload />}
+          {quest.mechanic === 'meme' && (
+            <VoteFlow
+              question="This or that?"
+              theme={quest.config.question}
+              pool={atEvent ? memeEntries.filter((e) => e.id.startsWith('m-hack-')) : memeEntries}
+              allowUpload
+              shownOn={atEvent ? 'on the big screen at hackaTUM' : 'on the Marienplatz display on Friday'}
+            />
+          )}
           {quest.mechanic === 'ranking' && (
             <VoteFlow
               question={quest.config.question || 'This or that?'}
@@ -73,14 +86,20 @@ export function CitizenPage({ sticker, questId }: { sticker: string; questId: st
 
         <footer className="c-foot">
           <span>
-            Hey, you too? <strong>{formatFull(kpis.completionsToday)}</strong> quests done in Munich today
+            {atEvent ? (
+              <>Part of the hackaTUM challenges. See them all on the big screen.</>
+            ) : (
+              <>
+                Hey, you too? <strong>{formatFull(kpis.completionsToday)}</strong> quests done in Munich today
+              </>
+            )}
           </span>
           <button type="button" className="c-report">
             <Icon name="report" size={12} /> Report
           </button>
         </footer>
 
-        {sticker !== 'PREVIEW' && (
+        {demo && (
           <nav className="c-demo" aria-label="Demo: other quest types">
             <span>Demo · try another block</span>
             <div>
@@ -128,19 +147,41 @@ function CheckinFlow() {
   )
 }
 
-function TextFlow({ question }: { question: string }) {
+function CoffeeFlow() {
+  // the count so far (from the event screen's history until the backend counts for real)
+  const [count] = useState(() => coffeeHistory(eventHoursNow()).reduce((s, v) => s + v, 0))
+  const [done, setDone] = useState(false)
+  if (done)
+    return (
+      <Done title={`Coffee #${formatFull(count + 1)}`}>
+        <p>That makes {formatFull((count + 1) * CUP_LITRES)} Maß of coffee at hackaTUM. Have a glass of water too.</p>
+      </Done>
+    )
+  return (
+    <div className="c-form">
+      <p className="c-small">
+        <strong>{formatFull(count)}</strong> coffees counted so far
+      </p>
+      <button type="button" className="c-btn" onClick={() => setDone(true)}>
+        <Icon name="coffee" size={18} /> Count my coffee
+      </button>
+    </div>
+  )
+}
+
+function TextFlow({ question, placeholder, shownOn }: { question: string; placeholder?: string; shownOn: string }) {
   const [text, setText] = useState('')
   const [done, setDone] = useState(false)
   if (done)
     return (
       <Done title="Thanks!">
-        <p>A person gives it a quick look, then it shows up on the city displays.</p>
+        <p>A person gives it a quick look, then it shows up on {shownOn}.</p>
       </Done>
     )
   return (
     <div className="c-form">
       {question && <h2 className="c-question">{question}</h2>}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={160} rows={3} placeholder="Your answer…" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={160} rows={3} placeholder={placeholder ?? 'Your answer…'} />
       <div className="c-chips">
         <span>No names, please</span>
         <span>{160 - text.length} characters left</span>
@@ -271,9 +312,9 @@ function TopThree({ entries, showCaptions }: { entries: MemeEntry[]; showCaption
   )
 }
 
-type VoteProps = { question: string; theme?: string; pool: MemeEntry[]; allowUpload?: boolean; showCaptions?: boolean }
+type VoteProps = { question: string; theme?: string; pool: MemeEntry[]; allowUpload?: boolean; showCaptions?: boolean; shownOn?: string }
 
-function VoteFlow({ question, theme, pool, allowUpload, showCaptions }: VoteProps) {
+function VoteFlow({ question, theme, pool, allowUpload, showCaptions, shownOn = 'on the big screen' }: VoteProps) {
   const [entries, setEntries] = useState<MemeEntry[]>(pool)
   const [shown, setShown] = useState<string[]>([]) // every picture only once per person
   const [voted, setVoted] = useState(0)
@@ -349,7 +390,7 @@ function VoteFlow({ question, theme, pool, allowUpload, showCaptions }: VoteProp
   if (view === 'sent') {
     return (
       <Done title="Thanks!">
-        <p>After a quick check your meme joins the battle. The favourite runs on the Marienplatz display on Friday.</p>
+        <p>After a quick check your meme joins the battle. The favourite runs {shownOn}.</p>
         <button type="button" className="c-btn c-btn--ghost" onClick={() => setView('vote')}>
           Back to voting
         </button>

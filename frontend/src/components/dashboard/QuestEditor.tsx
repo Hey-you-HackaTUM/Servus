@@ -6,6 +6,7 @@ import { Icon } from '../../lib/icons'
 import type { Category, Mechanic, MechanicConfig, Quest, QuestStatus, Schedule } from '../../mocks/dashboardData'
 import { CATEGORY, IMAGE_SETS, MECHANICS, SCHEDULES, defaultConfig } from '../../mocks/dashboardData'
 import { Sparkline } from './Figures'
+import { StickerList } from './StickerList'
 import type { PlaceDraft } from './QuestMap'
 
 type Props = {
@@ -329,6 +330,8 @@ export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPic
             </>
           )}
         </div>
+
+        <StickerList key={draft.id} questId={draft.id} isNew={isNew} place={draft.place?.name} />
 
         <div className="field">
           <span>When</span>

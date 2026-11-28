@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
+import { qrSvgUrl } from '../api/tags'
 import { CoffeeCounter } from '../components/screen/CoffeeCounter'
 import { ComplimentWall } from '../components/screen/ComplimentWall'
 import { MemeBoard } from '../components/screen/MemeBoard'
@@ -9,14 +10,14 @@ import './screen.css'
 
 // The hackaTUM event screen: three challenges, one after the other, readable from across the hall.
 // /screen rotates; /screen?scene=coffee pins one scene (e.g. a tablet next to the coffee machine).
+// The QR codes are the stickers /meme, /coffee, /compliment (see api/tags.ts).
 // Keys: ← → or 1 2 3 switch, space pauses, f goes full screen.
 
 const SCENES = [
-  { id: 'memes', label: 'Meme battle', icon: 'meme', join: 'Vote for the funniest meme', sticker: 'MEME' },
-  { id: 'coffee', label: 'Coffee counter', icon: 'coffee', join: 'Got a coffee? Count it', sticker: 'COFFEE' },
-  { id: 'kind', label: 'Compliment board', icon: 'heart', join: 'Write a compliment', sticker: 'BOARD' },
+  { id: 'memes', label: 'Meme battle', icon: 'meme', join: 'Vote for the funniest meme', sticker: 'meme' },
+  { id: 'coffee', label: 'Coffee counter', icon: 'coffee', join: 'Got a coffee? Count it', sticker: 'coffee' },
+  { id: 'kind', label: 'Compliment board', icon: 'heart', join: 'Write a compliment', sticker: 'compliment' },
 ] as const
-type SceneId = (typeof SCENES)[number]['id']
 
 const ROTATE_MS = 20_000
 const STAGE = { w: 1920, h: 1080 }
@@ -33,16 +34,22 @@ function useStageScale() {
   return scale
 }
 
-function useQrCodes() {
-  const [codes, setCodes] = useState<Partial<Record<SceneId, string>>>({})
-  useEffect(() => {
-    for (const s of SCENES) {
-      QRCode.toString(`${window.location.origin}/s/${s.sticker}`, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#FFFFFF' } })
-        .then((svg) => setCodes((c) => ({ ...c, [s.id]: svg })))
-        .catch(() => undefined)
-    }
-  }, [])
-  return codes
+/** The sticker's QR code from the backend (same style as the printed posters); a plain one if it is offline. */
+function StickerQr({ code }: { code: string }) {
+  const [fallback, setFallback] = useState('')
+  if (fallback) return <span className="sc-qr" dangerouslySetInnerHTML={{ __html: fallback }} />
+  return (
+    <img
+      className="sc-qr sc-qr--img"
+      src={qrSvgUrl(code)}
+      alt={`QR code: ${window.location.host}/${code}`}
+      onError={() => {
+        QRCode.toString(`${window.location.origin}/${code}`, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#FFFFFF' } })
+          .then(setFallback)
+          .catch(() => undefined)
+      }}
+    />
+  )
 }
 
 export function ScreenPage() {
@@ -50,7 +57,6 @@ export function ScreenPage() {
   const [index, setIndex] = useState(Math.max(pinned, 0))
   const [paused, setPaused] = useState(pinned >= 0)
   const scale = useStageScale()
-  const qr = useQrCodes()
   const live = useEventLive()
   const scene = SCENES[index]
 
@@ -99,7 +105,7 @@ export function ScreenPage() {
           </nav>
 
           <div className="sc-join">
-            {qr[scene.id] && <span className="sc-qr" dangerouslySetInnerHTML={{ __html: qr[scene.id]! }} />}
+            <StickerQr key={scene.sticker} code={scene.sticker} />
             <div>
               <strong>{scene.join}</strong>
               <span>Scan with your phone</span>

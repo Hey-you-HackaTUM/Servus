@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.config import settings
+from app.web import mount_frontend
 
 app = FastAPI(title=settings.app_name)
 
@@ -15,3 +16,4 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+mount_frontend(app)  # last, so /api routes win

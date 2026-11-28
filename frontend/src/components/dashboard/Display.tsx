@@ -30,7 +30,7 @@ export function Display({ map, total, today, scans, stairway, moments, onExit }:
 
   useEffect(() => {
     // Points to this app's own citizen entry (not built yet); the sticker id says where it was scanned.
-    QRCode.toString(`${window.location.origin}/s/RATHAUS`, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#F2D874' } })
+    QRCode.toString(`${window.location.origin}/rathaus`, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#F2D874' } })
       .then(setQr)
       .catch(() => setQr(''))
   }, [])
