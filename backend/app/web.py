@@ -20,7 +20,8 @@ def serve_frontend(app: FastAPI, page: str, paths: list[str], static_dirs: list[
         return FileResponse(dist / page, headers={"Cache-Control": "no-cache"})
 
     for path in paths:
-        app.get(path, include_in_schema=False)(html)
+        # HEAD as well: many uptime monitors use it
+        app.api_route(path, methods=["GET", "HEAD"], include_in_schema=False)(html)
 
     @app.get("/favicon.svg", include_in_schema=False)
     def favicon() -> FileResponse:

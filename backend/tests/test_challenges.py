@@ -79,3 +79,7 @@ def test_rate_limit():
     codes = [submit().status_code for _ in range(21)]
     assert codes[-1] == 429
     assert codes[:-1] == [201] * 20
+
+
+def test_uptime_monitors_may_use_head():
+    assert public.head("/api/health").status_code == 200

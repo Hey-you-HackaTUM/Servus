@@ -8,8 +8,24 @@ URL="${2:?Usage: $0 user@host https://public-address [--restart]}"
 URL="${URL%/}"
 failed=0
 
+# A laptop inside the tailnet reaches a *.ts.net address directly and would skip Funnel.
+# So look up the public address and test the same way a stranger's phone gets there.
+public_path=()
+name="${URL#https://}"
+name="${name%%/*}"
+if [[ "$name" == *.ts.net ]]; then
+  ip=$(curl -s -m 15 "https://dns.google/resolve?name=$name&type=A" |
+    python3 -c 'import json, sys; print(next(a["data"] for a in json.load(sys.stdin)["Answer"] if a["type"] == 1))' 2>/dev/null)
+  if [ -n "$ip" ]; then
+    public_path=(--resolve "$name:443:$ip")
+    echo "Testing through the public Funnel address"
+  else
+    echo "WARNING: no public address found, this test may bypass Funnel"
+  fi
+fi
+
 for path in /wall /c/meme /c/coffee /c/compliments /api/state; do
-  code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$URL$path")
+  code=$(curl -s -m 20 ${public_path[@]+"${public_path[@]}"} -o /dev/null -w '%{http_code}' "$URL$path")
   if [ "$code" = 200 ]; then echo "OK    $path"; else echo "DOWN  $path ($code)"; failed=1; fi
 done
 

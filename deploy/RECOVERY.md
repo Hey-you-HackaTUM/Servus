@@ -8,10 +8,14 @@ Open the public wall (`/wall`) on a phone using **mobile data**. If it loads, th
 
 ## 2. Check from a laptop
 
+The script tests the pages the way outsiders reach them (for `*.ts.net` addresses on port 443). Opening the address in the laptop's browser does not, if the laptop is in the same tailnet.
+
 ```bash
 ./deploy/check.sh user@host https://public-address            # check
 ./deploy/check.sh user@host https://public-address --restart  # also restart both apps
 ```
+
+For continuous monitoring, point an uptime service at `https://public-address/api/health`.
 
 ## 3. SSH works, pages still down
 
