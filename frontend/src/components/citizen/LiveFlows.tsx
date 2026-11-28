@@ -19,9 +19,11 @@ import type { LiveQuestId } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 import { shrinkImage } from '../../lib/image'
+import { overviewUrl } from '../../lib/overview'
 import { voterId } from '../../lib/voter'
 import { CUP_LITRES } from '../../mocks/hackatumData'
 import { Done } from './Done'
+import { ToOverview } from './ToOverview'
 
 export function LiveFlow({ quest }: { quest: LiveQuestId }) {
   if (quest === 'hack-coffee') return <CoffeeFlow />
@@ -58,6 +60,7 @@ function CoffeeFlow() {
         <p>
           That makes {(total * CUP_LITRES).toFixed(1)} Maß of coffee at hackaTUM. Have a glass of water too.
         </p>
+        <ToOverview scene="coffee" stayLabel="Stay here" onStay={() => add.reset()} />
       </Done>
     )
   }
@@ -88,16 +91,15 @@ function ComplimentFlow() {
     return (
       <Done title="Thanks!">
         <p>A person gives it a quick look, then it shows up on the big screen at hackaTUM.</p>
-        <button
-          type="button"
-          className="c-btn c-btn--ghost"
-          onClick={() => {
+        <ToOverview
+          scene="kind"
+          sent
+          stayLabel="Write another one"
+          onStay={() => {
             setText('')
             send.reset()
           }}
-        >
-          Write another one
-        </button>
+        />
       </Done>
     )
   const submit = (e: FormEvent) => {
@@ -120,6 +122,8 @@ function ComplimentFlow() {
 }
 
 /* ---------------- meme battle ---------------- */
+
+const VOTES_PER_ROUND = 5 // then on to the overview (people can keep voting)
 
 /** Two memes this device hasn't seen yet, the ones with the fewest duels first (so new uploads get votes). */
 function pickPair(memes: Meme[], seen: string[]): [string, string] | null {
@@ -166,6 +170,7 @@ function MemeFlow() {
   const [seen, setSeen] = useState<string[]>([])
   const [pair, setPair] = useState<[string, string] | null>(null)
   const [voted, setVoted] = useState(0)
+  const [roundEnd, setRoundEnd] = useState(VOTES_PER_ROUND)
   const vote = useVoteMeme<ApiError>({
     mutation: { onSettled: () => client.invalidateQueries({ queryKey: getGetMemeBoardQueryKey() }) },
   })
@@ -195,6 +200,13 @@ function MemeFlow() {
 
   if (view === 'upload') return <MemeUpload onBack={() => setView('vote')} />
   if (!data) return <p className="c-small">{isError ? 'No connection. We keep trying.' : 'Loading memes…'}</p>
+  if (voted >= roundEnd)
+    return (
+      <Done title="Thanks for voting!">
+        <p>See which meme is in the lead.</p>
+        <ToOverview scene="memes" stayLabel="Keep voting" onStay={() => setRoundEnd(voted + VOTES_PER_ROUND)} />
+      </Done>
+    )
 
   // Fresh start: a duel needs two memes
   if (data.memes.length < 2)
@@ -246,6 +258,9 @@ function MemeFlow() {
           ) : (
             <>
               <p className="c-small">You have seen every meme for now. New ones show up here.</p>
+              <a className="c-btn" href={overviewUrl('memes')}>
+                See the overview
+              </a>
               <TopThree memes={data.memes} />
             </>
           )}
@@ -278,9 +293,7 @@ function MemeUpload({ onBack }: { onBack: () => void }) {
     return (
       <Done title="Thanks!">
         <p>After a quick check your meme joins the battle.</p>
-        <button type="button" className="c-btn c-btn--ghost" onClick={onBack}>
-          Back to voting
-        </button>
+        <ToOverview scene="memes" sent stayLabel="Back to voting" onStay={onBack} />
       </Done>
     )
 

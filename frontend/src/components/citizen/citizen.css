@@ -2,6 +2,9 @@
    yellow page, blue quest card, white headline, yellow fully rounded buttons, black mini chips.
    Mobile first; on a laptop it shows as a centred phone-width column. */
 
+a.c-btn {
+  text-decoration: none;
+}
 .citizen {
   --yellow: #f2d874;
   --ink: #15171e;

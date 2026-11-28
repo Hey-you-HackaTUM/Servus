@@ -63,7 +63,7 @@ Commit both. A test and the CI fail if they are out of date. The function name o
 | Address | Page | Served by | Data |
 |---|---|---|---|
 | `/` | Quest desk (dev: `/admin.html`) | admin app | real: review, memes, stickers, the three hackaTUM challenges. Other quests, map numbers and live display figures are mock data |
-| `/screen` | hackaTUM event screen | both | real |
+| `/screen` | hackaTUM event screen; on phones a scrollable overview, where people land after a challenge | both | real |
 | `/meme` | Meme battle: vote and upload | both | real, uploads are reviewed first |
 | `/coffee` | Coffee counter | both | real |
 | `/compliment` | Compliment board | both | real, texts are reviewed first |
