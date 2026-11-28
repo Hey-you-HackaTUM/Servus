@@ -239,99 +239,169 @@
 }
 
 /* ---------------- meme battle ---------------- */
+/* The top 3 stand on a podium that rests on the bottom edge of the screen; places 4–9 chase it on the right. */
 
 .mb {
   display: grid;
-  grid-template-columns: 820px 1fr;
-  gap: 40px;
+  grid-template-columns: 1fr 600px;
+  gap: 48px;
   box-sizing: border-box;
   height: 100%;
-  padding: 20px 56px 52px;
+  padding: 12px 56px 48px;
 }
-.mb-lead {
+.mb--empty {
+  grid-template-columns: 1fr;
+}
+.mb-stage {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
-.mb-top {
+.mb-head .sc-title {
+  margin-bottom: 6px;
+}
+
+/* podium: white cards like the rest of the app, the steps only as ink outlines,
+   floating in the free space below the title (not stuck to the screen edge) */
+.mb-podium {
   display: flex;
-  flex: 1;
-  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 26px;
   min-height: 0;
-  margin: 26px 0 0;
-  padding: 10px;
-  border-radius: 32px;
-  background: var(--ink);
-  animation: mb-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  margin: auto 0;
+  padding: 0;
+  list-style: none;
 }
-@keyframes mb-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-.mb-top-img {
+.mb-place {
   display: flex;
-  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 320px;
+}
+.mb-place--1 {
+  width: 420px;
+}
+.mb-pic {
+  position: relative;
+  margin: 0;
+  padding: 10px 10px 0;
+  border-radius: 26px;
+  background: var(--white);
+  animation: mb-pop 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.mb-pic-img {
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 0;
+  height: 290px;
   overflow: hidden;
-  border-radius: 24px;
-  background: #0b0c10;
+  border-radius: 18px;
+  background: #eef1f6;
 }
-.mb-top-img img {
+.mb-place--1 .mb-pic-img {
+  height: 420px;
+}
+.mb-pic-img img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.mb-top figcaption {
+.mb-pic figcaption {
+  padding: 12px 8px 14px;
+  color: var(--muted);
+  font-size: 18px;
+}
+.mb-pic figcaption strong {
+  margin-right: 2px;
+  color: var(--ink);
+  font: 800 26px/1 var(--head);
+}
+.mb-pic--free {
+  display: grid;
+  place-items: center;
+  height: 290px;
+  padding: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 2.5px rgba(21, 23, 30, 0.22);
+  color: rgba(21, 23, 30, 0.45);
+  font: 800 26px var(--head);
+  animation: none;
+}
+.mb-lead-tag {
+  position: absolute;
+  top: -16px;
+  left: 22px;
+  z-index: 1;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--yellow);
+  font: 800 16px/1 var(--head);
+  transform: rotate(-3deg);
+}
+@keyframes mb-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+/* the steps: white boxes like the cards; the 1 in yellow (with an ink outline so it reads on white), 2 and 3 in blue */
+.mb-step {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 18px 14px 10px;
-  color: var(--white);
-}
-.mb-top figcaption strong {
-  display: block;
-  font: 800 34px/1.1 var(--head);
-  letter-spacing: -0.5px;
-}
-.mb-meta {
-  color: var(--yellow);
-  font-size: 20px;
-}
-.mb-crown {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 64px;
+  justify-content: center;
+  box-sizing: border-box;
   height: 64px;
-  border-radius: 50%;
-  background: var(--yellow);
-  color: var(--ink);
-  font: 800 36px/1 var(--head);
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--blue);
+  font: 800 44px/1 var(--head);
+}
+.mb-place--1 .mb-step {
+  height: 120px;
+  color: var(--yellow);
+  font-size: 76px;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+}
+.mb-place--2 .mb-step {
+  height: 90px;
+  font-size: 52px;
 }
 
-.mb-board {
+/* the chase: places 4–9 */
+.mb-chase {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 30px 34px;
+  padding: 28px 32px 20px;
   border-radius: 32px;
   background: var(--white);
 }
-.mb-board header {
+.mb-chase header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
-.mb-board h2 {
+.mb-chase h2 {
   margin: 0;
-  font: 800 40px/1 var(--head);
+  font: 800 38px/1 var(--head);
   letter-spacing: -1px;
+}
+.mb-explain {
+  margin: auto 0 0;
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.mb-chase-empty {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 22px;
 }
 .mb-rows {
   position: relative;
@@ -343,25 +413,25 @@
   left: 0;
   right: 0;
   display: grid;
-  grid-template-columns: 50px 150px 1fr 104px;
+  grid-template-columns: 52px 140px 1fr 96px;
   align-items: center;
-  gap: 20px;
-  height: 112px;
+  gap: 18px;
+  height: 108px;
   border-top: 1.5px solid rgba(21, 23, 30, 0.08);
   transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 .mb-rank {
-  font: 800 44px/1 var(--head);
+  font: 800 38px/1 var(--head);
   text-align: center;
 }
 .mb-thumb {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 92px;
+  height: 84px;
   overflow: hidden;
-  border-radius: 16px;
-  background: var(--ink);
+  border-radius: 14px;
+  background: #eef1f6;
 }
 .mb-thumb img {
   display: block;
@@ -369,19 +439,8 @@
   height: 100%;
   object-fit: contain;
 }
-.mb-info {
-  min-width: 0;
-}
-.mb-info strong {
-  display: block;
-  margin-bottom: 12px;
-  overflow: hidden;
-  font: 700 26px/1.15 var(--body);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .mb-bar {
-  height: 12px;
+  height: 14px;
   overflow: hidden;
   border-radius: 4px;
   background: #eceff5;
@@ -406,12 +465,19 @@
 .mb-up {
   position: absolute;
   top: 12px;
-  right: 116px;
+  right: 108px;
   padding: 5px 10px;
   border-radius: 999px;
   background: var(--yellow);
   font: 800 16px/1 var(--body);
   animation: mb-up 2.6s ease forwards;
+}
+.mb-up--pic {
+  top: 22px;
+  right: 22px;
+  z-index: 1;
+  padding: 8px 14px;
+  font-size: 20px;
 }
 @keyframes mb-up {
   0% {
