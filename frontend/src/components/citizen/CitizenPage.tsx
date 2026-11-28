@@ -104,9 +104,6 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
               </>
             )}
           </span>
-          <button type="button" className="c-report">
-            <Icon name="report" size={12} /> Report
-          </button>
         </footer>
 
         {demo && (
