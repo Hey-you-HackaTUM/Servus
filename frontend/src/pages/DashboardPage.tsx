@@ -9,10 +9,13 @@ import type { MapFocus, PlaceDraft, Ripple } from '../components/dashboard/Quest
 import { QuestPanel } from '../components/dashboard/QuestPanel'
 import { ReviewQueue } from '../components/dashboard/ReviewQueue'
 import { Icon } from '../lib/icons'
+import { reverseAddress } from '../lib/geocode'
+import { openCitizenView } from '../lib/preview'
 import { useOpenData } from '../lib/useOpenData'
 import type { Category, LatLng, Moment, Quest, QuestStatus } from '../mocks/dashboardData'
 import {
   STAIRWAY,
+  defaultConfig,
   districtCompletions,
   incomingMoments,
   kpis as initialKpis,
@@ -43,8 +46,8 @@ function distance(a: LatLng, b: LatLng) {
 
 /** The fields a person edits. Live numbers keep changing underneath and are not part of "dirty". */
 function editable(q: Quest) {
-  const { title, instruction, category, place, radius, schedule, goal } = q
-  return JSON.stringify({ title, instruction, category, place, radius, schedule, goal })
+  const { title, instruction, category, place, radius, schedule, goal, mechanic, config } = q
+  return JSON.stringify({ title, instruction, category, place, radius, schedule, goal, mechanic, config })
 }
 
 function blankQuest(place: PlaceDraft | null): Quest {
@@ -58,6 +61,8 @@ function blankQuest(place: PlaceDraft | null): Quest {
     radius: 120,
     schedule: 'always',
     goal: null,
+    mechanic: 'checkin',
+    config: defaultConfig('checkin'),
     scans: 0,
     completions: 0,
     trend: [],
@@ -229,11 +234,69 @@ export function DashboardPage() {
 
   const patch = (changes: Partial<Quest>) => setDraft((d) => (d ? { ...d, ...changes } : d))
 
+  // Look up a real address for a place (keeps track of where the stickers are).
+  const addAddress = (p: PlaceDraft) => {
+    if (p.address) return
+    reverseAddress(p.position).then((hit) => {
+      if (!hit) return
+      setDraft((d) => {
+        const same = d?.place && d.place.position[0] === p.position[0] && d.place.position[1] === p.position[1]
+        if (!d || !d.place || !same) return d
+        const name = d.place.name === 'Pinned place' ? hit.label : d.place.name
+        return { ...d, place: { ...d.place, name, address: hit.address } }
+      })
+    })
+  }
+
   const place = (p: PlaceDraft) => {
-    if (!draft) return newQuest(p)
+    if (!draft) {
+      newQuest(p)
+      addAddress(p)
+      return
+    }
     patch({ place: p })
     setPicking(false)
     focusOn(p.position)
+    addAddress(p)
+  }
+
+  // "Anywhere" keeps the last place in mind, so switching back and forth loses nothing.
+  const lastPlace = useRef<{ id: string; place: PlaceDraft; radius: number } | null>(null)
+  const setAnywhere = () => {
+    if (draft?.place) lastPlace.current = { id: draft.id, place: draft.place, radius: draft.radius }
+    patch({ place: null, radius: 0 })
+    setPicking(false)
+  }
+  const setAtPlace = () => {
+    const last = lastPlace.current
+    if (draft && !draft.place && last && last.id === draft.id) {
+      patch({ place: last.place, radius: last.radius })
+      focusOn(last.place.position)
+      return
+    }
+    if (!draft?.place) setPicking(true)
+  }
+
+  const placeAt = (position: LatLng) => {
+    const p = { name: nameFor(position), position }
+    patch({ place: p })
+    addAddress(p)
+  }
+
+  // A click on a quest pin: while placing, it means "here"; with unsaved work open, it must not throw it away.
+  const selectOnMap = (id: string) => {
+    if (draft && picking) {
+      const target = quests.find((q) => q.id === id)
+      if (target?.place) placeAt(target.place.position)
+      setPicking(false)
+      return
+    }
+    const unsaved = draft && draft.id !== id && (dirty || (isNew && (draft.title || draft.instruction || draft.place)))
+    if (unsaved) {
+      flash('Save or discard this quest first.')
+      return
+    }
+    editQuest(id)
   }
 
   const save = (status?: QuestStatus) => {
@@ -323,12 +386,16 @@ export function DashboardPage() {
             picking={picking}
             onChange={patch}
             onStartPick={() => setPicking(true)}
+            onAtPlace={setAtPlace}
+            onAnywhere={setAnywhere}
             onBack={() => {
               setDraft(null)
               setPicking(false)
             }}
             onSave={save}
             onToggleStatus={() => toggleStatus(draft.id)}
+            onPreview={() => openCitizenView(draft)}
+            onSetPlace={place}
           />
         ) : (
           <QuestPanel
@@ -359,13 +426,13 @@ export function DashboardPage() {
           focusOffsetX={0}
           picking={picking}
           onQuestHover={setHoveredId}
-          onQuestSelect={editQuest}
+          onQuestSelect={selectOnMap}
           onPlace={place}
           onPick={(position) => {
-            patch({ place: { name: nameFor(position), position } })
+            placeAt(position)
             setPicking(false)
           }}
-          onDrag={(position) => patch({ place: { name: nameFor(position), position } })}
+          onDrag={placeAt}
         />
         <DeskControls
           zones={zones}
