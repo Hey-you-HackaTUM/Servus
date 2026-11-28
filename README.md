@@ -30,8 +30,10 @@ Tests: `pytest` (inside `backend/`, venv active)
 
 | App | Module | Contains | Access |
 |---|---|---|---|
-| Public | `app.public` | wall, challenge pages, public API | everyone |
-| Admin | `app.admin` | quest desk, moderation API | private network only, **it has no login** |
+| Public | `app.public` | sticker pages, event screen, wall and challenge pages, public API | everyone |
+| Admin | `app.admin` | quest desk, moderation and sticker management | private network only, **it has no login** |
+
+Settings in `backend/.env`: `PUBLIC_URL` is the address the QR codes point to (default `http://localhost:5173`), `DB_PATH` the SQLite file (default `data/heyyou.db`).
 
 ## Run the frontend
 
@@ -45,15 +47,17 @@ Build: `npm run build` · Lint: `npm run lint`
 
 ## Pages
 
-| Page | Dev address | Deployed |
-|---|---|---|
-| Wall with all challenges and QR codes | `/wall` | public app |
-| Meme challenge | `/c/meme` | public app |
-| Coffee challenge | `/c/coffee` | public app |
-| Compliment board | `/c/compliments` | public app |
-| Quest desk (admin) | `/admin.html` | admin app, at `/` |
+| Address | Page | Served by | Data |
+|---|---|---|---|
+| `/` | Quest desk (dev: `/admin.html`) | admin app | mock, except review and the three “Wall” entries |
+| `/screen` | hackaTUM event screen | both | demo data |
+| `/meme`, `/coffee`, `/compliment`, `/<code>` | Scanned sticker (the printed posters) | both | scans are counted, **answers stay in the browser** |
+| `/wall` (deployed also `/`) | Wall with QR codes | public app | real |
+| `/c/meme`, `/c/coffee`, `/c/compliments` | Challenge pages behind the wall | public app | real, texts are reviewed first |
 
-Text submissions stay hidden until someone approves them under **Review** in the quest desk. The live/pause switch of the three challenges works on the public pages. All other quests and numbers on the desk are still mock data.
+A sticker's code is looked up in the backend (`/api/tags/<code>`), which says which quest it opens. Stickers are made in the desk (quest editor → QR stickers), which also offers the QR code as SVG.
+
+In development Vite serves the public pages; the quest desk is at `/admin.html`, and `/` shows the wall.
 
 ## Deploy to the server
 

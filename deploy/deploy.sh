@@ -12,8 +12,12 @@ cd "$(dirname "$0")/.."
 tar --exclude=__pycache__ -cz backend/app backend/scripts backend/requirements.txt frontend/dist deploy |
   ssh "$HOST" 'set -e
     mkdir -p ~/joyquest && cd ~/joyquest
+    rm -rf .incoming && mkdir .incoming
+    tar -xz -C .incoming
+    # Replace the running version only after a complete transfer (a broken one stops above)
     rm -rf backend/app frontend/dist
-    tar -xz'
+    cp -a .incoming/. .
+    rm -rf .incoming'
 
 ssh "$HOST" 'set -e
   cd ~/joyquest

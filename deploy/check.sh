@@ -24,7 +24,7 @@ if [[ "$name" == *.ts.net ]]; then
   fi
 fi
 
-for path in /wall /c/meme /c/coffee /c/compliments /api/state; do
+for path in /meme /coffee /compliment /screen /wall /api/tags/coffee /api/state; do
   code=$(curl -s -m 20 ${public_path[@]+"${public_path[@]}"} -o /dev/null -w '%{http_code}' "$URL$path")
   if [ "$code" = 200 ]; then echo "OK    $path"; else echo "DOWN  $path ($code)"; failed=1; fi
 done

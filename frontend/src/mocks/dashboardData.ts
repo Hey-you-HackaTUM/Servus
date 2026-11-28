@@ -7,13 +7,59 @@ export type QuestStatus = 'live' | 'draft' | 'paused'
 
 export type Schedule = 'always' | 'weekends' | 'daytime'
 
+// Quest toolbox: the building block decides what people do after scanning and where it ends up.
+export type Mechanic = 'checkin' | 'text' | 'relay' | 'poll' | 'meme' | 'ranking'
+// Sample pictures for the mock memes (stand-ins for images people upload).
+export const MEME_TEMPLATES = ['frauenkirche', 'brezn', 'ubahn', 'eisbach'] as const
+export type MemeTemplate = (typeof MEME_TEMPLATES)[number]
+export const MEME_LABEL: Record<MemeTemplate, string> = {
+  frauenkirche: 'Frauenkirche',
+  brezn: 'Brezn',
+  ubahn: 'U-Bahn',
+  eisbach: 'Eisbach',
+}
+
+export type MechanicConfig = {
+  question: string // text answer, poll, meme prompt
+  options: string[] // poll
+  starter: string // relay: the first message before anyone has left one
+  imageSet: string // ranking: which curated picture set is ranked
+}
+
+export const MECHANICS: Record<
+  Mechanic,
+  { label: string; icon: 'check' | 'text' | 'relay' | 'poll' | 'meme' | 'rank'; blurb: string; moderated: boolean }
+> = {
+  checkin: { label: 'Check-in', icon: 'check', blurb: 'Do it, tap “I did it!”', moderated: false },
+  text: { label: 'Text answer', icon: 'text', blurb: 'Answer a question', moderated: true },
+  relay: { label: 'Relay', icon: 'relay', blurb: 'Leave a note for the next person', moderated: true },
+  poll: { label: 'Poll', icon: 'poll', blurb: 'Pick one of a few answers', moderated: false },
+  meme: { label: 'Meme battle', icon: 'meme', blurb: 'Upload memes, vote this or that', moderated: true },
+  ranking: { label: 'Photo ranking', icon: 'rank', blurb: 'Rank a set of pictures', moderated: false },
+}
+
+export function defaultConfig(mechanic: Mechanic): MechanicConfig {
+  return {
+    question: '',
+    options: mechanic === 'poll' ? ['', ''] : [],
+    starter: '',
+    imageSet: mechanic === 'ranking' ? 'landmarks' : '',
+  }
+}
+
+function setup(mechanic: Mechanic, config: Partial<MechanicConfig> = {}) {
+  return { mechanic, config: { ...defaultConfig(mechanic), ...config } }
+}
+
 export type Quest = {
   id: string
   title: string
   instruction: string // what citizens read after scanning
   category: Category
   status: QuestStatus
-  place: { name: string; position: LatLng; source?: string } | null // null = works anywhere
+  mechanic: Mechanic
+  config: MechanicConfig
+  place: { name: string; position: LatLng; source?: string; address?: string } | null // null = works anywhere
   radius: number // metres around the place where stickers count for this quest
   schedule: Schedule
   goal: { label: string; target: number; unit: string } | null // shared city-wide goal
@@ -81,10 +127,10 @@ export const kpis = {
 }
 
 export const quests: Quest[] = [
-  // The three real challenges. Status and counts come from the backend (see useChallenges).
+  // The three challenges behind /wall. Status and counts come from the backend (see useChallenges).
   {
     id: 'meme',
-    title: 'Meme challenge',
+    title: 'Wall: meme challenge',
     instruction: 'Finish the meme. One line is enough.',
     category: 'smile',
     status: 'live',
@@ -92,13 +138,14 @@ export const quests: Quest[] = [
     radius: 0,
     schedule: 'always',
     goal: null,
+    ...setup('meme'),
     scans: 0,
     completions: 0,
     trend: [],
   },
   {
     id: 'coffee',
-    title: 'Coffee challenge',
+    title: 'Wall: coffee challenge',
     instruction: 'Just got a coffee? Tap it in.',
     category: 'talk',
     status: 'live',
@@ -106,13 +153,14 @@ export const quests: Quest[] = [
     radius: 0,
     schedule: 'always',
     goal: null,
+    ...setup('checkin'),
     scans: 0,
     completions: 0,
     trend: [],
   },
   {
     id: 'compliments',
-    title: 'Compliment board',
+    title: 'Wall: compliment board',
     instruction: 'Leave a compliment for whoever reads it next.',
     category: 'kindness',
     status: 'live',
@@ -120,6 +168,7 @@ export const quests: Quest[] = [
     radius: 0,
     schedule: 'always',
     goal: null,
+    ...setup('text'),
     scans: 0,
     completions: 0,
     trend: [],
@@ -134,6 +183,7 @@ export const quests: Quest[] = [
     radius: 250,
     schedule: 'always',
     goal: { label: 'Climb the Zugspitze together', target: 2962, unit: 'm' },
+    ...setup('checkin'),
     scans: 812,
     completions: 655,
     trend: [20, 31, 48, 66, 52, 40, 44, 61, 58, 70, 66, 79],
@@ -148,6 +198,7 @@ export const quests: Quest[] = [
     radius: 80,
     schedule: 'daytime',
     goal: null,
+    ...setup('relay', { starter: 'Servus! I sat here this morning with a coffee and watched the pigeons. Your turn.' }),
     scans: 164,
     completions: 61,
     trend: [2, 3, 4, 6, 5, 4, 5, 7, 6, 8, 7, 9],
@@ -162,6 +213,7 @@ export const quests: Quest[] = [
     radius: 120,
     schedule: 'always',
     goal: null,
+    ...setup('text', { question: 'Your favourite Karl Valentin line?' }),
     scans: 388,
     completions: 201,
     trend: [6, 9, 14, 22, 18, 15, 17, 24, 21, 26, 23, 30],
@@ -176,6 +228,7 @@ export const quests: Quest[] = [
     radius: 0,
     schedule: 'always',
     goal: null,
+    ...setup('checkin'),
     scans: 1190,
     completions: 402,
     trend: [14, 20, 28, 41, 33, 26, 30, 38, 35, 44, 39, 48],
@@ -190,6 +243,7 @@ export const quests: Quest[] = [
     radius: 0,
     schedule: 'always',
     goal: null,
+    ...setup('checkin'),
     scans: 940,
     completions: 511,
     trend: [16, 22, 30, 47, 39, 31, 36, 45, 41, 52, 47, 57],
@@ -204,6 +258,7 @@ export const quests: Quest[] = [
     radius: 150,
     schedule: 'weekends',
     goal: null,
+    ...setup('poll', { question: 'Best way to watch the Eisbach surfers?', options: ['From the bridge', 'Right next to the wave', 'With a Brezn on the wall', 'I prefer to surf myself'] }),
     scans: 276,
     completions: 158,
     trend: [3, 5, 9, 14, 12, 10, 12, 16, 15, 19, 17, 21],
@@ -218,6 +273,7 @@ export const quests: Quest[] = [
     radius: 200,
     schedule: 'always',
     goal: null,
+    ...setup('text', { question: 'Say thank you to your bus driver' }),
     scans: 0,
     completions: 0,
     trend: [],
@@ -232,11 +288,93 @@ export const quests: Quest[] = [
     radius: 150,
     schedule: 'weekends',
     goal: null,
+    ...setup('relay', { starter: 'My favourite spot: the Monopteros steps at sunset. Bring a Brezn.' }),
     scans: 210,
     completions: 44,
     trend: [1, 2, 3, 4, 3, 2, 0, 0, 0, 0, 0, 0],
   },
 ]
+
+// The three hackaTUM challenges (shown together on /screen).
+quests.unshift(
+  {
+    id: 'hack-memes',
+    title: 'Meme of hackaTUM',
+    instruction: 'Two memes, one tap: which one is funnier? Vote as often as you like. Got a meme? Upload it.',
+    category: 'smile',
+    status: 'live',
+    place: null,
+    radius: 0,
+    schedule: 'always',
+    goal: null,
+    ...setup('meme', { question: 'Your best hackathon moment' }),
+    scans: 640,
+    completions: 410,
+    trend: [10, 14, 22, 30, 26, 19, 24, 33, 29, 36, 34, 41],
+  },
+  {
+    id: 'hack-coffee',
+    title: 'Coffee counter',
+    instruction: 'Got a coffee from this machine? Tap the button. Every cup goes on the big hackaTUM stack.',
+    category: 'move',
+    status: 'live',
+    place: null,
+    radius: 0,
+    schedule: 'always',
+    goal: null,
+    ...setup('checkin'),
+    scans: 1310,
+    completions: 1188,
+    trend: [40, 52, 61, 58, 44, 30, 22, 48, 66, 71, 60, 64],
+  },
+  {
+    id: 'hack-kind',
+    title: 'Compliment board',
+    instruction: 'Say something nice about someone here. After a quick check it shows up on the big screen.',
+    category: 'kindness',
+    status: 'live',
+    place: null,
+    radius: 0,
+    schedule: 'always',
+    goal: null,
+    ...setup('text', { question: 'Who made your hackaTUM better, and how?' }),
+    scans: 380,
+    completions: 214,
+    trend: [4, 6, 9, 12, 10, 8, 11, 15, 14, 17, 16, 20],
+  },
+)
+
+quests.push({
+  id: 'meme-week',
+  title: 'Munich meme of the week',
+  instruction: 'Tap the funnier one, as often as you like. Got a meme yourself? Upload it. The favourite runs on the Marienplatz display on Friday.',
+  category: 'smile',
+  status: 'live',
+  place: null,
+  radius: 0,
+  schedule: 'always',
+  goal: null,
+  ...setup('meme', { question: 'What makes Munich Munich?' }),
+  scans: 540,
+  completions: 233,
+  trend: [8, 11, 15, 22, 19, 16, 18, 24, 21, 27, 25, 31],
+})
+
+quests.push({
+  id: 'beautiful-spot',
+  title: "Munich's most beautiful spot",
+  instruction: 'Two pictures, one tap: which spot do you like more? Stop whenever you like.',
+  category: 'smile',
+  status: 'live',
+  place: null,
+  radius: 0,
+  schedule: 'always',
+  goal: null,
+  ...setup('ranking', { question: 'Which spot is more beautiful?', imageSet: 'landmarks' }),
+  scans: 310,
+  completions: 188,
+  trend: [5, 7, 9, 12, 11, 10, 12, 15, 13, 16, 15, 18],
+})
 
 export const stickerSpots: StickerSpot[] = [
   { id: '7F3', name: 'Marienplatz', position: [48.1374, 11.5755], scans: 310, completions: 142, questId: 'valentin' },
@@ -278,3 +416,78 @@ export const TIME_RANGES = [
 ] as const
 
 export type TimeRangeId = (typeof TIME_RANGES)[number]['id']
+
+// ----- Citizen side (after scanning) -----
+
+/** Which quest a sticker leads to. RATHAUS is the QR code on the city hall display. */
+/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/db.py seeds the same). */
+export const STICKER_QUEST: Record<string, string> = {
+  // hackaTUM posters (design/hackatum): <host>/meme, /coffee, /compliment
+  MEME: 'hack-memes',
+  COFFEE: 'hack-coffee',
+  COMPLIMENT: 'hack-kind',
+  RATHAUS: 'meme-week',
+  '7F3': 'valentin',
+  A12: 'stairway',
+  B07: 'eisbach',
+  C33: 'servus-bench',
+  K09: 'eisbach',
+  G40: 'bus-driver',
+}
+
+/** The last message left at a relay quest (shown to the next person). */
+export const relayInbox: Record<string, string> = {
+  'servus-bench': 'Sat here with a thermos of coffee and talked to a lady about her dachshund for 20 minutes. Best break all week.',
+  'favourite-spot': 'The Monopteros steps at sunset. Bring a Brezn and someone to share it with.',
+}
+
+export const pollVotes: Record<string, number[]> = {
+  eisbach: [142, 96, 61, 23],
+}
+
+/** A picture in a vote: an uploaded meme (`src`) or, in this mockup, a flat sample drawing (`art`). */
+export type MemeEntry = {
+  id: string
+  art?: MemeTemplate
+  src?: string
+  alt?: string
+  caption: string
+  rating: number
+  seen: number
+}
+
+// Sample memes in real formats (phone screenshot, 4:5, square, landscape, wide banner), text inside the image.
+export const memeEntries: MemeEntry[] = [
+  { id: 'm-hack-coffee', src: '/memes/hack-coffee.jpg', alt: 'The coffee machine: my only teammate still awake', caption: '', rating: 1110, seen: 12 },
+  { id: 'm-hack-3am', src: '/memes/hack-3am.jpg', alt: 'My code at 3 AM: it works, nobody knows why', caption: '', rating: 1095, seen: 11 },
+  { id: 'm-hack-demo', src: '/memes/hack-demo.jpg', alt: 'Demo in 5 minutes: git push --force', caption: '', rating: 1070, seen: 10 },
+  { id: 'm-hack-wifi', src: '/memes/hack-wifi.jpg', alt: 'Hackathon wifi: 1 bar, 1000 people', caption: '', rating: 1040, seen: 9 },
+  { id: 'm-hack-sleep', src: '/memes/hack-sleep.jpg', alt: 'Sleeping bag: packed. Sleep: not packed', caption: '', rating: 1020, seen: 8 },
+  { id: 'm-stairs', src: '/memes/stairs-portrait.jpg', alt: 'Me: taking the stairs. The escalator: am I a joke to you', caption: '', rating: 1080, seen: 14 },
+  { id: 'm-u6', src: '/memes/u6-landscape.jpg', alt: 'When the U6 is on time. Nobody trusts it', caption: '', rating: 1120, seen: 18 },
+  { id: 'm-alps', src: '/memes/alps-square.jpg', alt: 'Föhn in Munich. The Alps are right there', caption: '', rating: 1010, seen: 9 },
+  { id: 'm-brezn', src: '/memes/brezn-4x5.jpg', alt: 'Breakfast? But make it a knot', caption: '', rating: 990, seen: 7 },
+  { id: 'm-wiesn', src: '/memes/wiesn-wide.jpg', alt: 'September. We call it Oktoberfest', caption: '', rating: 1045, seen: 4 },
+  { id: 'm-bike', src: '/memes/bike-tall.jpg', alt: "It's raining. Munich cyclists: so?", caption: '', rating: 1005, seen: 3 },
+  { id: 'm-towers', art: 'frauenkirche', caption: 'Lost? Just walk towards the two domes.', rating: 1000, seen: 1 },
+  { id: 'm-eisbach', art: 'eisbach', caption: 'Cheering counts as cardio', rating: 970, seen: 2 },
+]
+
+/** Curated picture sets for the photo ranking block (no uploads, nothing to moderate). */
+export const IMAGE_SETS: Record<string, { label: string; source: string; items: MemeEntry[] }> = {
+  landmarks: {
+    label: 'Munich spots (sample drawings)',
+    source: 'Sample set. Swap for e.g. city archive photos.',
+    items: [
+      { id: 'l-towers', art: 'frauenkirche', caption: 'Frauenkirche', rating: 1000, seen: 5 },
+      { id: 'l-eisbach', art: 'eisbach', caption: 'Eisbachwelle', rating: 1000, seen: 4 },
+      { id: 'l-ubahn', art: 'ubahn', caption: 'Stairs at Sendlinger Tor', rating: 1000, seen: 3 },
+      { id: 'l-brezn', art: 'brezn', caption: 'Viktualienmarkt', rating: 1000, seen: 2 },
+    ],
+  },
+  memes: {
+    label: 'hackaTUM memes (sample)',
+    source: 'Pictures the team collected, with permission. Drop real ones into public/memes/.',
+    items: memeEntries.filter((e) => e.src),
+  },
+}

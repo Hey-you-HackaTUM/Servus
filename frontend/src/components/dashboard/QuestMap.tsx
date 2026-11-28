@@ -6,8 +6,8 @@ import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'
 import { setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { useEffect, useMemo, useRef } from 'react'
-import { Circle, CircleMarker, GeoJSON, MapContainer, Marker, Pane, Popup, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { useEffect, useRef } from 'react'
+import { Circle, GeoJSON, MapContainer, Marker, Pane, Popup, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 import type { DistrictProps, OpenData, OpenPoint } from '../../lib/useOpenData'
@@ -18,7 +18,7 @@ import { blindSpotIcon, bubbleIcon, openDataIcon, questIcon, rippleIcon, spotIco
 import type { PinState } from './mapMarkers'
 
 export type Ripple = { id: number; position: LatLng; category: Category | null }
-export type PlaceDraft = { name: string; position: LatLng; source?: string }
+export type PlaceDraft = { name: string; position: LatLng; source?: string; address?: string }
 export type MapFocus = { position: LatLng; key: number }
 
 const benchIcon = openDataIcon('bench', 'bench')
@@ -124,30 +124,6 @@ function OpenDataPopup({ point, kind, label, onPlace }: { point: OpenPoint; kind
   )
 }
 
-/** Area-weighted centroid of each district's largest polygon (good enough at city scale). */
-function districtCentroids(data: OpenData['districts']) {
-  if (!data) return []
-  return data.features.map((f) => {
-    let best: { area: number; position: LatLng } = { area: 0, position: MUNICH_CENTER }
-    for (const polygon of f.geometry.coordinates) {
-      const ring = polygon[0]
-      let a = 0
-      let x = 0
-      let y = 0
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [x0, y0] = ring[j]
-        const [x1, y1] = ring[i]
-        const cross = x0 * y1 - x1 * y0
-        a += cross
-        x += (x0 + x1) * cross
-        y += (y0 + y1) * cross
-      }
-      if (Math.abs(a) > best.area) best = { area: Math.abs(a), position: [y / (3 * a), x / (3 * a)] }
-    }
-    return { id: f.properties.id, name: f.properties.name, position: best.position }
-  })
-}
-
 export function QuestMap(props: Props) {
   const { mode, quests, spots, openData, editingId, ripples, bubbles } = props
   const desk = mode === 'desk'
@@ -155,8 +131,6 @@ export function QuestMap(props: Props) {
   const editing = quests.find((q) => q.id === editingId) ?? null
   const placeLabel = editingId ? 'Use this place' : 'Create quest here'
   const maxZone = Math.max(...Object.values(props.districtValues), 1)
-  const centroids = useMemo(() => districtCentroids(openData.districts), [openData.districts])
-  const showCircles = !desk // desk shows districts as areas, the display as circles
 
   // District outlines stay thin ink lines. Activity is a solid blue circle per district (area ∝ quests done):
   // flat, on-palette, and big districts don't look busier just because they are big.
@@ -183,7 +157,6 @@ export function QuestMap(props: Props) {
       mouseout: (e: LeafletMouseEvent) => (e.target as Path).setStyle({ fillOpacity: zoneOpacity(value), color: '#FFFFFF', weight: 2 }),
     })
   }
-  const circleRadius = (value: number) => (desk ? 5 : 8) + (desk ? 20 : 30) * Math.sqrt(value / maxZone)
 
   const pinState = (q: Quest): PinState => {
     if (q.id === editingId) return 'editing'
@@ -214,34 +187,6 @@ export function QuestMap(props: Props) {
           onEachFeature={onEachZone as never}
         />
       )}
-
-      {showCircles &&
-        centroids.map((c) => {
-          const value = props.districtValues[c.id] ?? 0
-          const radius = Math.max(4, circleRadius(value))
-          return (
-            <CircleMarker
-              key={`zone-${c.id}-${mode}`}
-              center={c.position}
-              radius={radius}
-              pathOptions={{ color: desk ? '#FFFFFF' : '#F2D874', weight: 2, fillColor: '#3355B3', fillOpacity: desk ? 0.85 : 1 }}
-            >
-              {desk ? (
-                <Tooltip className="map-tip" direction="top" offset={[0, -radius]}>
-                  <strong>{formatFull(value)}</strong> quests done today
-                  <br />
-                  <span>{c.name}</span>
-                </Tooltip>
-              ) : (
-                value >= maxZone * 0.55 && (
-                  <Tooltip permanent direction="center" className="zone-num">
-                    {formatFull(value)}
-                  </Tooltip>
-                )
-              )}
-            </CircleMarker>
-          )
-        })}
 
       {/* Desk: the quest being edited shows its radius and its stickers */}
       {desk && editing?.place && editing.radius > 0 && (

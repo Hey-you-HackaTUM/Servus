@@ -50,7 +50,7 @@ export function useChallenges() {
   )
 
   // Where the QR code on the live display points to
-  const wallUrl = `${data?.config.public_url.replace(/\/$/, '') || window.location.origin}/wall`
+  const joinUrl = `${data?.config.public_url.replace(/\/$/, '') || window.location.origin}/rathaus`
 
-  return { moments, withLiveData, wallUrl, offline, refresh }
+  return { moments, withLiveData, joinUrl, offline, refresh }
 }

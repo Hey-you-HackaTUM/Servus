@@ -30,7 +30,7 @@ export function Display({ map, total, today, scans, stairway, moments, joinUrl, 
   }, [])
 
   useEffect(() => {
-    // Points to the public wall with all challenges.
+    // Points to the Rathaus sticker on the public pages.
     QRCode.toString(joinUrl, { type: 'svg', margin: 0, color: { dark: '#15171E', light: '#F2D874' } })
       .then(setQr)
       .catch(() => setQr(''))

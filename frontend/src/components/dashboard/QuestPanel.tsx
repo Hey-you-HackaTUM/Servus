@@ -3,6 +3,7 @@ import { isChallenge } from '../../hooks/useChallenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 import type { Quest, QuestStatus } from '../../mocks/dashboardData'
+import { MECHANICS } from '../../mocks/dashboardData'
 import { Ring } from './Ring'
 
 type Filter = 'all' | QuestStatus
@@ -77,7 +78,7 @@ export function QuestPanel({ quests, hoveredId, onHover, onEdit, onToggle, onNew
                 <span className="quest-text">
                   <strong>{q.title}</strong>
                   <span>
-                    {q.place ? q.place.name : 'Anywhere'}
+                    {MECHANICS[q.mechanic].label} · {q.place ? q.place.name : 'Anywhere'}
                     {live && <> · {formatFull(q.completions)} done</>}
                   </span>
                 </span>

@@ -8,4 +8,9 @@ from app.web import serve_frontend
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(public_router)
 app.include_router(admin_router)
-serve_frontend(app, page="admin.html", paths=["/"], static_dirs=["assets", "data"])
+serve_frontend(
+    app,
+    pages={"/": "admin.html", "/screen": "index.html"},
+    static_dirs=["assets", "data", "memes"],
+    sticker_page="index.html",  # also used by the desk's preview (/preview)
+)
