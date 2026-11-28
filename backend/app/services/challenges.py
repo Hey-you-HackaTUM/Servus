@@ -9,11 +9,11 @@ DEFAULTS = {
     ),
     "coffee": (
         "Coffee counter",
-        "Got a coffee from this machine? Tap the button. Every cup goes on the big hackaTUM stack.",
+        "Just got a coffee? Tap the button. Every cup counts on the big screen.",
     ),
     "compliments": (
         "Compliment board",
-        "Say something nice about someone here. After a quick check it lands on the big screen.",
+        "What do you love about hackaTUM? Say it. Every message is checked before it shows up on the big screen.",
     ),
 }
 

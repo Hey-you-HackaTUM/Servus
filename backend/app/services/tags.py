@@ -18,9 +18,9 @@ RESERVED = {"API", "ASSETS", "DATA", "MEMES", "SCREEN", "WALL", "S", "PREVIEW", 
 # Stickers that exist from the start: the three hackaTUM challenges (already printed on the
 # posters in design/hackatum: <host>/meme, /coffee, /compliment) and the demo stickers of the city mockup.
 SEED_TAGS = [
-    ("MEME", "hack-memes", "hackaTUM · meme battle"),
-    ("COFFEE", "hack-coffee", "hackaTUM · coffee machine"),
-    ("COMPLIMENT", "hack-kind", "hackaTUM · compliment board"),
+    ("MEME", "hack-memes", "hackaTUM · Garching"),
+    ("COFFEE", "hack-coffee", "hackaTUM · Garching"),
+    ("COMPLIMENT", "hack-kind", "hackaTUM · Garching"),
     ("RATHAUS", "meme-week", "Marienplatz · city hall screen"),
     ("A12", "stairway", "U Sendlinger Tor · stairs"),
     ("B07", "eisbach", "Eisbachwelle"),

@@ -24,11 +24,11 @@ export function ComplimentWall({ wall, total }: { wall: WallItem[]; total: numbe
       <div className="cw-centre">
         <span className="sc-kicker">Compliment board</span>
         <h1>
-          You’re doing <em>great.</em>
+          Love <em>hackaTUM?</em> Say it.
         </h1>
-        <p>Scan the code, write something nice about someone here, watch it land on the wall.</p>
+        <p>Scan the code, tell us what you love about hackaTUM, watch it land on the wall.</p>
         <span className="cw-count">
-          <strong>{formatFull(total)}</strong> compliments so far · each one checked before it shows up
+          <strong>{formatFull(total)}</strong> compliments so far · each one is checked before it shows up
         </span>
       </div>
     </div>

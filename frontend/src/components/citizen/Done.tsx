@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Icon } from '../../lib/icons'
 
-export function Done({ title, children }: { title: string; children?: ReactNode }) {
+/** joyPoint: the city quests reward a Joy Point; the hackaTUM challenges don't. */
+export function Done({ title, children, joyPoint }: { title: string; children?: ReactNode; joyPoint?: boolean }) {
   return (
     <div className="c-done">
       <span className="c-done-mark">
@@ -9,7 +10,7 @@ export function Done({ title, children }: { title: string; children?: ReactNode 
       </span>
       <h2>{title}</h2>
       {children}
-      <span className="c-points">+1 Joy Point for Munich</span>
+      {joyPoint && <span className="c-points">+1 Joy Point for Munich</span>}
     </div>
   )
 }

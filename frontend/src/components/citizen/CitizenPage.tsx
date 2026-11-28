@@ -57,7 +57,7 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
           <span className="c-pill">
             <Icon name={block.icon} size={12} strokeWidth={2.6} /> {block.label}
           </span>
-          <h1 className="c-title">{title || 'Your quest'}</h1>
+          <h1 className="c-title">{title || 'Your challenge'}</h1>
           {/* voting quests: the pictures come first, the explanation goes below */}
           {instruction && !isVote && <p className="c-lead">{instruction}</p>}
 
@@ -134,7 +134,9 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
 
 function CheckinFlow() {
   const [done, setDone] = useState(false)
-  if (done) return <Done title="Hey, you too!">You just made Munich a little friendlier.</Done>
+  if (done) return <Done title="Hey, you too!" joyPoint>
+      You just made Munich a little friendlier.
+    </Done>
   return (
     <button type="button" className="c-btn" onClick={() => setDone(true)}>
       I did it!
@@ -147,8 +149,8 @@ function TextFlow({ question, shownOn }: { question: string; shownOn: string }) 
   const [done, setDone] = useState(false)
   if (done)
     return (
-      <Done title="Thanks!">
-        <p>A person gives it a quick look, then it shows up on {shownOn}.</p>
+      <Done title="Thanks!" joyPoint>
+        <p>A person checks it first. If it passes, it shows up on {shownOn}.</p>
       </Done>
     )
   return (
@@ -172,7 +174,7 @@ function RelayFlow({ inbox }: { inbox: string }) {
 
   if (step === 'done')
     return (
-      <Done title="Passed on!">
+      <Done title="Passed on!" joyPoint>
         <p>The next person who scans here gets your message.</p>
       </Done>
     )
@@ -333,7 +335,7 @@ function VoteFlow({ question, theme, pool, allowUpload, showCaptions, shownOn = 
           disabled={!upload}
         />
         <div className="c-chips">
-          <span>Checked before it joins</span>
+          <span>Checked before it shows up</span>
           <span>No faces or names, please</span>
         </div>
         <button type="button" className="c-btn" disabled={!upload} onClick={() => setView('sent')}>
@@ -348,8 +350,8 @@ function VoteFlow({ question, theme, pool, allowUpload, showCaptions, shownOn = 
 
   if (view === 'sent') {
     return (
-      <Done title="Thanks!">
-        <p>After a quick check your meme joins the battle. The favourite runs {shownOn}.</p>
+      <Done title="Thanks!" joyPoint>
+        <p>A person checks it first. If it passes, your meme joins the battle. The favourite runs {shownOn}.</p>
         <button type="button" className="c-btn c-btn--ghost" onClick={() => setView('vote')}>
           Back to voting
         </button>
