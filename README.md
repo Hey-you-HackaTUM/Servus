@@ -103,6 +103,14 @@ Your SSH key must be allowed for the app user. One-time server setup (Ubuntu or 
 
 5. Deploy, then set `PUBLIC_URL` in `~/joyquest/shared/env` and restart `joyquest-admin` and `joyquest-public`.
 
+- Fresh start (counters to zero): see below
 - Pictures: `~/joyquest/shared/data/uploads` · Data: Valkey (`/var/lib/valkey`)
 - Logs (as the app user): `journalctl --user -u joyquest-public`
 - **Something down?** See [deploy/RECOVERY.md](deploy/RECOVERY.md).
+
+**Fresh start** (as the app user, in `~/joyquest/current/backend`): sets coffees, votes, meme scores and sticker scans to zero and deletes all compliments. Memes, stickers and challenge texts stay. A dump is written to `~/joyquest/shared/backups/` first.
+
+```bash
+../.venv/bin/python scripts/reset_live.py --yes                          # counters and compliments
+../.venv/bin/python scripts/reset_live.py --yes --remove-starter-memes   # also drop the placeholder memes
+```

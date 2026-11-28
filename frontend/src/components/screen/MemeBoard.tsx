@@ -17,7 +17,18 @@ export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: D
   const winner = duel && byId.get(duel.winner)
   const loser = duel && byId.get(duel.loser)
 
-  if (!top) return <div className="mb" />
+  if (!top)
+    return (
+      <div className="mb">
+        <section className="mb-lead">
+          <span className="sc-kicker">Meme battle</span>
+          <h1 className="sc-title">
+            Meme of <em>hackaTUM</em>
+          </h1>
+          <p className="sc-sub">The battle starts soon. Scan the code and upload your meme.</p>
+        </section>
+      </div>
+    )
 
   return (
     <div className="mb">

@@ -196,6 +196,17 @@ function MemeFlow() {
   if (view === 'upload') return <MemeUpload onBack={() => setView('vote')} />
   if (!data) return <p className="c-small">{isError ? 'No connection. We keep trying.' : 'Loading memes…'}</p>
 
+  // Fresh start: a duel needs two memes
+  if (data.memes.length < 2)
+    return (
+      <div className="c-form">
+        <p className="c-small">The battle starts as soon as two memes are in. Got a good one?</p>
+        <button type="button" className="c-btn" onClick={() => setView('upload')}>
+          <Icon name="meme" size={18} /> Upload your meme
+        </button>
+      </div>
+    )
+
   return (
     <div className="c-form">
       {view === 'top' ? (
