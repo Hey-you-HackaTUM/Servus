@@ -6,7 +6,8 @@ import type { Bubble } from './wallLayout'
 
 // Speech bubbles in a hand-painted style: very different bodies, each with a long pointed tail.
 // CSS flips them (see the tail classes), which adds more directions.
-// ROOMY ones hold a compliment, a heart or the dots; the others are only used for small empty bubbles.
+// ROOMY ones hold a compliment, a heart or the dots. The order matters: scripts/pack-wall.py places
+// each bubble by its real outline and refers to the shapes by their position here.
 const ROOMY_PATHS = [
   'M38 146C24.5 132.3 12.5 108.8 10 92C7.3 74.3 14.3 55.3 24 42C33.7 28.7 52 18 68 12C84 6 101.3 4.3 120 6C138.7 7.7 163.3 10 180 22C196.7 34 215 59 220 78C225 97 220.3 120.7 210 136C199.7 151.3 177 164 158 170C139 176 115.7 175.7 96 172C87.9 170.5 79.4 168.4 71.2 165.6C49.4 168.5 33.8 181.3 25.4 193.4C28 177.9 35.9 160.6 38 146Z', // big round, spike down left
   'M31.7 140.8C26.5 133.1 22.4 124.5 20 116C15.3 99.3 15.3 76.7 22 60C28.7 43.3 43.3 25.3 60 16C76.7 6.7 101.3 3.3 122 4C142.7 4.7 169 8 184 20C199 32 208.3 57 212 76C215.7 95 213.7 118.7 206 134C198.3 149.3 183 161 166 168C149 175 123.3 177.3 104 176C89.4 175 73.9 172.1 61.2 166.4C44.8 170.5 27.9 179.7 13 184.1C22.6 175.1 32.4 159.8 31.7 140.8Z', // tall egg, spike low left
@@ -24,8 +25,6 @@ const ALL_PATHS = [
   'M35.5 73.7C38.1 69.5 41.6 65.5 46 62C61.3 50 98.3 36.7 122 34C145.7 31.3 171.3 36.3 188 46C204.7 55.7 220.7 76.7 222 92C223.3 107.3 211.7 127.3 196 138C180.3 148.7 150.3 154.7 128 156C105.7 157.3 78.3 154.3 62 146C51.3 140.5 41.9 131 36.1 121.1C27.3 104.1 15.8 99.1 7.1 97.8C15.7 91.4 27.1 86.2 35.5 73.7Z', // wide pebble, spike left
   'M153.3 50.5C155 51.6 156.6 52.8 158 54C171 65.3 181.7 90.3 182 108C182.3 125.7 172.3 148 160 160C147.7 172 125.7 179.7 108 180C90.3 180.3 66 173.3 54 162C42 150.7 35.3 129.3 36 112C36.7 94.7 46.7 70 58 58C69.3 46 87.3 40.7 104 40C108.7 39.8 114.1 39.9 119.6 40.5C134.4 30.5 147.1 17.2 160.6 9.9C151.6 18.5 145 33.7 153.3 50.5Z', // drop, spike up
 ]
-// bubbles from this size on may carry text
-const ROOMY_FROM = 58
 
 const HEART = 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z'
 
@@ -39,10 +38,7 @@ export function ComplimentWall({ wall, total }: { wall: WallItem[]; total: numbe
       {bubbles.map((b, i) => {
         const slot = slots.indexOf(i)
         const item = slot >= 0 ? bySlot.get(slot) : undefined
-        // the shape belongs to the place on the wall, so it stays the same across reloads
-        const set = b.deco || b.r >= ROOMY_FROM ? ROOMY_PATHS : ALL_PATHS
-        const shape = set[(i * 5) % set.length]
-        return <SpeechBubble key={item ? item.id : `b${i}`} bubble={b} item={item} shape={shape} />
+        return <SpeechBubble key={item ? item.id : `b${i}`} bubble={b} item={item} shape={ALL_PATHS[b.shape]} />
       })}
 
       <div className="cw-centre">
