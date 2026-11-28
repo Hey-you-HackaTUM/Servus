@@ -13,11 +13,11 @@ for path in /wall /c/meme /c/coffee /c/compliments /api/state; do
   if [ "$code" = 200 ]; then echo "OK    $path"; else echo "DOWN  $path ($code)"; failed=1; fi
 done
 
-remote='systemctl --user is-active joyquest-public joyquest-admin; systemctl is-active wifi-watchdog'
+remote='systemctl --user is-active joyquest-public joyquest-admin'
 [ "${3:-}" = "--restart" ] && remote="systemctl --user restart joyquest-public joyquest-admin; sleep 3; $remote"
 
-echo "--- Pi (services: public app, admin app, Wi-Fi watchdog)"
+echo "--- Server (services: public app, admin app)"
 ssh -o ConnectTimeout=15 "$HOST" "$remote"
-[ $? -eq 255 ] && { echo "Cannot reach the Pi. Follow deploy/RECOVERY.md."; exit 1; }
+[ $? -eq 255 ] && { echo "Cannot reach the server. Follow deploy/RECOVERY.md."; exit 1; }
 
 exit "$failed"

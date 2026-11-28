@@ -55,16 +55,30 @@ Build: `npm run build` · Lint: `npm run lint`
 
 Text submissions stay hidden until someone approves them under **Review** in the quest desk. The live/pause switch of the three challenges works on the public pages. All other quests and numbers on the desk are still mock data.
 
-## Deploy to the Raspberry Pi
+## Deploy to the server
 
 ```bash
 ./deploy/deploy.sh user@host
 ```
 
-This builds the frontend locally and restarts the systemd user services `joyquest-public` (port 8100) and `joyquest-admin` (port 8101). Both listen on localhost only. Publish the public one with Tailscale Funnel and the admin one with Tailscale Serve (tailnet only). **Never expose the admin port through Funnel.** The Pi hosts other projects too, so never run `tailscale serve reset` or `tailscale funnel reset`.
+This builds the frontend locally and restarts the systemd user services `joyquest-public` (port 8100) and `joyquest-admin` (port 8101). Both listen on localhost only. Your SSH key must be allowed for the app user.
 
-- Settings on the Pi: `~/joyquest/backend/.env` (set `PUBLIC_URL`)
-- Data on the Pi: `~/joyquest/data/heyyou.db`
-- Logs: `systemctl --user status joyquest-public`
-- **Pi offline?** See [deploy/RECOVERY.md](deploy/RECOVERY.md).
-- Printable QR codes (on the Pi, in `~/joyquest`): `.venv/bin/python backend/scripts/make_qr.py <public address>`
+One-time server setup (Ubuntu or Debian):
+
+1. Install `python3-venv` and [Tailscale](https://tailscale.com/download/linux), then run `tailscale up`.
+2. Create an app user without root rights and run `loginctl enable-linger <user>`, so the services start at boot.
+3. Allow only SSH (and Tailscale) in the firewall. Funnel needs no open port.
+4. Publish the apps (as root). **Never expose the admin port through Funnel.**
+
+   ```bash
+   tailscale funnel --bg --https=443 http://127.0.0.1:8100    # public
+   tailscale serve --bg --https=10000 http://127.0.0.1:8101   # admin, tailnet only
+   ```
+
+5. Deploy, then set `PUBLIC_URL` in `~/joyquest/backend/.env` and restart `joyquest-admin`.
+
+- Data on the server: `~/joyquest/data/heyyou.db`
+- Logs (as the app user): `systemctl --user status joyquest-public`
+- Printable QR codes (on the server, in `~/joyquest`): `.venv/bin/python backend/scripts/make_qr.py <public address>`
+- **Something down?** See [deploy/RECOVERY.md](deploy/RECOVERY.md).
+

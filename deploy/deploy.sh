@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build the frontend here, copy the app to the Raspberry Pi and restart both services.
-# The Pi needs no Node.js. Its data/ folder and backend/.env stay untouched.
+# Build the frontend here, copy the app to the server and restart both services.
+# The server needs no Node.js. Its data/ folder and backend/.env stay untouched.
 #
 # Usage: ./deploy/deploy.sh user@host
 set -euo pipefail
