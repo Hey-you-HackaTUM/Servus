@@ -54,7 +54,7 @@ def simplify(points: list[list[float]], tolerance: float) -> list[list[float]]:
         if max_dist > tolerance:
             keep[index] = True
             stack += [(start, index), (index, end)]
-    return [p for p, k in zip(points, keep) if k]
+    return [p for p, k in zip(points, keep, strict=True) if k]
 
 
 def simplify_ring(ring: list[list[float]], tolerance: float) -> list[list[float]]:

@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.services.db import PREFIX, client  # noqa: E402
+from app.services.db import PREFIX, client
 
 READ = {
     "string": lambda db, k: db.get(k),

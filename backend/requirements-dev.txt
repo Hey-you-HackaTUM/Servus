@@ -2,3 +2,4 @@
 pytest
 httpx
 fakeredis==2.41.0
+ruff==0.17.6

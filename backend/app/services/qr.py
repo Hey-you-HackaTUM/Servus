@@ -40,7 +40,10 @@ def sticker_svg(url: str, border: int = 2) -> str:
     )
     marks = _finder(0, 0, True) + _finder(n - 7, 0, True) + _finder(0, n - 7, False)
     if has_align:
-        marks += f'<rect x="{a - 1.5}" y="{a - 1.5}" width="4" height="4" rx="1" fill="none" stroke="{INK}" stroke-width="1"/>'
+        marks += (
+            f'<rect x="{a - 1.5}" y="{a - 1.5}" width="4" height="4" rx="1" '
+            f'fill="none" stroke="{INK}" stroke-width="1"/>'
+        )
         marks += f'<circle cx="{a + 0.5}" cy="{a + 0.5}" r="0.5" fill="{INK}"/>'
     size = n + 2 * border
     return (

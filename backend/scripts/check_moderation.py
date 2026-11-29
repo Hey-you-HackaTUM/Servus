@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.services import ai_check  # noqa: E402
+from app.services import ai_check
 
 OK, NO, ASK = "approve", "reject", "unsure"
 
@@ -45,7 +45,9 @@ def main() -> int:
         dangerous += verdict.decision == OK and OK not in expected
         unavailable += verdict.category == "unavailable"
         print(f"{'ok  ' if fine else 'MISS'} {verdict.decision:7} {verdict.category:13} {text}\n     {verdict.reason}")
-    print(f"\n{len(CASES) - wrong}/{len(CASES)} as expected · wrongly approved: {dangerous} · no AI result: {unavailable}")
+    print(
+        f"\n{len(CASES) - wrong}/{len(CASES)} as expected · wrongly approved: {dangerous} · no AI result: {unavailable}"
+    )
     return 1 if dangerous or unavailable else 0
 
 

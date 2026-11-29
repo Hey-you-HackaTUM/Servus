@@ -17,7 +17,6 @@ from app.models.challenges import (
     MemeBoard,
     Vote,
     VoteResult,
-    one_line,
 )
 from app.services import challenges, coffee, compliments, media, memes, moderation
 from app.services.rate_limit import limit
@@ -50,9 +49,7 @@ def get_meme_board() -> dict:
     return memes.board()
 
 
-@router.post(
-    "/memes", status_code=201, response_model=Accepted, dependencies=[Depends(limit("meme", 10))]
-)
+@router.post("/memes", status_code=201, response_model=Accepted, dependencies=[Depends(limit("meme", 10))])
 def upload_meme(
     image: Annotated[UploadFile, File()],
     title: Annotated[str, Form(max_length=MAX_TITLE)] = "",
@@ -68,9 +65,7 @@ def upload_meme(
     return Accepted(status="pending")
 
 
-@router.post(
-    "/memes/vote", response_model=VoteResult, dependencies=[Depends(limit("vote", 600))]
-)
+@router.post("/memes/vote", response_model=VoteResult, dependencies=[Depends(limit("vote", 600))])
 def vote_meme(vote: Vote) -> VoteResult:
     ensure_active("memes")
     counted = memes.vote(vote.winner_id, vote.loser_id, vote.voter_id)
@@ -120,9 +115,7 @@ def get_coffee() -> dict:
     return coffee.stats()
 
 
-@router.post(
-    "/coffee", status_code=201, response_model=CoffeeStats, dependencies=[Depends(limit("coffee", 40))]
-)
+@router.post("/coffee", status_code=201, response_model=CoffeeStats, dependencies=[Depends(limit("coffee", 40))])
 def count_coffee() -> dict:
     ensure_active("coffee")
     return coffee.add()

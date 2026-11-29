@@ -14,10 +14,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.config import settings  # noqa: E402
-from app.services import memes, tags  # noqa: E402
-from app.services.db import client, key  # noqa: E402
-from backup import dump  # noqa: E402
+from backup import dump
+
+from app.config import settings
+from app.services import memes, tags
+from app.services.db import client, key
 
 
 def reset(remove_starter_memes: bool = False) -> None:

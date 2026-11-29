@@ -153,9 +153,7 @@ def vote(winner_id: str, loser_id: str, voter_id: str) -> bool | None:
     """Counts a vote. False: this device already voted on this pair. None: unknown meme."""
     if winner_id == loser_id:
         return None
-    ratings = {
-        m["id"]: float(m["rating"]) for m in _raw_all() if m.get("status") == "approved"
-    }
+    ratings = {m["id"]: float(m["rating"]) for m in _raw_all() if m.get("status") == "approved"}
     if winner_id not in ratings or loser_id not in ratings:
         return None
 
