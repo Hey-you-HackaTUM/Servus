@@ -19,7 +19,7 @@ type PhotonProps = {
 }
 type PhotonFeature = { properties: PhotonProps; geometry: { coordinates: [number, number] } }
 
-function toHit(f: PhotonFeature): AddressHit {
+export function toHit(f: PhotonFeature): AddressHit {
   const p = f.properties
   const street = [p.street, p.housenumber].filter(Boolean).join(' ')
   const town = [p.postcode, p.city].filter(Boolean).join(' ')
