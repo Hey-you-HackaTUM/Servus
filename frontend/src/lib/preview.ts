@@ -1,4 +1,4 @@
-import type { Quest } from '../mocks/dashboardData'
+import type { Quest } from '../domain/quest'
 
 /** The desk hands a (possibly unsaved) quest to the citizen view through localStorage. */
 export const PREVIEW_KEY = 'quest-desk-preview'

@@ -9,21 +9,16 @@ import { QuestPanel } from '../components/dashboard/QuestPanel'
 import { ModerationPanel } from '../components/dashboard/ModerationPanel'
 import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
 import { MemeSettings } from '../components/dashboard/MemeSettings'
+import type { LatLng } from '../domain/geo'
+import { defaultConfig } from '../domain/quest'
+import type { Category, Moment, Quest, QuestStatus } from '../domain/quest'
 import { useChallenges } from '../hooks/useChallenges'
 import { isChallenge } from '../lib/challenges'
 import { Icon } from '../lib/icons'
 import { reverseAddress } from '../lib/geocode'
 import { openCitizenView } from '../lib/preview'
 import { useOpenData } from '../lib/useOpenData'
-import type { Category, LatLng, Moment, Quest, QuestStatus } from '../mocks/dashboardData'
-import {
-  STAIRWAY,
-  defaultConfig,
-  districtCompletions,
-  kpis as initialKpis,
-  quests as initialQuests,
-  stickerSpots,
-} from '../mocks/dashboardData'
+import { STAIRWAY, districtCompletions, kpis as initialKpis, quests as initialQuests, stickerSpots } from '../mocks/dashboardData'
 import './dashboard.css'
 
 // Mockup: a simulation makes the mock numbers move like live data.

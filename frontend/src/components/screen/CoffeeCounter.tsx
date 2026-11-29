@@ -1,6 +1,6 @@
+import { BATHTUB_LITRES, CUP_LITRES, EVENT_START, MINUTES_PER_CUP, cupStack } from '../../domain/hackatum'
+import type { Landmark } from '../../domain/hackatum'
 import { formatFull } from '../../lib/format'
-import { BATHTUB_LITRES, CUP_LITRES, EVENT_START, MINUTES_PER_CUP, cupStack } from '../../mocks/hackatumData'
-import type { Landmark } from '../../mocks/hackatumData'
 
 /** Coffee counter: one big number, silly comparisons, cups stacked against a Munich landmark, coffees per hour. */
 export function CoffeeCounter({ hours }: { hours: number[] }) {

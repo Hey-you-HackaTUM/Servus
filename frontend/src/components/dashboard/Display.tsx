@@ -1,9 +1,9 @@
 import QRCode from 'qrcode'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { Moment } from '../../domain/quest'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import type { Moment } from '../../mocks/dashboardData'
 import { STAIRWAY } from '../../mocks/dashboardData'
 
 const ROTATE_MS = 8000

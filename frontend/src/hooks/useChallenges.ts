@@ -13,8 +13,9 @@ import {
 } from '../api/generated/admin/admin'
 import { useGetChallenges, useGetCoffee, useGetMemeBoard } from '../api/generated/challenges/challenges'
 import type { AdminCompliment, ChallengeUpdate } from '../api/generated/model'
+import type { LatLng } from '../domain/geo'
+import type { Moment, Quest } from '../domain/quest'
 import { LIVE_QUESTS, isChallenge } from '../lib/challenges'
-import type { LatLng, Moment, Quest } from '../mocks/dashboardData'
 import { needsPerson } from '../lib/moderation'
 
 // The challenges have no place on the map: their moments are pinned to the campus in Garching.

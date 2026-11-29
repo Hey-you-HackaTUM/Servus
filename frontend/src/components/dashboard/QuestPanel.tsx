@@ -1,9 +1,9 @@
 import { useState } from 'react'
+import { MECHANICS } from '../../domain/quest'
+import type { Quest, QuestStatus } from '../../domain/quest'
 import { isChallenge } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import type { Quest, QuestStatus } from '../../mocks/dashboardData'
-import { MECHANICS } from '../../mocks/dashboardData'
 import { Ring } from './Ring'
 
 type Filter = 'all' | QuestStatus

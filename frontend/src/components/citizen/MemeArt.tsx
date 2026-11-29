@@ -1,5 +1,5 @@
-import type { MemeTemplate } from '../../mocks/dashboardData'
-import { MEME_LABEL } from '../../mocks/dashboardData'
+import { MEME_LABEL } from '../../domain/quest'
+import type { MemeTemplate } from '../../domain/quest'
 
 // Meme templates as flat illustrations in the pitch style: palette colours, dark-brown outline,
 // round joins, no gradients, no photos. The team can swap these for their own drawings (e.g. the Kindl).

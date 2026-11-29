@@ -1,4 +1,4 @@
-import type { LatLng } from '../mocks/dashboardData'
+import type { LatLng } from '../domain/geo'
 
 // Address search and reverse lookup with Photon (komoot), a free geocoder on OpenStreetMap data.
 // Unlike Nominatim, Photon allows search-as-you-type. Results are limited to Munich.

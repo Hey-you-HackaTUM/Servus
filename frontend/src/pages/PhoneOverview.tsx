@@ -3,10 +3,10 @@ import type { CSSProperties } from 'react'
 import { useGetCoffee, useGetCompliments, useGetMemeBoard } from '../api/generated/challenges/challenges'
 import { HEART, ROOMY_PATHS } from '../components/screen/wallShapes'
 import { StackFigure } from '../components/screen/CoffeeCounter'
+import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../domain/hackatum'
 import { formatFull } from '../lib/format'
 import { duelRecord, memeScore, rankMemes } from '../lib/memeScore'
 import type { Scene } from '../lib/overview'
-import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../mocks/hackatumData'
 import './phone.css'
 
 // /screen on a phone: the same live data as the big screen, as a page you can scroll.

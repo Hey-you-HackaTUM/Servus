@@ -1,8 +1,8 @@
 import L from 'leaflet'
+import { CATEGORY } from '../../domain/quest'
+import type { Category, Quest } from '../../domain/quest'
 import { iconSvg } from '../../lib/iconPaths'
 import type { IconName } from '../../lib/iconPaths'
-import type { Category, Quest } from '../../mocks/dashboardData'
-import { CATEGORY } from '../../mocks/dashboardData'
 
 // Leaflet markers are plain HTML. All text that comes from data is escaped.
 export function escapeHtml(text: string) {

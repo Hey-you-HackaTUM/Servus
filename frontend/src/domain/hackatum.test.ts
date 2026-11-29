@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BATHTUB_LITRES, CUP_HEIGHT_M, CUP_LITRES, EVENT_START, LANDMARKS, MINUTES_PER_CUP, cupStack } from './hackatumData'
+import { BATHTUB_LITRES, CUP_HEIGHT_M, CUP_LITRES, EVENT_START, LANDMARKS, MINUTES_PER_CUP, cupStack } from './hackatum'
 
 describe('fixed facts', () => {
   it('keeps the assumptions the event screen shows', () => {
