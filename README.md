@@ -1,138 +1,170 @@
-# Hey you
+# Servus 💛
 
-**Munich's biggest game of "Hey, you too?"**
+**Between all the bad news, who's saying Servus to the good?**
 
-hackaTUM 2026 · City of Munich challenge "Happy vibes Munich".
-Project context and idea: see `CLAUDE.md`.
+**Munich says Servus to itself. 1.5 million times.**
 
-## Structure
+Servus turns waiting time and ordinary city moments into little opportunities for joy, kindness and surprise.
 
+> A prototype built at hackaTUM 2026 (27–29 November, Campus Garching) for the City of Munich challenge **"Happy vibes Munich"**. It is not an official City of Munich service. The repository keeps the project name `hey-you`.
+
+## Why
+
+We scroll through bad news. We rush from one place to another, wait for the next train, stand in line at the Bürgerbüro or kill time at a bus stop. So many everyday moments are spent wishing time would pass a little faster.
+
+What if those moments became something to look forward to? A silly challenge. An unexpected compliment. A little reason to smile.
+
+We believe the good deserves more room in everyday life, especially when we least expect it.
+
+## How it works: read it, do it, smile
+
+| | Step | What happens |
+|---|---|---|
+| 👀 | **Discover** | Spot a yellow QR code or a public display while waiting for your train, walking through a park or going about your day. |
+| 💛 | **Take part** | Complete a tiny quest: leave a compliment, share a meme, vote for your favourites or take on a little challenge. |
+| ✨ | **Spread the joy** | Your contribution becomes part of a shared experience that others can see and enjoy. |
+
+No need to know anyone. No individual leaderboards, no competition between citizens: just all of Munich against its own grumpiness.
+
+## What you can try: the hackaTUM edition
+
+| Quest | What you do | What the city (here: the hackathon) sees |
+|---|---|---|
+| ☕ **Coffee Challenge** | Tap once for every coffee. Because surviving a hackathon deserves some appreciation. | One shared counter, silly comparisons and a stack of cups climbing past Munich's landmarks |
+| 💛 **Compliment Board** | Leave some yellow love for participants, organizers, volunteers and sponsors. | A wall of speech bubbles; new compliments pop in |
+| 😂 **Meme Challenge** | Share a meme, or tap the funnier of two. | A live ranking of memes, never of people |
+
+## Imagine this across Munich
+
+*Ideas for the next step, not built for real yet:*
+
+- 🚶 **The Stairway to Joy:** a display at a subway station counts every step taken on the stairs instead of the escalator. Together, Munich climbs 2,962 metres, the height of the Zugspitze.
+- 🌼 **The Compliment Relay:** a QR code at a tram stop or park bench asks for something tiny, such as "Hold the door for someone". One tap, and the gesture counts towards a city-wide celebration of kindness.
+
+## Made by the city, shaped by its citizens
+
+| | |
+|---|---|
+| **Create** | Quests are set up for places and occasions in the quest desk, the tool for city staff. |
+| **Engage** | QR codes and public displays bring them into everyday life. |
+| **Celebrate** | Contributions become a shared picture of the good happening around us. |
+
+### High-level architecture
+
+```mermaid
+flowchart LR
+    subgraph City["In the city"]
+        QR["Yellow QR code"]
+        Screen["Public display"]
+    end
+    Citizen["Citizen's phone<br/>(no app, no account)"]
+    Staff["City staff"]
+
+    subgraph Servus
+        Public["Public app<br/>quests and display"]
+        Desk["Quest desk<br/>private network only"]
+        Store[("Quests, contributions,<br/>counters, pictures")]
+        Check["Review<br/>AI check + people"]
+    end
+
+    QR -- scan --> Citizen
+    Citizen <--> Public
+    Public -- live updates --> Screen
+    Staff <--> Desk
+    Public <--> Store
+    Desk <--> Store
+    Store <--> Check
+    Desk -- final say --> Check
 ```
-backend/    Python, FastAPI          → http://localhost:8000  (API docs: /docs)
-frontend/   React + TypeScript, Vite → http://localhost:5173
+
+### High-level workflow
+
+```mermaid
+flowchart TD
+    A["Staff set up a quest<br/>and link it to a sticker"] --> B["Someone scans the yellow QR code"]
+    B --> C["They do the tiny quest in the browser"]
+    C --> D{"Free text or picture?"}
+    D -- "No: tap or vote" --> G["Counts right away"]
+    D -- Yes --> E{"Review"}
+    E -- Clearly fine --> F["Published"]
+    E -- Clearly not OK --> X["Never shown in public"]
+    E -- Unsure --> H["A person decides"]
+    H --> F
+    H --> X
+    F --> S["Public display and phones"]
+    G --> S
 ```
 
-The frontend always calls the backend via `/api/...`. In dev mode, Vite forwards these requests to port 8000.
+The AI only decides clear cases. Anything unclear or broken goes to a person, staff can overrule every decision or switch automatic decisions off, and without an AI key people review everything.
 
-## Run the backend
+A printed sticker only holds a short address. Which quest it opens is stored in the backend, so a sticker never has to be reprinted.
+
+### An example: a long night at hackaTUM
+
+*An illustrative walk-through. Alex is made up.*
+
+1. It is 3 AM. Alex is waiting for a build to finish and spots a yellow QR code.
+2. Alex scans it. The Compliment Board opens in the browser, with nothing to install and no sign-up.
+3. Alex writes: *"To the volunteers refilling the snacks at night: you are the real MVPs."*
+4. The compliment is checked. A clearly kind message like this one can be approved right away; in case of doubt, a person from the team looks first.
+5. It pops up as a speech bubble on the event screen.
+6. A volunteer walks past, reads it and smiles. They never needed to know who wrote it.
+
+## What is real today
+
+| Real and working | Mock-up or idea |
+|---|---|
+| Coffee Challenge, Compliment Board, Meme Challenge | All other quests, including Stairway to Joy and Compliment Relay |
+| Event screen for large displays and phones | Map numbers and the figures on the city-wide live display |
+| Review of compliments and visitor memes | Creating new quests (kept in the staff member's browser only) |
+| QR stickers with anonymous scan counts | Shared city-wide counter at the Rathaus, local businesses joining in |
+| In the quest desk: title, text and live/paused for the three hackaTUM quests | Scheduling and placing quests across the city (interface only) |
+
+## Privacy and openness by design
+
+- No accounts and no individual rankings.
+- A quest's location comes from the sticker, never from tracking a person.
+- Scan counts store a number and a time per sticker, nothing about who scanned.
+- Uploaded pictures are re-encoded, which removes metadata such as GPS positions.
+- With the AI check switched on, submitted texts and pictures are sent to Anthropic's API. Real city use needs a data protection review first.
+- Built in the open with open-source building blocks and open data. Details: [architecture](docs/ARCHITECTURE.md).
+
+## What's next
+
+hackaTUM is just the beginning. We imagine yellow QR codes across Munich, playful quests at unexpected places, local businesses joining in and public displays celebrating the city's collective joy: a shared counter at the Rathaus, a surprise quest at your favourite tram stop, a little message that makes your day.
+
+No pressure. No competition. Just a city making room for the good.
+
+## Quick start
+
+Needs Python 3 and Node.js (CI uses Python 3.14 and Node 24). No database server and no API key required.
 
 ```bash
+# Terminal 1: backend
 cd backend
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 VALKEY_URL=memory:// uvicorn app.main:app --reload
-```
 
-Data lives in [Valkey](https://valkey.io) (open source, NoSQL). `memory://` needs no database server but forgets everything on restart. With a local Valkey (or Redis) server, leave `VALKEY_URL` out. All settings: `.env.example`.
-
-Tests: `pytest` (inside `backend/`, venv active). `TEST_VALKEY_URL=redis://127.0.0.1:6379/15 pytest` runs them against a real server and **wipes that database**.
-
-`app.main` is the development app with all routes. Deployments run two separate apps:
-
-| App | Module | Contains | Access |
-|---|---|---|---|
-| Public | `app.public` | sticker pages, event screen, public API | everyone |
-| Admin | `app.admin` | quest desk, review, meme and sticker management | private network only, **it has no login** |
-
-## Run the frontend
-
-```bash
+# Terminal 2: frontend
 cd frontend
-npm install
-npm run dev
+npm install && npm run dev
 ```
 
-Build: `npm run build` · Lint: `npm run lint`
+Then open http://localhost:5173/screen (event screen), http://localhost:5173/compliment (a quest) or http://localhost:5173/admin.html (quest desk).
 
-## API client (Orval)
+## Documentation
 
-The frontend talks to the backend only through the client generated by [Orval](https://orval.dev): typed functions and React Query hooks in `frontend/src/api/generated/`. Don't edit these files.
-
-After changing routes or models in the backend:
-
-```bash
-cd frontend
-npm run api:generate   # needs backend/.venv; updates backend/openapi.json and the client
-```
-
-Commit both. A test and the CI fail if they are out of date. The function name of a route becomes the name in the client (`get_meme_board` → `useGetMemeBoard`).
-
-## Pages
-
-| Address | Page | Served by | Data |
-|---|---|---|---|
-| `/` | Quest desk (dev: `/admin.html`) | admin app | real: review, memes, stickers, the three hackaTUM challenges. Other quests, map numbers and live display figures are mock data |
-| `/screen` | hackaTUM event screen; on phones a scrollable overview, where people land after a challenge | both | real |
-| `/meme` | Meme battle: vote and upload | both | real, uploads are reviewed first |
-| `/coffee` | Coffee counter | both | real |
-| `/compliment` | Compliment board | both | real, texts are reviewed first |
-| `/<code>` | Any other sticker | both | scans are counted, answers of mock quests stay in the browser |
-
-Old addresses (`/`, `/wall`, `/c/…`) forward to the new pages on the public app. A sticker's code is looked up in the backend (`/api/tags/<code>`), which says which quest it opens. Stickers are made in the desk (quest editor → QR stickers).
-
-**Quest desk:** *Moderation* shows every submission (see below). The editor of a challenge changes its title and text and switches it live or paused. In the meme battle’s editor, the team adds memes at any time (live at once), removes them and decides whether visitors may upload their own.
-
-## Moderation (AI check)
-
-Visitor compliments and memes are checked by Claude (`backend/app/services/ai_check.py`, which holds the rules as a system prompt):
-
-| AI result | What happens in automatic mode |
+| Document | Content |
 |---|---|
-| clearly fine | approved and published |
-| clearly not OK (insulting, hostile, not positive, personal data, …) | rejected, never public |
-| unsure, or any error | waits for a person |
+| [Architecture](docs/ARCHITECTURE.md) | System design, tech stack, network, data, moderation, security |
+| [Development and operations](docs/DEVELOPMENT.md) | Tests, API client, pages, review setup, deployment |
+| [Recovery](deploy/RECOVERY.md) | What to do when the pages are down |
 
-In the quest desk under **Moderation**, staff see everything that is waiting, approved or rejected, with the AI’s reason and a history of every decision. They can overrule each one (a person’s decision always wins), take something down, ask the AI again, or delete an entry for good. A switch turns automatic decisions off, so the AI only advises. Memes uploaded by the team are not sent to the AI.
+## Our vision
 
-**Without an API key a person reviews everything.** To switch the check on, set `ANTHROPIC_API_KEY` on the server in `~/joyquest/shared/env` (never in the repository) and restart both services. This command asks for the key without showing it:
+**More smiling.**  
+**More kindness.**  
+**More Servus.**
 
-```bash
-ssh -t user@host 'read -rsp "Anthropic API key: " K && echo && sed -i "/^ANTHROPIC_API_KEY=/d" ~/joyquest/shared/env && echo "ANTHROPIC_API_KEY=$K" >> ~/joyquest/shared/env && chmod 600 ~/joyquest/shared/env && systemctl --user restart joyquest-public joyquest-admin && echo done'
-```
-
-Then test the rules with the real model: `cd ~/joyquest/current/backend && ../.venv/bin/python scripts/check_moderation.py`. The model can be changed with `MODERATION_MODEL`.
-
-**Privacy:** with the check on, submitted texts and pictures are sent to Anthropic’s API. The forms say that an AI checks them. Before real city use, this needs a data protection review. The provider is isolated in `ai_check.py`, so another model, including a self-hosted one, can replace it.
-
-## Deploy to the server
-
-```bash
-./deploy/deploy.sh user@host      # release the current state
-./deploy/rollback.sh user@host    # back to the release before
-```
-
-Visitors are not interrupted. A release is uploaded next to the running one and gets its own Python environment. It is started on test ports and checked there. Only then the server switches over; requests wait during the restart instead of failing. If a check fails, the running version stays (or comes back). Data is dumped before every switch (`~/joyquest/shared/backups/`).
-
-Keep it that way while developing:
-
-- **Pages stay open for hours** (the event screen, phones). Add API fields and routes, but don't rename or remove them in the same release that stops using them.
-- **Stored data outlives releases.** Read old records with defaults (see `app/services/db.py`), so rollbacks keep working.
-- Deploy what you have committed, and pull first: a deployment from an outdated branch replaces newer work.
-- Changed `.socket` files need `systemctl --user restart` of the socket (brief interruption).
-
-Your SSH key must be allowed for the app user. One-time server setup (Ubuntu or Debian):
-
-1. `ssh root@host 'bash -s' < deploy/setup-server.sh` (Python, Valkey with data saved to disk, app user).
-2. Install [Tailscale](https://tailscale.com/download/linux) and run `tailscale up`.
-3. Allow only SSH (and Tailscale) in the firewall. Funnel needs no open port.
-4. Publish the apps (as root). **Never expose the admin port through Funnel.**
-
-   ```bash
-   tailscale funnel --bg --https=443 http://127.0.0.1:8100    # public
-   tailscale serve --bg --https=10000 http://127.0.0.1:8101   # admin, tailnet only
-   ```
-
-5. Deploy, then set `PUBLIC_URL` in `~/joyquest/shared/env` and restart `joyquest-admin` and `joyquest-public`.
-
-- Fresh start (counters to zero): see below
-- Pictures: `~/joyquest/shared/data/uploads` · Data: Valkey (`/var/lib/valkey`)
-- Logs (as the app user): `journalctl --user -u joyquest-public`
-- **Something down?** See [deploy/RECOVERY.md](deploy/RECOVERY.md).
-
-**Fresh start** (as the app user, in `~/joyquest/current/backend`): sets coffees, votes, meme scores and sticker scans to zero and deletes all compliments. Memes, stickers and challenge texts stay. A dump is written to `~/joyquest/shared/backups/` first.
-
-```bash
-../.venv/bin/python scripts/reset_live.py --yes                          # counters and compliments
-../.venv/bin/python scripts/reset_live.py --yes --remove-starter-memes   # also drop the placeholder memes
-```
+For all of Munich.

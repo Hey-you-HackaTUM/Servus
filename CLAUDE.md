@@ -1,4 +1,4 @@
-# Hey you – hackaTUM 2026 · Project context
+# Servus (repo: hey-you) – hackaTUM 2026 · Project context
 
 ## Language rule
 
@@ -6,7 +6,9 @@
 
 ## Decision (as of 2026-11-28)
 
-We are working on the **City of Munich challenge ("Happy vibes Munich")** with our app **Hey you**.
+We are working on the **City of Munich challenge ("Happy vibes Munich")** with our app **Servus**.
+
+**Naming:** the product is called **Servus** in the UI, docs and pitch. **Hey you** is only the project name of the repository and organization (plus a few internal names in the code). Don't rename those.
 
 ## Setting
 
@@ -24,38 +26,30 @@ We are working on the **City of Munich challenge ("Happy vibes Munich")** with o
 > Focus on the positive: Make Munich's citizens happy, smile, don't concentrate on the negative. **Be the 'Good News Detectives' of Munich. Dig through the city to find, prove, and tell the stories nobody is headlining.** Couldn't we be the city of comedians or the city of beautiful places or…
 > Surprise us with your ideas! We want you to think out of the box. Be creative!
 
-## Our idea: Hey you
+## Our idea: Servus
 
-The app is called **Hey you**. The team's pitch text below is unchanged and was written under the working title "JOYQUEST".
+**Between all the bad news, who's saying Servus to the good?** Munich says Servus to itself. 1.5 million times.
 
-**JOYQUEST: Munich's biggest game of "Hey, you too?"**
+Servus turns everyday waiting time and ordinary city moments (train stations, bus stops, parks, the line at the Bürgerbüro) into little opportunities for joy, kindness and surprise. Yellow QR codes and public displays invite people to tiny, silly and heartwarming mini-quests. Nobody has to know anyone. Every contribution becomes part of a shared city-wide experience: **no individual leaderboards, no competition between citizens**, just all of Munich against its own grumpiness.
 
-Big cities are full of people who pass each other every day without ever connecting. Same U-Bahn, same stairs, same bench, and yet complete strangers.
+**How it works – Read it. Do it. Smile.**
+1. **Discover:** spot a yellow QR code or public display and scan it.
+2. **Take part:** a compliment, a meme, a vote or a little challenge. Some take seconds.
+3. **Spread the joy:** see what others shared and celebrate their moments.
 
-JOYQUEST turns Munich into a shared real-life game. QR codes and public digital displays lead to short, silly mini-quests that people complete together, even if they never meet. Every quest earns Joy Points, and they all go into one big city-wide counter. No leaderboards of individuals, just one goal: all of Munich against its own grumpiness.
+**hackaTUM quests:** Coffee Challenge, Compliment Board, Meme Challenge.
 
-**Example 1: The Stairway to Joy**
-At selected U-Bahn stations, a display counts every step taken on the stairs instead of the escalator. Together, Munich is climbing toward a shared goal, such as the height of the Zugspitze.
+**Across Munich (vision):** *Stairway to Joy* (a subway display counts steps on the stairs, together up to the Zugspitze, 2,962 m) and *Compliment Relay* (a tiny task at a tram stop or bench, such as "Hold the door for someone", counted with one tap).
 
-**Example 2: The Compliment Relay**
-A QR code on benches, at tram stops and in parks gives you a tiny task: "Hold the door for someone" or "Share a smile with a stranger." Confirm it with one tap, and the city counter goes up. A public display at Marienplatz shows how many small acts of kindness Munich has shared today. It turns everyday gestures into a city-wide game of kindness – one small moment at a time.
+**Behind the experience – made by the city, shaped by its citizens:** Create (schedule quests for places and occasions), Engage (QR codes and displays), Celebrate (a shared view of the good happening around us).
 
-**Share your moments**
-Every quest ends with a prompt: "Got a smile out of someone? Share it with #JoyQuest." The best moments (a staircase joke that made a whole platform laugh, a compliment that started a conversation) show up on the public displays around the city. So the game doesn't stay on the phone: it flows back into the streets, and people see that Munich is a lot friendlier than its feeds suggest.
+**What's next:** yellow QR codes across Munich, quests at unexpected places, local businesses joining, a shared counter at the Rathaus.
 
-**Our vision:** More laughter. More conversations. More "Servus" to people you've never met. For all of Munich.
-
-### Core elements at a glance
-
-- Entry via QR codes and public displays (U-Bahn, stops, benches, parks, Marienplatz).
-- Short, silly mini-quests, confirmed with one tap.
-- Points go into **one** city-wide counter. Deliberately no individual rankings.
-- Shared moments come back to the displays, curated.
-- "Joy Points" and "#JoyQuest" come from the old working title. Whether they stay is still open.
+**Vision:** More smiling. More kindness. More Servus. For all of Munich.
 
 ## Tech stack & code
 
-Run commands, pages, deployment and moderation are described in `README.md`, recovery in `deploy/RECOVERY.md`.
+`README.md` is the public product overview, `docs/ARCHITECTURE.md` the system design, `docs/DEVELOPMENT.md` has run commands, pages, deployment and moderation, `deploy/RECOVERY.md` recovery. Keep them in line with the code, mark ideas as ideas, and put no host names or credentials into them.
 
 ### Backend (`backend/`, Python, FastAPI)
 
@@ -69,7 +63,7 @@ Run commands, pages, deployment and moderation are described in `README.md`, rec
 
 - Run: `npm run dev` (port 5173; `/api` is forwarded to port 8000). Build: `npm run build`. Lint: `npm run lint`.
 - All backend calls use the Orval-generated client in `src/api/generated/` (React Query hooks, requests via `src/api/http.ts`). Never edit it by hand. After backend route or model changes run `npm run api:generate` and commit `backend/openapi.json` plus the client.
-- Two entries: `index.html` (public pages, `src/public/`) and `admin.html` (quest desk, dev: `/admin.html`). Brand shown in the UI: “Servus”; the app itself is called Hey you.
+- Two entries: `index.html` (public pages, `src/public/`) and `admin.html` (quest desk, dev: `/admin.html`). Brand shown in the UI: “Servus”.
 
 ### Releases
 
@@ -115,11 +109,11 @@ Run commands, pages, deployment and moderation are described in `README.md`, rec
 ## Visual identity (pitch, applies to everything we build)
 
 - Background soft yellow `#F2D874` everywhere (it keeps things soft). Structure comes from the card types, not from extra colours: outline cards for list items, blue card for the highlighted item, ink cards for stats. Blue belongs to the background (the big circle), not to the list itself. The map is the one white surface: a clean window onto the city inside an ink frame. Ink `#15171E`; accent blue `#3355B3`; white on ink/blue; `#2D3140` only as progress-bar track. No other colours, no gradients, no shadows, no neon.
-- Brand mark: a big yellow speech bubble saying “Servus!” (Munich-specific), next to the title “Quest desk” with “City of Munich” below. The app name is not shown in the UI for now.
+- Brand mark: a big yellow speech bubble saying “Servus!” (Munich-specific), next to the title “Quest desk” with “City of Munich” below. “Hey you” is not shown in the UI.
 - Quest desk (team feedback: yellow everywhere was too much, the look was too hard and tiring): white base with a slanted yellow band coming in from the right (left edge runs diagonally past mid-screen), soft white work surfaces (quest list, map, moderation) without ink frames, almost no outlines. Yellow and blue as accents (moderation count, hovered row, active filter, chosen place, flagged entry). The live display stays yellow and bold like the deck.
 - Headings: Bricolage Grotesque 800, tight line-height, sentence case, max ~8 words, one key word in blue (yellow on dark/blue). Body: DM Sans. Fonts are self-hosted via `@fontsource-variable/*` (embedding Google Fonts from Google's servers was ruled a GDPR violation by LG München in 2022).
 - Label pill above headlines: uppercase, letter-spaced, black pill with yellow text.
 - Cards: very rounded, no shadows. Three types: ink (white text), blue (white text), outline (ink border). Progress bars: fully rounded, yellow fill on `#2D3140`.
 - Phone mockups: black body, blue screen, yellow pill label, bold white headline, yellow fully rounded buttons, black mini chips.
 - Motion: subtle only (cards rise in, fade). Mascot: only the team's own Münchner Kindl, never stock or photos.
-- Tone: English, warm, short, a bit cheeky ("Servus", "Hey You").
+- Tone: English, warm, short, a bit cheeky ("Servus").

@@ -29,7 +29,7 @@ systemctl restart tailscaled
 tailscale serve status              # 443 -> 8100 "Funnel on", 10000 -> 8101 "tailnet only"
 ```
 
-If a line is missing, publish it again (see "Deploy to the server" in `README.md`). Never put port 8101 (admin) on Funnel.
+If a line is missing, publish it again (see "Deploy to the server" in `docs/DEVELOPMENT.md`). Never put port 8101 (admin) on Funnel.
 
 App logs, as the app user: `journalctl --user -u joyquest-public -n 50`. `/api/health` answers 503 if the app runs but the database is unreachable.
 
