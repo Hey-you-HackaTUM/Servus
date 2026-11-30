@@ -22,6 +22,8 @@ type Args = {
   openData: OpenData
 }
 
+export type Desk = ReturnType<typeof useDesk>
+
 /**
  * The quest desk at work: the quest in the editor, what the map and the column show, and the actions that
  * create, save and pause quests. The three challenges are saved to the backend, everything else stays in the browser.

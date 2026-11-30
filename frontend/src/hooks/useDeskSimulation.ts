@@ -21,6 +21,8 @@ type Args = {
   showMoments: boolean // only the live display shows them
 }
 
+export type DeskSimulation = ReturnType<typeof useDeskSimulation>
+
 /** The desk's stored quests and its made-up live data: one sticker scan every 2.4 s, ripples and moments on the map. */
 export function useDeskSimulation({ withLiveData, moments, showMoments }: Args) {
   const later = useLater()
