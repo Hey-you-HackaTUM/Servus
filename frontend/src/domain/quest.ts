@@ -18,16 +18,53 @@ export type MechanicConfig = {
   imageSet: string // ranking: which curated picture set is ranked
 }
 
-export const MECHANICS: Record<
-  Mechanic,
-  { label: string; icon: 'check' | 'text' | 'relay' | 'poll' | 'meme' | 'rank'; blurb: string; moderated: boolean }
-> = {
-  checkin: { label: 'Check-in', icon: 'check', blurb: 'Do it, tap “I did it!”', moderated: false },
-  text: { label: 'Text answer', icon: 'text', blurb: 'Answer a question', moderated: true },
-  relay: { label: 'Relay', icon: 'relay', blurb: 'Leave a note for the next person', moderated: true },
-  poll: { label: 'Poll', icon: 'poll', blurb: 'Pick one of a few answers', moderated: false },
-  meme: { label: 'Meme battle', icon: 'meme', blurb: 'Upload memes, vote this or that', moderated: true },
-  ranking: { label: 'Photo ranking', icon: 'rank', blurb: 'Rank a set of pictures', moderated: false },
+type MechanicInfo = {
+  label: string
+  icon: 'check' | 'text' | 'relay' | 'poll' | 'meme' | 'rank'
+  blurb: string
+  moderated: boolean
+  moderationNote: string // what the editor says about checking the answers
+  question?: { label: string; placeholder: string } // the question field of the editor, for blocks that ask something
+}
+
+const CHECKED_ANSWERS = 'Answers are checked before anyone sees them. See Moderation.'
+const NO_FREE_TEXT = 'No free text, so there is nothing to moderate.'
+
+export const MECHANICS: Record<Mechanic, MechanicInfo> = {
+  checkin: { label: 'Check-in', icon: 'check', blurb: 'Do it, tap “I did it!”', moderated: false, moderationNote: NO_FREE_TEXT },
+  text: {
+    label: 'Text answer',
+    icon: 'text',
+    blurb: 'Answer a question',
+    moderated: true,
+    moderationNote: CHECKED_ANSWERS,
+    question: { label: 'Question', placeholder: 'e.g. Your favourite spot in Giesing?' },
+  },
+  relay: { label: 'Relay', icon: 'relay', blurb: 'Leave a note for the next person', moderated: true, moderationNote: CHECKED_ANSWERS },
+  poll: {
+    label: 'Poll',
+    icon: 'poll',
+    blurb: 'Pick one of a few answers',
+    moderated: false,
+    moderationNote: NO_FREE_TEXT,
+    question: { label: 'Question', placeholder: 'e.g. Best Biergarten in Munich?' },
+  },
+  meme: {
+    label: 'Meme battle',
+    icon: 'meme',
+    blurb: 'Upload memes, vote this or that',
+    moderated: true,
+    moderationNote: 'Visitor uploads are checked before anyone can vote on them. See Moderation.',
+    question: { label: 'Theme of this round', placeholder: 'e.g. What makes Munich Munich?' },
+  },
+  ranking: {
+    label: 'Photo ranking',
+    icon: 'rank',
+    blurb: 'Rank a set of pictures',
+    moderated: false,
+    moderationNote: 'Only pictures you provide, so there is nothing to moderate.',
+    question: { label: 'Question', placeholder: 'e.g. Which spot is more beautiful?' },
+  },
 }
 
 export function defaultConfig(mechanic: Mechanic): MechanicConfig {
