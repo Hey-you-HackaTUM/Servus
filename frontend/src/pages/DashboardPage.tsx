@@ -6,14 +6,16 @@ import { QuestEditor } from '../components/dashboard/QuestEditor'
 import { QuestMap } from '../components/dashboard/QuestMap'
 import type { MapFocus, PlaceDraft, Ripple } from '../components/dashboard/QuestMap'
 import { QuestPanel } from '../components/dashboard/QuestPanel'
+import { Toast } from '../components/dashboard/Toast'
 import { ModerationPanel } from '../components/dashboard/ModerationPanel'
 import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
 import { MemeSettings } from '../components/dashboard/MemeSettings'
 import type { LatLng } from '../domain/geo'
 import type { Moment, Quest, QuestStatus } from '../domain/quest'
 import { useChallenges } from '../hooks/useChallenges'
+import { useLater } from '../hooks/useLater'
+import { useToast } from '../hooks/useToast'
 import { isChallenge } from '../lib/challenges'
-import { Icon } from '../lib/icons'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../lib/messages'
 import { reverseAddress } from '../lib/geocode'
 import { PINNED_PLACE, knownPlaces, placeNameNear } from '../lib/places'
@@ -30,6 +32,7 @@ const TICK_MS = 2400
 const RIPPLE_MS = 1900
 const BUBBLE_MS = 6000
 const COMPLETION_CHANCE = 0.7 // share of scans at a live quest that end in a completed quest
+const SAVED_HIGHLIGHT_MS = 1800 // how long a quest stays highlighted after saving
 
 export function DashboardPage() {
   const openData = useOpenData()
@@ -57,7 +60,8 @@ export function DashboardPage() {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [focus, setFocus] = useState<MapFocus | null>(null)
   const [reviewOpen, setReviewOpen] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const { toast, flash } = useToast()
+  const later = useLater()
 
   const questsRef = useRef(quests)
   const momentsRef = useRef(moments)
@@ -69,14 +73,14 @@ export function DashboardPage() {
 
   const showBubble = useCallback((moment: Moment) => {
     setBubbles((b) => [...b.filter((x) => x.id !== moment.id), moment])
-    setTimeout(() => setBubbles((b) => b.filter((x) => x.id !== moment.id)), BUBBLE_MS)
-  }, [])
+    later(() => setBubbles((b) => b.filter((x) => x.id !== moment.id)), BUBBLE_MS)
+  }, [later])
 
   const addRipple = useCallback((position: LatLng) => {
     const id = ++rippleId.current
     setRipples((r) => [...r, { id, position }])
-    setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), RIPPLE_MS)
-  }, [])
+    later(() => setRipples((r) => r.filter((x) => x.id !== id)), RIPPLE_MS)
+  }, [later])
 
   // Live simulation
   useEffect(() => {
@@ -118,10 +122,6 @@ export function DashboardPage() {
   }, [mode, showBubble])
 
   // ----- Desk: create, edit, pause -----
-  const flash = (message: string) => {
-    setToast(message)
-    setTimeout(() => setToast(null), 3500)
-  }
   const focusOn = (position: LatLng) => setFocus({ position, key: Date.now() })
 
   // ----- Real data: review, and texts / live state of the challenges -----
@@ -243,7 +243,7 @@ export function DashboardPage() {
     setDraft(null)
     setPicking(false)
     setHoveredId(saved.id)
-    setTimeout(() => setHoveredId((h) => (h === saved.id ? null : h)), 1800)
+    later(() => setHoveredId((h) => (h === saved.id ? null : h)), SAVED_HIGHLIGHT_MS)
     if (!isChallenge(saved.id)) {
       flash(isNew && saved.status === 'live' ? 'Quest is live. 20 stickers are ready to print.' : isNew ? 'Saved as draft.' : 'Changes saved.')
     }
@@ -393,17 +393,8 @@ export function DashboardPage() {
           </Sheet>
         )}
 
-        {challenges.offline && (
-          <div className="toast" role="alert">
-            <Icon name="alert" size={16} /> {BACKEND_UNREACHABLE}
-          </div>
-        )}
-
-        {toast && (
-          <div className="toast" role="status">
-            <Icon name="check" size={16} /> {toast}
-          </div>
-        )}
+        {challenges.offline && <Toast tone="alert">{BACKEND_UNREACHABLE}</Toast>}
+        {toast && <Toast tone="status">{toast}</Toast>}
       </main>
     </div>
   )
