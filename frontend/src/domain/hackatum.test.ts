@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BATHTUB_LITRES, CUP_HEIGHT_M, CUP_LITRES, EVENT_START, LANDMARKS, MINUTES_PER_CUP, cupStack } from './hackatum'
+import { BATHTUB_LITRES, CUP_HEIGHT_M, CUP_LITRES, EVENT_START, LANDMARKS, MINUTES_PER_CUP, coffeeFacts, cupStack } from './hackatum'
 
 describe('fixed facts', () => {
   it('keeps the assumptions the event screen shows', () => {
@@ -51,5 +51,35 @@ describe('cupStack', () => {
     const stack = cupStack(100000)
     expect(stack.stackM).toBeCloseTo(9500, 6)
     expect(stack).toMatchObject({ landmark: LANDMARKS[2], share: 1 })
+  })
+})
+
+describe('coffeeFacts', () => {
+  it('is all zero before the first coffee', () => {
+    expect(coffeeFacts(0)).toEqual({ litres: 0, bathtubs: 0, days: 0 })
+  })
+
+  it('counts 0.2 l per cup, 150 l per bathtub and ten minutes per cup', () => {
+    const facts = coffeeFacts(750)
+    expect(facts.litres).toBe(150)
+    expect(facts.bathtubs).toBe(1)
+    expect(facts.days).toBeCloseTo(7500 / 60 / 24, 10)
+  })
+
+  it('gives the numbers the screens round for display', () => {
+    const few = coffeeFacts(49)
+    expect(few.litres.toFixed(1)).toBe('9.8')
+    expect(few.bathtubs.toFixed(2)).toBe('0.07')
+    expect(few.days.toFixed(1)).toBe('0.3')
+
+    const many = coffeeFacts(12345)
+    expect(Math.round(many.litres)).toBe(2469)
+    expect(many.bathtubs.toFixed(1)).toBe('16.5')
+    expect(many.days.toFixed(1)).toBe('85.7')
+  })
+
+  it('stays below one bathtub until the 750th cup', () => {
+    expect(coffeeFacts(749).bathtubs).toBeLessThan(1)
+    expect(coffeeFacts(750).bathtubs).toBeGreaterThanOrEqual(1)
   })
 })

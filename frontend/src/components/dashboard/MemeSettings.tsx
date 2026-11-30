@@ -1,12 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useUpdateChallenge } from '../../api/generated/admin/admin'
 import { useGetChallenges } from '../../api/generated/challenges/challenges'
+import { POLL_FAST_MS } from '../../api/polling'
+import { TRY_AGAIN } from '../../lib/messages'
 import { MemeManager } from './MemeManager'
 
 /** Part of the meme battle's settings: the team's pictures and whether visitors may add their own. */
 export function MemeSettings() {
   const client = useQueryClient()
-  const { data } = useGetChallenges({ query: { refetchInterval: 3000 } })
+  const { data } = useGetChallenges({ query: { refetchInterval: POLL_FAST_MS } })
   const update = useUpdateChallenge({ mutation: { onSettled: () => client.invalidateQueries() } })
 
   return (
@@ -28,7 +30,7 @@ export function MemeSettings() {
       </label>
       {update.isError && (
         <p className="memes-error" role="alert">
-          That didn’t work. Please try again.
+          {TRY_AGAIN}
         </p>
       )}
       <MemeManager />

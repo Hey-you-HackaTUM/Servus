@@ -1,5 +1,8 @@
 const MAX_SIDE = 1400
 
+/** The picture formats the backend takes, for the `accept` of a file input. */
+export const PICTURE_TYPES = 'image/jpeg,image/png,image/webp,image/gif'
+
 /** Makes phone photos small before uploading (faster on bad Wi-Fi). Falls back to the original. */
 export async function shrinkImage(file: File): Promise<Blob> {
   if (file.type === 'image/gif' || file.size < 400_000) return file

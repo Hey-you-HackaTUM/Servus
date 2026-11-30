@@ -56,6 +56,9 @@ export type Quest = {
   trend: number[] // completions per hour, last 12 h
 }
 
+/** Share of scans that ended in a completed quest (0–1); 0 while nobody has scanned. */
+export const completionShare = (quest: Pick<Quest, 'scans' | 'completions'>) => (quest.scans > 0 ? quest.completions / quest.scans : 0)
+
 export const SCHEDULES: Record<Schedule, string> = {
   always: 'Always',
   weekends: 'Weekends',

@@ -15,6 +15,7 @@ import type { Moment, Quest, QuestStatus } from '../domain/quest'
 import { useChallenges } from '../hooks/useChallenges'
 import { isChallenge } from '../lib/challenges'
 import { Icon } from '../lib/icons'
+import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../lib/messages'
 import { reverseAddress } from '../lib/geocode'
 import { openCitizenView } from '../lib/preview'
 import { useOpenData } from '../lib/useOpenData'
@@ -181,7 +182,7 @@ export function DashboardPage() {
   const report = (request: Promise<unknown>, success?: string) =>
     request
       .then(() => success && flash(success))
-      .catch(() => flash('That didn’t work. Please try again.'))
+      .catch(() => flash(TRY_AGAIN))
       .finally(refresh)
   const openReview = () => setReviewOpen(true)
 
@@ -463,7 +464,7 @@ export function DashboardPage() {
 
         {challenges.offline && (
           <div className="toast" role="alert">
-            <Icon name="alert" size={16} /> Backend unreachable
+            <Icon name="alert" size={16} /> {BACKEND_UNREACHABLE}
           </div>
         )}
 

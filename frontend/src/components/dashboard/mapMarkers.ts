@@ -1,5 +1,5 @@
 import L from 'leaflet'
-import { CATEGORY } from '../../domain/quest'
+import { CATEGORY, completionShare } from '../../domain/quest'
 import type { Category, Quest } from '../../domain/quest'
 import { iconSvg } from '../../lib/iconPaths'
 import type { IconName } from '../../lib/iconPaths'
@@ -18,7 +18,7 @@ export type PinState = 'normal' | 'emph' | 'dim' | 'editing'
 export function questIcon(quest: Quest, state: PinState) {
   const emphasized = state === 'emph' || state === 'editing'
   const cat = CATEGORY[quest.category]
-  const share = quest.scans > 0 ? quest.completions / quest.scans : 0
+  const share = completionShare(quest)
   // While a quest is being edited it shows its real colours, even as a draft.
   const inactive = quest.status !== 'live' && state !== 'editing'
   const label =

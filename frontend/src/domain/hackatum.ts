@@ -11,6 +11,12 @@ export const CUP_HEIGHT_M = 0.095
 export const BATHTUB_LITRES = 150
 export const MINUTES_PER_CUP = 10 // "one person drinking them all, one cup every 10 minutes"
 
+/** The silly comparisons: all coffees as Maß (1 l), as bathtubs, and as days for one person drinking them all. */
+export function coffeeFacts(cups: number): { litres: number; bathtubs: number; days: number } {
+  const litres = cups * CUP_LITRES
+  return { litres, bathtubs: litres / BATHTUB_LITRES, days: (cups * MINUTES_PER_CUP) / 60 / 24 }
+}
+
 export type Landmark = { id: 'frauenkirche' | 'olympiaturm' | 'zugspitze'; name: string; heightM: number; what: string }
 export const LANDMARKS: Landmark[] = [
   { id: 'frauenkirche', name: 'Frauenkirche', heightM: 99, what: 'the Frauenkirche towers' },

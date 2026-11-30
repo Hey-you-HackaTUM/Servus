@@ -13,6 +13,7 @@ import {
 } from '../api/generated/admin/admin'
 import { useGetChallenges, useGetCoffee, useGetMemeBoard } from '../api/generated/challenges/challenges'
 import type { AdminCompliment, ChallengeUpdate } from '../api/generated/model'
+import { POLL_FAST_MS } from '../api/polling'
 import type { LatLng } from '../domain/geo'
 import type { Moment, Quest } from '../domain/quest'
 import { CHALLENGES, isChallenge } from '../lib/challenges'
@@ -21,7 +22,6 @@ import { needsPerson } from '../lib/moderation'
 
 // The challenges have no place on the map: their moments are pinned to the campus in Garching.
 const CAMPUS: LatLng = [48.2625, 11.6679]
-const EVERY_MS = 3000
 
 const fromCompliment = (c: AdminCompliment): Moment => ({
   id: `compliment:${c.id}`,
@@ -34,7 +34,7 @@ const fromCompliment = (c: AdminCompliment): Moment => ({
 
 export function useChallenges() {
   const client = useQueryClient()
-  const live = { query: { refetchInterval: EVERY_MS } }
+  const live = { query: { refetchInterval: POLL_FAST_MS } }
   const challenges = useGetChallenges(live)
   const compliments = useListCompliments(live)
   const memes = useListMemes(live)

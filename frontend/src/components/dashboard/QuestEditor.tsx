@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CATEGORY, MECHANICS, SCHEDULES, defaultConfig } from '../../domain/quest'
+import { CATEGORY, MECHANICS, SCHEDULES, completionShare, defaultConfig } from '../../domain/quest'
 import type { Category, Mechanic, MechanicConfig, Quest, QuestStatus, Schedule } from '../../domain/quest'
 import { formatFull } from '../../lib/format'
 import { searchAddress } from '../../lib/geocode'
@@ -34,7 +34,7 @@ export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPic
   const title = useRef<HTMLInputElement>(null)
   const anywhere = draft.place === null && !picking
   const valid = draft.title.trim().length >= 3 && (draft.place !== null || anywhere)
-  const share = draft.scans ? draft.completions / draft.scans : 0
+  const share = completionShare(draft)
   const cfg = draft.config
   const setCfg = (patch: Partial<MechanicConfig>) => onChange({ config: { ...cfg, ...patch } })
   const pickMechanic = (mechanic: Mechanic) => {

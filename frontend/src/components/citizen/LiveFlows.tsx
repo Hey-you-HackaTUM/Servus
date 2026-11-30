@@ -16,11 +16,13 @@ import {
 } from '../../api/generated/challenges/challenges'
 import type { Meme } from '../../api/generated/model'
 import type { ApiError } from '../../api/http'
-import { CUP_LITRES } from '../../domain/hackatum'
+import { POLL_MEDIUM_MS, POLL_SLOW_MS } from '../../api/polling'
+import { coffeeFacts } from '../../domain/hackatum'
 import type { LiveQuestId } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import { shrinkImage } from '../../lib/image'
+import { PICTURE_TYPES, shrinkImage } from '../../lib/image'
+import { NO_CONNECTION } from '../../lib/messages'
 import { overviewUrl } from '../../lib/overview'
 import { voterId } from '../../lib/voter'
 import { Done } from './Done'
@@ -62,7 +64,7 @@ function useCheckNotes() {
 
 function CoffeeFlow() {
   const client = useQueryClient()
-  const { data } = useGetCoffee({ query: { refetchInterval: 5000 } })
+  const { data } = useGetCoffee({ query: { refetchInterval: POLL_MEDIUM_MS } })
   const add = useCountCoffee<ApiError>({
     mutation: { onSuccess: (stats) => client.setQueryData(getGetCoffeeQueryKey(), stats) },
   })
@@ -72,7 +74,7 @@ function CoffeeFlow() {
     return (
       <Done title={`Coffee #${formatFull(total)}`}>
         <p>
-          That makes {(total * CUP_LITRES).toFixed(1)} Maß of coffee at hackaTUM. Have a glass of water too.
+          That makes {coffeeFacts(total).litres.toFixed(1)} Maß of coffee at hackaTUM. Have a glass of water too.
         </p>
         <ToOverview scene="coffee" stayLabel="Stay here" onStay={() => add.reset()} />
       </Done>
@@ -162,7 +164,7 @@ function MemePicture({ meme }: { meme: Meme }) {
 
 function MemeFlow({ uploads }: { uploads: boolean }) {
   const client = useQueryClient()
-  const { data, isError } = useGetMemeBoard({ query: { refetchInterval: 10_000 } })
+  const { data, isError } = useGetMemeBoard({ query: { refetchInterval: POLL_SLOW_MS } })
   const [view, setView] = useState<'vote' | 'upload'>('vote')
   const [seen, setSeen] = useState<string[]>([])
   const [pair, setPair] = useState<[string, string] | null>(null)
@@ -196,7 +198,7 @@ function MemeFlow({ uploads }: { uploads: boolean }) {
   }
 
   if (view === 'upload' && uploads) return <MemeUpload onBack={() => setView('vote')} />
-  if (!data) return <p className="c-small">{isError ? 'No connection. We keep trying.' : 'Loading memes…'}</p>
+  if (!data) return <p className="c-small">{isError ? NO_CONNECTION : 'Loading memes…'}</p>
   if (voted >= roundEnd)
     return (
       <Done title="Thanks for voting!">
@@ -295,7 +297,7 @@ function MemeUpload({ onBack }: { onBack: () => void }) {
       <label className={`c-drop ${preview ? 'has-image' : ''}`}>
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept={PICTURE_TYPES}
           onChange={(e) => {
             const chosen = e.target.files?.[0]
             if (!chosen) return

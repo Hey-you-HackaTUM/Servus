@@ -9,8 +9,11 @@ import {
   useUpdateModerationSettings,
 } from '../../api/generated/admin/admin'
 import type { ModerationItem } from '../../api/generated/model'
+import { DESK_HEADERS } from '../../api/http'
+import { POLL_FAST_MS } from '../../api/polling'
 import { timeAgo } from '../../lib/format'
 import { Icon } from '../../lib/icons'
+import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../lib/messages'
 import { needsPerson } from '../../lib/moderation'
 
 type Tab = 'open' | 'approved' | 'rejected'
@@ -36,17 +39,17 @@ const ACTOR = { ai: 'AI', team: 'Team', visitor: 'Visitor' }
 /** Every submission, what the AI said about it and who decided. The team can step in at any time. */
 export function ModerationPanel({ now }: { now: number }) {
   const client = useQueryClient()
-  const { data, isError } = useGetModeration({ query: { refetchInterval: 3000 } })
+  const { data, isError } = useGetModeration({ query: { refetchInterval: POLL_FAST_MS } })
   const [tab, setTab] = useState<Tab>('open')
   const [failed, setFailed] = useState(false)
   const handlers = { mutation: { onSuccess: () => setFailed(false), onError: () => setFailed(true), onSettled: () => client.invalidateQueries() } }
   const decide = useDecideItem(handlers)
-  const recheck = useRecheckItem({ ...handlers, request: { headers: { 'X-Quest-Desk': '1' } } })
+  const recheck = useRecheckItem({ ...handlers, request: { headers: DESK_HEADERS } })
   const settings = useUpdateModerationSettings(handlers)
   const removeCompliment = useDeleteCompliment(handlers)
   const removeMeme = useDeleteMeme(handlers)
 
-  if (!data) return <p className="sheet-note">{isError ? 'Backend unreachable.' : 'Loading…'}</p>
+  if (!data) return <p className="sheet-note">{isError ? `${BACKEND_UNREACHABLE}.` : 'Loading…'}</p>
 
   const lists: Record<Tab, ModerationItem[]> = {
     open: data.items.filter((i) => i.status === 'pending').sort((a, b) => Number(a.checking) - Number(b.checking) || a.created_at - b.created_at),
@@ -103,7 +106,7 @@ export function ModerationPanel({ now }: { now: number }) {
 
       {failed && (
         <p className="memes-error" role="alert">
-          That didn’t work. Please try again.
+          {TRY_AGAIN}
         </p>
       )}
       {lists[tab].length === 0 && (

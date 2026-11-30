@@ -1,18 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useGetCoffee, useGetCompliments, useGetMemeBoard } from '../api/generated/challenges/challenges'
+import { POLL_FAST_MS } from '../api/polling'
 import { HEART, ROOMY_PATHS } from '../components/screen/wallShapes'
 import { StackFigure } from '../components/screen/CoffeeCounter'
-import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../domain/hackatum'
+import { MINUTES_PER_CUP, coffeeFacts, cupStack } from '../domain/hackatum'
+import { useNow } from '../hooks/useNow'
 import { CHALLENGE_LIST } from '../lib/challenges'
 import type { Scene } from '../lib/challenges'
 import { formatFull } from '../lib/format'
 import { duelRecord, memeScore, rankMemes } from '../lib/memeScore'
+import { NO_CONNECTION } from '../lib/messages'
 import './phone.css'
 
 // /screen on a phone: the same live data as the big screen, as a page you can scroll.
 
-const live = { query: { refetchInterval: 3000 } }
+const live = { query: { refetchInterval: POLL_FAST_MS } }
 
 export function PhoneOverview() {
   const [params] = useState(() => new URLSearchParams(window.location.search))
@@ -48,7 +51,7 @@ export function PhoneOverview() {
 }
 
 function Waiting({ failed }: { failed: boolean }) {
-  return <p>{failed ? 'No connection. We keep trying.' : 'Loading…'}</p>
+  return <p>{failed ? NO_CONNECTION : 'Loading…'}</p>
 }
 
 /** Same idea as the big screen: the top 3 on a podium, the rest chasing it. */
@@ -112,8 +115,7 @@ function Coffee() {
   const { data, isError } = useGetCoffee(live)
   if (!data) return <Waiting failed={isError} />
   const total = data.total
-  const litres = total * CUP_LITRES
-  const days = (total * MINUTES_PER_CUP) / 60 / 24
+  const { litres, bathtubs, days } = coffeeFacts(total)
   const { stackM, landmark, share } = cupStack(total)
   const recent = data.hours.slice(-12)
   const peak = Math.max(...recent, 1)
@@ -137,7 +139,7 @@ function Coffee() {
           <span>Maß of coffee</span>
         </li>
         <li>
-          <strong>{(litres / BATHTUB_LITRES).toFixed(litres < BATHTUB_LITRES ? 2 : 1)}</strong>
+          <strong>{bathtubs.toFixed(bathtubs < 1 ? 2 : 1)}</strong>
           <span>bathtubs full</span>
         </li>
         <li>
@@ -169,24 +171,15 @@ function Coffee() {
   )
 }
 
-/** Re-render every half minute, so "2 min ago" stays true. */
-function useNow(everyMs = 30_000) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), everyMs)
-    return () => clearInterval(timer)
-  }, [everyMs])
-  return now
-}
-
 // The wall's colours: each compliment gets one, the newest is always blue.
 const BUBBLE_COLORS = ['yellow', 'sky', 'mist', 'blue', 'ink'] as const
 const NEW_FOR_MS = 15 * 60_000
+const NEW_CHECK_MS = 30_000 // how often the "new" mark is looked at again
 
 /** Compliments: a small version of the wall on the big screen, newest first. */
 function Compliments() {
   const { data, isError } = useGetCompliments(live)
-  const now = useNow()
+  const now = useNow(NEW_CHECK_MS)
   if (!data) return <Waiting failed={isError} />
   return (
     <section className="pw">

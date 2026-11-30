@@ -12,6 +12,12 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Sent with desk requests that carry no JSON. A custom header makes browsers ask the server first
+ * (CORS preflight), so no other website can make a team member's browser send such a request.
+ */
+export const DESK_HEADERS = { 'X-Quest-Desk': '1' }
+
 export async function http<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options)
   const body = res.headers.get('content-type')?.includes('application/json') ? await res.json() : await res.blob()
