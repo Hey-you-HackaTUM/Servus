@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.config import settings
-from app.services import ai_check, ai_review
+from app.features.moderation import ai_check, ai_review
 
 
 @asynccontextmanager

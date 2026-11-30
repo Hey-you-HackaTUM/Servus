@@ -17,9 +17,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backup import dump
 
 from app.config import settings
-from app.models.meme import START_RATING
-from app.repositories.db import client, key
-from app.services import memes, tags
+from app.features.memes import service as memes
+from app.features.memes.models import START_RATING
+from app.features.tags import service as tags
+from app.infrastructure.db import client, key
 
 
 def reset(remove_starter_memes: bool = False) -> None:

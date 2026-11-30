@@ -1,6 +1,6 @@
 import pytest
 
-from app.services import elo
+from app.features.memes import elo
 
 
 def first_release(winner: float, loser: float) -> tuple[float, float]:

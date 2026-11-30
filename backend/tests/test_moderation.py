@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 
 from app.admin import app as admin_app
 from app.config import settings
+from app.features.moderation import ai_check, ai_review
+from app.features.moderation import repository as reviews
+from app.infrastructure.db import client
 from app.public import app as public_app
-from app.repositories import reviews
-from app.repositories.db import client
-from app.services import ai_check, ai_review
 
 from .test_challenges import DESK, upload
 

@@ -2,10 +2,10 @@
 
 from fastapi import FastAPI
 
-from app.api.errors import install_error_handlers
-from app.api.router import admin_router, public_router
-from app.limits import BodyLimit
-from app.web import serve_frontend
+from app.infrastructure.body_limit import BodyLimit
+from app.infrastructure.error_handlers import install_error_handlers
+from app.infrastructure.web import serve_frontend
+from app.router import admin_router, public_router
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(public_router)

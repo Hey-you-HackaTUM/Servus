@@ -1,6 +1,6 @@
 """Tries the AI check on example submissions with the real model. Costs a few cents.
 
-Run after setting ANTHROPIC_API_KEY and after every change to the rules (app/services/ai_check.py).
+Run after setting ANTHROPIC_API_KEY and after every change to the rules (app/features/moderation/ai_check.py).
 Nothing is stored. Usage (in backend/):  python scripts/check_moderation.py
 """
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.services import ai_check
+from app.features.moderation import ai_check
 
 OK, NO, ASK = "approve", "reject", "unsure"
 

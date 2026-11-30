@@ -2,10 +2,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.admin import app as admin_app
-from app.api.errors import STATUS_CODES
-from app.errors import DomainError
+from app.infrastructure.error_handlers import STATUS_CODES
 from app.main import app as dev_app
 from app.public import app as public_app
+from app.shared.errors import DomainError
 
 
 def test_every_service_error_has_a_status_code() -> None:

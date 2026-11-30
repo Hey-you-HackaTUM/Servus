@@ -13,7 +13,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.repositories.db import PREFIX, Valkey, client
+from app.infrastructure.db import PREFIX, Valkey, client
 
 READ: dict[str, Callable[[Valkey, str], object]] = {
     "string": lambda db, k: db.get(k),

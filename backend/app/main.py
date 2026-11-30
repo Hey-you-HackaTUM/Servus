@@ -3,11 +3,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.errors import install_error_handlers
-from app.api.router import admin_router, public_router
 from app.config import settings
+from app.infrastructure.error_handlers import install_error_handlers
+from app.infrastructure.openapi import operation_id
 from app.lifespan import moderation_worker
-from app.openapi import operation_id
+from app.router import admin_router, public_router
 
 app = FastAPI(title=settings.app_name, generate_unique_id_function=operation_id, lifespan=moderation_worker)
 

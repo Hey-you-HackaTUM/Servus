@@ -2,9 +2,8 @@ import os
 
 import pytest
 
-from app.api import rate_limit
 from app.config import settings
-from app.repositories import db
+from app.infrastructure import db, rate_limit
 
 
 @pytest.fixture(autouse=True)

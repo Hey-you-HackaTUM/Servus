@@ -3,11 +3,11 @@
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
-from app.api.errors import install_error_handlers
-from app.api.router import public_router
+from app.infrastructure.body_limit import BodyLimit
+from app.infrastructure.error_handlers import install_error_handlers
+from app.infrastructure.web import serve_frontend
 from app.lifespan import moderation_worker
-from app.limits import BodyLimit
-from app.web import serve_frontend
+from app.router import public_router
 
 # Addresses of earlier versions, still on printed or shared links
 MOVED = {

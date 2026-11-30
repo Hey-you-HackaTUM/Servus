@@ -1,8 +1,12 @@
 import sys
 from pathlib import Path
 
-from app.repositories import compliments as compliments_repo
-from app.services import coffee, compliments, memes, tags, voting
+from app.features.coffee import service as coffee
+from app.features.compliments import repository as compliments_repo
+from app.features.compliments import service as compliments
+from app.features.memes import service as memes
+from app.features.memes import voting
+from app.features.tags import service as tags
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
