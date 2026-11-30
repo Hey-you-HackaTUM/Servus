@@ -66,7 +66,7 @@ Each app serves its API and the built frontend from the same origin. The moderat
 | Pictures and QR codes | Pillow, Segno |
 | AI check (optional) | Claude through the Anthropic Python SDK. A hosted, proprietary service |
 | Hosting | Linux, systemd user services with socket activation, Tailscale |
-| Quality | pytest, oxlint, TypeScript build, GitHub Actions |
+| Quality | pytest, ruff, mypy (strict); Vitest, oxlint, TypeScript build; GitHub Actions |
 
 Exact versions: [requirements.txt](../backend/requirements.txt) and [package.json](../frontend/package.json).
 
@@ -75,16 +75,39 @@ Exact versions: [requirements.txt](../backend/requirements.txt) and [package.jso
 ```
 backend/app/
   public.py, admin.py   the two deployed apps (main.py combines them for development)
-  api/routes/           HTTP routes, all under /api
-  models/               Pydantic schemas; API routes with JSON answers declare a response model
-  services/             logic: challenges, tags, moderation, AI check, media, database
+  api/routes/           HTTP routes, all under /api: one module per domain with a public and/or admin router
+  api/errors.py         turns service errors into HTTP answers
+  schemas/              Pydantic models of the API; routes with JSON answers declare a response model
+  services/             rules and use cases: challenges, memes, submissions, moderation, AI check, media
+  repositories/         storage: the only modules that know Valkey keys and field encoding
+  models/               typed records that the layers pass around
+  errors.py             what a service can raise (not found, paused, queue full, ...)
 frontend/src/
   api/generated/        generated client, never edited by hand
+  domain/               quest model and the fixed facts of the event (no mock data)
+  mocks/                demo data and the live simulation of the quest desk
   components/citizen/   quest pages on the phone
   components/screen/    event screen
   components/dashboard/ quest desk and live display
 deploy/                 release, rollback and recovery
 ```
+
+### Backend layers
+
+A request passes four layers, each with one job. Calls only go downwards.
+
+| Layer | Job | May not |
+|---|---|---|
+| `api/routes` | Read the request, call one service, turn the result into a schema | hold rules, touch the database |
+| `services` | The rules: what is allowed, what happens together, what is calculated | know HTTP or Valkey keys |
+| `repositories` | Read and write records in Valkey | decide anything |
+| `models` | Typed records (`MemeRecord`, `TagRecord`, ...) | import other layers |
+
+- A service that cannot do what was asked raises an error from `app/errors.py`. `api/errors.py` maps each one to a status code, so services never import FastAPI.
+- Functions either coordinate other functions or do a piece of work themselves. Calculations are pure functions without storage access (`services/elo.py`, `coffee.cups_per_hour`), so they are tested directly.
+- Everything is annotated and checked with mypy in strict mode; nothing is passed around as an untyped `dict`.
+- `response_model` declares the public shape of an answer. A record that already has that shape is returned as it is; where the shape differs (a meme's picture address, the review of an item) the schema has a constructor that builds it from the record.
+- The maintenance scripts in `backend/scripts/` (backup, fresh start) work on stored data directly.
 
 ## From sticker to quest
 
@@ -138,7 +161,7 @@ The rules live in the system prompt in [ai_check.py](../backend/app/services/ai_
 
 ## Data
 
-Valkey holds challenge settings, stickers and scan counts, meme records and scores, compliments, coffee timestamps and the moderation queue and history. The key layout is documented in [db.py](../backend/app/services/db.py). Pictures are files on disk. Old records are read with defaults, so new releases and rollbacks work with existing data.
+Valkey holds challenge settings, stickers and scan counts, meme records and scores, compliments, coffee timestamps and the moderation queue and history. The key layout is documented in [db.py](../backend/app/repositories/db.py). Pictures are files on disk. Old records are read with defaults, so new releases and rollbacks work with existing data.
 
 | Data | What is stored |
 |---|---|

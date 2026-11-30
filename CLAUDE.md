@@ -53,15 +53,17 @@ Servus turns everyday waiting time and ordinary city moments (train stations, bu
 
 ### Backend (`backend/`, Python, FastAPI)
 
-- Dependencies: `requirements.txt` (pinned) and `requirements-dev.txt`, installed into `backend/.venv`. Run: `VALKEY_URL=memory:// uvicorn app.main:app --reload` (port 8000). Tests: `pytest`.
-- `app/config.py` holds the settings from env/`.env`. Routes live in `app/api/routes/` and are included in `app/api/router.py`; all start with `/api`. `app/models/` holds the Pydantic schemas (every route declares its response model), `app/services/` the logic.
+- Dependencies: `requirements.txt` (pinned) and `requirements-dev.txt`, installed into `backend/.venv`. Run: `VALKEY_URL=memory:// uvicorn app.main:app --reload` (port 8000). Tests: `pytest`. Before a commit also `ruff check .`, `ruff format --check .` and `mypy` (strict); the CI runs all four.
+- `app/config.py` holds the settings from env/`.env`. Routes live in `app/api/routes/` and are included in `app/api/router.py`; all start with `/api`. `app/schemas/` holds the Pydantic models of the API (every route declares its response model).
+- **Layers, calls go downwards only:** `app/api/routes/` (read the request, call one service, build the schema; no rules) → `app/services/` (rules and use cases; raise errors from `app/errors.py`, never `HTTPException`) → `app/repositories/` (the only code that knows Valkey keys and field encoding) → `app/models/` (typed records as dataclasses). New route modules follow `routes/tags.py`: a `public` and/or an `admin` router. Route function names become the generated client's function names, so renaming one changes the API description. Functions either coordinate or do the work (IOSP), but a one-liner does not get a helper of its own. Everything is annotated; no untyped `dict`. Details: `docs/ARCHITECTURE.md`.
 - **Two apps:** `app.public` (internet) and `app.admin` (private network only, no login). Admin routes go into `admin_router` under `/api/admin`, never into `public_router`. `app.main` combines both for development.
-- **Database:** Valkey (NoSQL, open source) through the `redis` library; key layout in `app/services/db.py`. Pictures are files in `DATA_DIR` and are always re-encoded (`app/services/media.py`).
+- **Database:** Valkey (NoSQL, open source) through the `redis` library; key layout in `app/repositories/db.py`. Pictures are files in `DATA_DIR` and are always re-encoded (`app/services/media.py`).
 - **Moderation:** `app/services/moderation.py` (queue, decisions, history) and `app/services/ai_check.py` (Claude; the system prompt holds the rules). After changing the rules, bump `POLICY_VERSION` and run `scripts/check_moderation.py`. Fail closed: anything unclear or broken goes to a person. The AI never overrides a person’s decision. Without `ANTHROPIC_API_KEY` people review everything. **Never commit a key.**
 
 ### Frontend (`frontend/`, React + TypeScript, Vite)
 
-- Run: `npm run dev` (port 5173; `/api` is forwarded to port 8000). Build: `npm run build`. Lint: `npm run lint`.
+- Run: `npm run dev` (port 5173; `/api` is forwarded to port 8000). Build: `npm run build`. Lint: `npm run lint`. Type check: `npm run typecheck`. Tests: `npm test` (Vitest, for the pure functions).
+- `src/domain/` holds the quest model and the fixed facts of the event; `src/mocks/` holds demo data only. The three hackaTUM challenges and every name they go by (quest id, API slug, scene, printed sticker path) are one table in `src/lib/challenges.ts`.
 - All backend calls use the Orval-generated client in `src/api/generated/` (React Query hooks, requests via `src/api/http.ts`). Never edit it by hand. After backend route or model changes run `npm run api:generate` and commit `backend/openapi.json` plus the client.
 - Two entries: `index.html` (public pages, `src/public/`) and `admin.html` (quest desk, dev: `/admin.html`). Brand shown in the UI: “Servus”.
 
@@ -89,7 +91,7 @@ Servus turns everyday waiting time and ordinary city moments (train stations, bu
 
 ### Quest toolbox
 
-- Every quest has a building block (`mechanic` in `src/mocks/dashboardData.ts`): Check-in, Text answer, Relay (a note for the next person who scans), Poll, Meme battle, Photo ranking (this-or-that over a curated picture set from `IMAGE_SETS`, no uploads). The editor shows only the fields that block needs.
+- Every quest has a building block (`mechanic` in `src/domain/quest.ts`): Check-in, Text answer, Relay (a note for the next person who scans), Poll, Meme battle, Photo ranking (this-or-that over a curated picture set from `IMAGE_SETS`, no uploads). The editor shows only the fields that block needs.
   - Meme battle (team decision): people upload their own images; voting and uploading are both optional (no "vote first", no quotas). Voting is "this or that" (pairwise, Elo-style), least-seen memes first, each meme shown once per person, skip anytime. Visitor uploads pass moderation before anyone can vote on them; the team’s uploads are live at once. Visitor uploads can be switched off per challenge (meant for the hackathon). Team uploads happen inside the meme challenge’s editor, not through a separate dashboard button. Ranking of anonymous entries only, never of people. Weekly rounds are not built yet.
 - "Answers show up on" (where results appear) was removed from the editor for now; to be rethought.
 
@@ -98,7 +100,7 @@ Servus turns everyday waiting time and ordinary city moments (train stations, bu
 - **Stickers (QR tags):** a printed QR code carries `<host>/<code>`, plain paths (the hackaTUM challenges: `/meme`, `/coffee`, `/compliment`; new stickers get random 5-letter codes). The chain is **tag → quest → template**: the backend stores which quest a code opens (`app/services/tags.py`), the quest’s building block is the page template, so a sticker never needs reprinting. Scans are counted per tag, with no data about the person. Codes are case-insensitive, `/s/<code>` still works, codes must not clash with app pages (`RESERVED`). QR codes come from `/api/tags/<code>/qr.svg`; `PUBLIC_URL` is the address they point to. If the backend is unreachable, `STICKER_QUEST` in the mocks is the offline fallback. The QR files in `design/hackatum/qr/` point to a placeholder address and must not be printed.
 - `src/components/citizen/`: `StickerPage` resolves the tag, `CitizenPage` shows the quest; the real flows are in `LiveFlows.tsx`. After a challenge people are led to `/screen` (they can stay). `?q=<quest>` shows any quest with a demo switcher; the editor’s “Citizen view” opens the draft at `/s/PREVIEW`.
 - The public app serves `/screen` and the sticker addresses; `/`, `/wall` and `/c/…` forward to them.
-- **Event screen** (`/screen`): on wide displays three scenes rotate every 20 s (keys ← → / 1 2 3, space pauses, f full screen; `?scene=memes|coffee|kind` pins one) on a 1920×1080 stage, with the sticker’s QR code. On phones it is a scrollable overview (`pages/PhoneOverview.tsx`). Live data: `components/screen/useEventLive.ts`; fixed facts: `mocks/hackatumData.ts`.
+- **Event screen** (`/screen`): on wide displays three scenes rotate every 20 s (keys ← → / 1 2 3, space pauses, f full screen; `?scene=memes|coffee|kind` pins one) on a 1920×1080 stage, with the sticker’s QR code. On phones it is a scrollable overview (`pages/PhoneOverview.tsx`). Live data: `components/screen/useEventLive.ts`; fixed facts: `domain/hackatum.ts`.
     - Meme battle: leader big, places 2–7 re-sort live, bar = share of duels won. The team uploads the memes (Discord memes only with the posters’ permission).
     - Coffee counter: one big number, silly comparisons (Maß, bathtubs, one person drinking them all), the cups stacked next to Frauenkirche → Olympiaturm → Zugspitze, coffees per hour with the 3 AM spike. Assumptions: 0.2 l and 9.5 cm per cup.
     - Compliment board: a wall of speech bubbles in our palette (our own design), new compliments pop in; each one passes moderation first.

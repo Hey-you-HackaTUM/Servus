@@ -25,6 +25,8 @@ Data lives in [Valkey](https://valkey.io) (open source, NoSQL). `memory://` need
 
 Tests: `pytest` (inside `backend/`, venv active). `TEST_VALKEY_URL=redis://127.0.0.1:6379/15 pytest` runs them against a real server and **wipes that database**.
 
+Before a commit, the same checks as the CI: `ruff check . && ruff format --check . && mypy && pytest`. `ruff format .` fixes the formatting. How the code is layered: [ARCHITECTURE](ARCHITECTURE.md#backend-layers).
+
 `app.main` is the development app with all routes. Deployments run two separate apps:
 
 | App | Module | Contains | Access |
@@ -40,7 +42,7 @@ npm install
 npm run dev
 ```
 
-Build: `npm run build` · Lint: `npm run lint`
+Build: `npm run build` · Lint: `npm run lint` · Type check: `npm run typecheck` · Tests: `npm test`
 
 ## API client (Orval)
 
@@ -104,7 +106,7 @@ Visitors are not interrupted. A release is uploaded next to the running one and 
 Keep it that way while developing:
 
 - **Pages stay open for hours** (the event screen, phones). Add API fields and routes, but don't rename or remove them in the same release that stops using them.
-- **Stored data outlives releases.** Read old records with defaults (see `app/services/db.py`), so rollbacks keep working.
+- **Stored data outlives releases.** Read old records with defaults (see `app/repositories/db.py`), so rollbacks keep working.
 - Deploy what you have committed, and pull first: a deployment from an outdated branch replaces newer work.
 - Changed `.socket` files need `systemctl --user restart` of the socket (brief interruption).
 
