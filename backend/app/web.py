@@ -1,6 +1,7 @@
 """Serves the built frontend next to the API."""
 
 import re
+from collections.abc import Callable
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -29,7 +30,7 @@ def serve_frontend(
             raise HTTPException(503, "Frontend is not built. Run: npm run build")
         return FileResponse(path, headers={"Cache-Control": "no-cache"})
 
-    def route(address: str, endpoint) -> None:
+    def route(address: str, endpoint: Callable[..., FileResponse]) -> None:
         # HEAD as well: many uptime monitors use it
         app.api_route(address, methods=["GET", "HEAD"], include_in_schema=False)(endpoint)
 

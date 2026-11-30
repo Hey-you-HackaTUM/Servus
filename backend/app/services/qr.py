@@ -19,12 +19,13 @@ def _finder(x: int, y: int, eye: bool) -> str:
 
 def sticker_svg(url: str, border: int = 2) -> str:
     code = segno.make_qr(url, error="q")
-    if code.version > MAX_VERSION:
-        raise ValueError(f"{url} needs QR version {code.version}; use a shorter address")
+    version = int(code.version)  # make_qr never makes a Micro QR code, the only kind with a text version
+    if version > MAX_VERSION:
+        raise ValueError(f"{url} needs QR version {version}; use a shorter address")
     matrix = code.matrix
     n = len(matrix)
     a = n - 7  # centre of the single alignment pattern (versions 2-6)
-    has_align = code.version >= 2
+    has_align = version >= 2
 
     def in_finder(r: int, c: int) -> bool:
         return (r < 8 and c < 8) or (r < 8 and c >= n - 8) or (r >= n - 8 and c < 8)

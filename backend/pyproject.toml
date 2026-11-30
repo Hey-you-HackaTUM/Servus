@@ -13,3 +13,9 @@ target-version = "py314"
 # E/W/F: errors and unused code · I: import order · UP: current syntax · B: likely bugs
 # SIM, C4: simpler code · RUF: ruff's own checks
 select = ["E", "W", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
+
+[tool.mypy]
+# Every function is annotated and nothing is an untyped dict: the types say what is stored and returned.
+strict = true
+files = ["app", "scripts"]
+plugins = ["pydantic.mypy"]

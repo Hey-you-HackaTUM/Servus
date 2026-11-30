@@ -23,6 +23,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      - run: mypy
       - run: pytest
         env:
           TEST_VALKEY_URL: redis://127.0.0.1:6379/0
