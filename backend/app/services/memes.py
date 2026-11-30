@@ -7,6 +7,7 @@ from app.errors import NotFound
 from app.helpers import now_ms
 from app.models.common import Status
 from app.models.meme import MemeRecord, Scoreboard
+from app.models.review import Submission
 from app.repositories import memes as memes_repo
 from app.services import challenges, elo, media
 
@@ -63,11 +64,6 @@ def all_for_admin() -> list[MemeRecord]:
     return sorted(_all(), key=lambda meme: -meme.created_at)
 
 
-def uploads() -> list[MemeRecord]:
-    """Memes that people or the team uploaded (without the starter memes), newest first."""
-    return [meme for meme in all_for_admin() if not meme.id.startswith("seed-")]
-
-
 def pending_count() -> int:
     return sum(1 for meme in _all() if meme.status == "pending")
 
@@ -105,6 +101,32 @@ def public_picture(name: str) -> Path:
     if path is None or not any(meme.image == name and meme.status == "approved" for meme in _all()):
         raise NotFound("Picture not found")
     return path
+
+
+# ---------- for the review (see moderation.Reviewable) ----------
+
+
+def _submission(meme: MemeRecord) -> Submission:
+    return Submission(meme.id, meme.title, meme.status, meme.created_at, meme.image)
+
+
+def submission(meme_id: str) -> Submission | None:
+    meme = memes_repo.find(meme_id)
+    return _submission(meme) if meme else None
+
+
+def submissions() -> list[Submission]:
+    """Everything the quest desk reviews: memes that people or the team uploaded, newest first.
+    The starter memes are not among them."""
+    return [_submission(meme) for meme in all_for_admin() if not meme.id.startswith("seed-")]
+
+
+def set_status(meme_id: str, status: Status, title: str | None = None) -> bool:
+    """Moves a meme to `status`, optionally with a new title. False if it is gone."""
+    if not memes_repo.exists(meme_id):
+        return False
+    memes_repo.update(meme_id, title, status)
+    return True
 
 
 # ---------- voting ----------

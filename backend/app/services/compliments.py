@@ -3,6 +3,7 @@
 from app.errors import NotFound, QueueFull
 from app.models.common import Status
 from app.models.compliment import ComplimentRecord, ComplimentWall
+from app.models.review import Submission
 from app.repositories import compliments as compliments_repo
 
 MAX_PENDING = 300
@@ -20,8 +21,22 @@ def all_for_admin() -> list[ComplimentRecord]:
     return compliments_repo.newest("pending", MAX_PENDING) + compliments_repo.newest("approved", DESK_LIMIT)
 
 
-def for_moderation() -> list[ComplimentRecord]:
-    return all_for_admin() + compliments_repo.newest("rejected", DESK_LIMIT)
+# ---------- for the review (see moderation.Reviewable) ----------
+
+
+def _submission(compliment: ComplimentRecord) -> Submission:
+    return Submission(compliment.id, compliment.text, compliment.status, compliment.created_at)
+
+
+def submission(compliment_id: str) -> Submission | None:
+    compliment = compliments_repo.find(compliment_id)
+    return _submission(compliment) if compliment else None
+
+
+def submissions() -> list[Submission]:
+    """Everything the quest desk reviews: waiting, approved and rejected compliments."""
+    listed = all_for_admin() + compliments_repo.newest("rejected", DESK_LIMIT)
+    return [_submission(compliment) for compliment in listed]
 
 
 def add(text: str) -> ComplimentRecord:
@@ -32,7 +47,7 @@ def add(text: str) -> ComplimentRecord:
 
 
 def set_status(compliment_id: str, status: Status, text: str | None = None) -> bool:
-    """False if there is no such compliment."""
+    """Moves a compliment to `status`, optionally with a corrected text. False if it is gone."""
     compliment = compliments_repo.find(compliment_id)
     if compliment is None:
         return False

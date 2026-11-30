@@ -107,6 +107,7 @@ A request passes four layers, each with one job. Calls only go downwards.
 - Functions either coordinate other functions or do a piece of work themselves. Calculations are pure functions without storage access (`services/elo.py`, `coffee.cups_per_hour`), so they are tested directly.
 - Everything is annotated and checked with mypy in strict mode; nothing is passed around as an untyped `dict`.
 - `response_model` declares the public shape of an answer. A record that already has that shape is returned as it is; where the shape differs (a meme's picture address, the review of an item) the schema has a constructor that builds it from the record.
+- The review does not know what it reviews. Each kind of submission is a service module with the same three functions (`moderation.Reviewable`: read one, list all, set the status); a new kind is such a module plus one entry in `moderation.KINDS`.
 - The maintenance scripts in `backend/scripts/` (backup, fresh start) work on stored data directly.
 
 ## From sticker to quest
