@@ -1,4 +1,5 @@
 import type { LatLng } from '../domain/geo'
+import { PINNED_PLACE } from './places'
 
 // Address search and reverse lookup with Photon (komoot), a free geocoder on OpenStreetMap data.
 // Unlike Nominatim, Photon allows search-as-you-type. Results are limited to Munich.
@@ -26,7 +27,7 @@ export function toHit(f: PhotonFeature): AddressHit {
   const name = p.name && p.name !== street ? p.name : ''
   const [lng, lat] = f.geometry.coordinates
   return {
-    label: name || street || town || 'Pinned place',
+    label: name || street || town || PINNED_PLACE,
     address: [name ? street : '', town].filter(Boolean).join(', ') || street,
     position: [lat, lng],
   }

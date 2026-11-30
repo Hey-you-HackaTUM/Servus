@@ -39,6 +39,8 @@ export function defaultConfig(mechanic: Mechanic): MechanicConfig {
   }
 }
 
+export type QuestPlace = { name: string; position: LatLng; source?: string; address?: string }
+
 export type Quest = {
   id: string
   title: string
@@ -47,7 +49,7 @@ export type Quest = {
   status: QuestStatus
   mechanic: Mechanic
   config: MechanicConfig
-  place: { name: string; position: LatLng; source?: string; address?: string } | null // null = works anywhere
+  place: QuestPlace | null // null = works anywhere
   radius: number // metres around the place where stickers count for this quest
   schedule: Schedule
   goal: { label: string; target: number; unit: string } | null // shared city-wide goal

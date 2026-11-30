@@ -10,14 +10,16 @@ import { ModerationPanel } from '../components/dashboard/ModerationPanel'
 import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
 import { MemeSettings } from '../components/dashboard/MemeSettings'
 import type { LatLng } from '../domain/geo'
-import { defaultConfig } from '../domain/quest'
 import type { Moment, Quest, QuestStatus } from '../domain/quest'
 import { useChallenges } from '../hooks/useChallenges'
 import { isChallenge } from '../lib/challenges'
 import { Icon } from '../lib/icons'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../lib/messages'
 import { reverseAddress } from '../lib/geocode'
+import { PINNED_PLACE, knownPlaces, placeNameNear } from '../lib/places'
 import { openCitizenView } from '../lib/preview'
+import { blankQuest, hasUnsavedWork, isDirty, questsOnMap, savedQuest, withSaved } from '../lib/questDraft'
+import { completeQuest, countScan, pickWeighted, scanAtSpot } from '../lib/simulation'
 import { useOpenData } from '../lib/useOpenData'
 import { STAIRWAY, districtCompletions, kpis as initialKpis, quests as initialQuests, stickerSpots } from '../mocks/dashboardData'
 import './dashboard.css'
@@ -27,45 +29,7 @@ import './dashboard.css'
 const TICK_MS = 2400
 const RIPPLE_MS = 1900
 const BUBBLE_MS = 6000
-
-function pickWeighted<T extends { scans: number }>(items: T[]) {
-  const total = items.reduce((sum, i) => sum + i.scans, 0)
-  let r = Math.random() * total
-  for (const item of items) {
-    r -= item.scans
-    if (r <= 0) return item
-  }
-  return items[items.length - 1]
-}
-
-function distance(a: LatLng, b: LatLng) {
-  return Math.hypot((a[0] - b[0]) * 111_000, (a[1] - b[1]) * 74_000)
-}
-
-/** The fields a person edits. Live numbers keep changing underneath and are not part of "dirty". */
-function editable(q: Quest) {
-  const { title, instruction, category, place, radius, schedule, goal, mechanic, config } = q
-  return JSON.stringify({ title, instruction, category, place, radius, schedule, goal, mechanic, config })
-}
-
-function blankQuest(place: PlaceDraft | null): Quest {
-  return {
-    id: `q-${Date.now()}`,
-    title: '',
-    instruction: '',
-    category: 'talk',
-    status: 'draft',
-    place,
-    radius: 120,
-    schedule: 'always',
-    goal: null,
-    mechanic: 'checkin',
-    config: defaultConfig('checkin'),
-    scans: 0,
-    completions: 0,
-    trend: [],
-  }
-}
+const COMPLETION_CHANCE = 0.7 // share of scans at a live quest that end in a completed quest
 
 export function DashboardPage() {
   const openData = useOpenData()
@@ -120,32 +84,14 @@ export function DashboardPage() {
       const t = Date.now()
       setNow(t)
 
-      const spot = pickWeighted(stickerSpots)
+      const spot = pickWeighted(stickerSpots, Math.random())
       const quest = questsRef.current.find((q) => q.id === spot.questId && q.status === 'live')
-      const completed = quest !== undefined && Math.random() < 0.7
+      const completed = quest !== undefined && Math.random() < COMPLETION_CHANCE
 
-      setSpots((all) =>
-        all.map((s) => (s.id === spot.id ? { ...s, scans: s.scans + 1, completions: s.completions + (completed ? 1 : 0) } : s)),
-      )
-      setKpi((k) => ({
-        ...k,
-        scansToday: k.scansToday + 1,
-        completionsToday: k.completionsToday + (completed ? 1 : 0),
-        joyTotal: k.joyTotal + (completed ? 1 : 0),
-      }))
+      setSpots((all) => scanAtSpot(all, spot.id, completed))
+      setKpi((k) => countScan(k, completed))
       if (completed && quest) {
-        setQuests((all) =>
-          all.map((q) =>
-            q.id === quest.id
-              ? {
-                  ...q,
-                  scans: q.scans + 1,
-                  completions: q.completions + 1,
-                  trend: q.trend.length ? [...q.trend.slice(0, -1), q.trend[q.trend.length - 1] + 1] : q.trend,
-                }
-              : q,
-          ),
-        )
+        setQuests((all) => completeQuest(all, quest.id))
         if (quest.id === 'stairway') setStairway((m) => m + 1)
         addRipple(spot.position)
       }
@@ -186,18 +132,7 @@ export function DashboardPage() {
       .finally(refresh)
   const openReview = () => setReviewOpen(true)
 
-  const nameFor = (position: LatLng) => {
-    const candidates = [
-      ...openData.ratschbankerl.map((p) => ({ name: `Ratschbankerl ${p.name}`, position: [p.lat, p.lng] as LatLng })),
-      ...stickerSpots.map((s) => ({ name: s.name, position: s.position })),
-      // generic fountain names ("Trinkwasserspender") don't help as a place name
-      ...openData.fountains
-        .filter((p) => !/^trink(wasser|brunnen)/i.test(p.name))
-        .map((p) => ({ name: p.name, position: [p.lat, p.lng] as LatLng })),
-    ]
-    const nearest = candidates.sort((a, b) => distance(a.position, position) - distance(b.position, position))[0]
-    return nearest && distance(nearest.position, position) < 400 ? `Near ${nearest.name}` : 'Pinned place'
-  }
+  const nameFor = (position: LatLng) => placeNameNear(position, knownPlaces(openData.ratschbankerl, stickerSpots, openData.fountains))
 
   const editQuest = (id: string) => {
     const quest = quests.find((q) => q.id === id)
@@ -212,7 +147,7 @@ export function DashboardPage() {
   }
 
   const newQuest = (place: PlaceDraft | null = null) => {
-    setDraft(blankQuest(place))
+    setDraft(blankQuest(place, Date.now()))
     setOriginal(null)
     setIsNew(true)
     setPicking(place === null)
@@ -231,7 +166,7 @@ export function DashboardPage() {
       setDraft((d) => {
         const same = d?.place && d.place.position[0] === p.position[0] && d.place.position[1] === p.position[1]
         if (!d || !d.place || !same) return d
-        const name = d.place.name === 'Pinned place' ? hit.label : d.place.name
+        const name = d.place.name === PINNED_PLACE ? hit.label : d.place.name
         return { ...d, place: { ...d.place, name, address: hit.address } }
       })
     })
@@ -280,8 +215,7 @@ export function DashboardPage() {
       setPicking(false)
       return
     }
-    const unsaved = draft && draft.id !== id && (dirty || (isNew && (draft.title || draft.instruction || draft.place)))
-    if (unsaved) {
+    if (draft && draft.id !== id && hasUnsavedWork(draft, original)) {
       flash('Save or discard this quest first.')
       return
     }
@@ -290,9 +224,12 @@ export function DashboardPage() {
 
   const save = (status?: QuestStatus) => {
     if (!draft) return
-    const latest = quests.find((q) => q.id === draft.id)
-    const saved: Quest = { ...(latest ?? draft), ...JSON.parse(editable(draft)), status: status ?? draft.status }
-    setQuests((all) => (isNew ? [saved, ...all] : all.map((q) => (q.id === saved.id ? saved : q))))
+    const saved = savedQuest(
+      draft,
+      quests.find((q) => q.id === draft.id),
+      status,
+    )
+    setQuests((all) => withSaved(all, saved, isNew))
     if (isChallenge(saved.id)) {
       report(
         challenges.change(saved.id, {
@@ -326,14 +263,8 @@ export function DashboardPage() {
     else flash(message)
   }
 
-  const dirty = draft !== null && original !== null && editable(draft) !== editable(original)
-  const mapQuests = draft
-    ? isNew
-      ? draft.place
-        ? [...quests, draft]
-        : quests
-      : quests.map((q) => (q.id === draft.id ? draft : q))
-    : quests
+  const dirty = isDirty(draft, original)
+  const mapQuests = questsOnMap(quests, draft, isNew)
 
   if (mode === 'display') {
     return (
