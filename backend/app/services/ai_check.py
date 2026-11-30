@@ -8,7 +8,7 @@ import anthropic
 from pydantic import BaseModel
 
 from app.config import settings
-from app.models.moderation import AiDecision, Category
+from app.schemas.moderation import AiDecision, Category
 
 log = logging.getLogger(__name__)
 

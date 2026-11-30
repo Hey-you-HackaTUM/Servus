@@ -2,10 +2,10 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 
+from app.api.rate_limit import limit
 from app.config import settings
-from app.models.tags import NewTag, PublicTag, Tag, TagCode, TagUpdate
+from app.schemas.tags import NewTag, PublicTag, Tag, TagCode, TagUpdate
 from app.services import qr, tags
-from app.services.rate_limit import limit
 
 public = APIRouter(prefix="/tags", tags=["tags"])
 admin = APIRouter(prefix="/admin/tags", tags=["admin"])

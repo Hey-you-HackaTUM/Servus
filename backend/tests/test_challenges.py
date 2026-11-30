@@ -6,8 +6,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.admin import app as admin_app
+from app.api import rate_limit
 from app.public import app as public_app
-from app.services import media, memes, rate_limit
+from app.services import media, memes
 
 public = TestClient(public_app)
 admin = TestClient(admin_app)

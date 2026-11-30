@@ -2,7 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.models.challenges import MAX_COMPLIMENT, Status
+from app.schemas.common import Status
+from app.schemas.compliments import MAX_COMPLIMENT
 
 Kind = Literal["compliment", "meme"]
 AiDecision = Literal["approve", "reject", "unsure"]

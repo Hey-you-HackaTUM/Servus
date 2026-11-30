@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 
-# A sticker opens <host>/<code>, e.g. /coffee (same format as TagCode in app/models/tags.py)
+# A sticker opens <host>/<code>, e.g. /coffee (same format as TagCode in app/schemas/tags.py)
 STICKER_CODE = re.compile(r"[A-Za-z0-9-]{3,16}")
 
 
