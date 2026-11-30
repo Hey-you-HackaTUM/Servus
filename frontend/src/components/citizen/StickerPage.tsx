@@ -7,6 +7,7 @@ import { Icon } from '../../lib/icons'
 import { readPreview } from '../../lib/preview'
 import { STICKER_QUEST, quests } from '../../mocks/dashboardData'
 import { CitizenPage } from './CitizenPage'
+import { CitizenShell } from './CitizenShell'
 import './citizen.css'
 
 // A scanned sticker: <host>/<code>. The backend says which quest the code opens (see api/tags.ts);
@@ -55,21 +56,16 @@ export function StickerPage({ code, questId }: { code: string; questId: string |
   if (state.status === 'ready') return <CitizenPage sticker={code} quest={state.quest} place={state.place} demo={state.demo} />
 
   return (
-    <div className="citizen">
-      <main className="c-phone">
-        <header className="c-top">
-          <span className="c-say">Servus!</span>
-        </header>
-        {state.status === 'unknown' && (
-          <section className="c-card">
-            <span className="c-pill">
-              <Icon name="qr" size={12} strokeWidth={2.6} /> Sticker {code.toUpperCase()}
-            </span>
-            <h1 className="c-title">This sticker is taking a break</h1>
-            <p className="c-lead">Maybe its challenge is over, or it moved. Look around: there are more Servus stickers out there.</p>
-          </section>
-        )}
-      </main>
-    </div>
+    <CitizenShell>
+      {state.status === 'unknown' && (
+        <section className="c-card">
+          <span className="c-pill">
+            <Icon name="qr" size={12} strokeWidth={2.6} /> Sticker {code.toUpperCase()}
+          </span>
+          <h1 className="c-title">This sticker is taking a break</h1>
+          <p className="c-lead">Maybe its challenge is over, or it moved. Look around: there are more Servus stickers out there.</p>
+        </section>
+      )}
+    </CitizenShell>
   )
 }
