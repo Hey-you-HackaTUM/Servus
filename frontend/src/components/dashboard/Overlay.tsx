@@ -2,8 +2,6 @@ import type { ReactNode } from 'react'
 import { Icon } from '../../lib/icons'
 import type { OpenData } from '../../lib/useOpenData'
 
-export type Mode = 'desk' | 'display'
-
 type TopBarProps = {
   reviewCount: number
   reviewOpen: boolean

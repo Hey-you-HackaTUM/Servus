@@ -1,270 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Display } from '../components/dashboard/Display'
 import { DeskControls, Sheet, TopBar } from '../components/dashboard/Overlay'
-import type { Mode } from '../components/dashboard/Overlay'
 import { QuestEditor } from '../components/dashboard/QuestEditor'
 import { QuestMap } from '../components/dashboard/QuestMap'
-import type { MapFocus, PlaceDraft, Ripple } from '../components/dashboard/QuestMap'
 import { QuestPanel } from '../components/dashboard/QuestPanel'
 import { Toast } from '../components/dashboard/Toast'
 import { ModerationPanel } from '../components/dashboard/ModerationPanel'
 import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
 import { MemeSettings } from '../components/dashboard/MemeSettings'
-import type { LatLng } from '../domain/geo'
-import type { Moment, Quest, QuestStatus } from '../domain/quest'
 import { useChallenges } from '../hooks/useChallenges'
-import { useLater } from '../hooks/useLater'
-import { useToast } from '../hooks/useToast'
+import { useDesk } from '../hooks/useDesk'
+import { useDeskMode } from '../hooks/useDeskMode'
+import { useDeskSimulation } from '../hooks/useDeskSimulation'
 import { isChallenge } from '../lib/challenges'
-import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../lib/messages'
-import { reverseAddress } from '../lib/geocode'
-import { PINNED_PLACE, knownPlaces, placeNameNear } from '../lib/places'
+import { BACKEND_UNREACHABLE } from '../lib/messages'
 import { openCitizenView } from '../lib/preview'
-import { blankQuest, hasUnsavedWork, isDirty, questsOnMap, savedQuest, withSaved } from '../lib/questDraft'
-import { completeQuest, countScan, pickWeighted, scanAtSpot } from '../lib/simulation'
 import { useOpenData } from '../lib/useOpenData'
-import { STAIRWAY, districtCompletions, kpis as initialKpis, quests as initialQuests, stickerSpots } from '../mocks/dashboardData'
+import { districtCompletions } from '../mocks/dashboardData'
 import './dashboard.css'
-
-// Mockup: a simulation makes the mock numbers move like live data.
-// Review, memes, stickers and the three hackaTUM challenges are real (see useChallenges).
-const TICK_MS = 2400
-const RIPPLE_MS = 1900
-const BUBBLE_MS = 6000
-const COMPLETION_CHANCE = 0.7 // share of scans at a live quest that end in a completed quest
-const SAVED_HIGHLIGHT_MS = 1800 // how long a quest stays highlighted after saving
 
 export function DashboardPage() {
   const openData = useOpenData()
-  const [mode, setMode] = useState<Mode>('desk')
-
-  // Live data (simulated)
   const challenges = useChallenges()
-  const [storedQuests, setQuests] = useState<Quest[]>(initialQuests)
-  const quests = useMemo(() => storedQuests.map(challenges.withLiveData), [storedQuests, challenges.withLiveData])
-  const [spots, setSpots] = useState(stickerSpots)
-  const [kpi, setKpi] = useState(initialKpis)
-  const [stairway, setStairway] = useState(STAIRWAY.current)
-  const { moments, refresh } = challenges
-  const [ripples, setRipples] = useState<Ripple[]>([])
-  const [bubbles, setBubbles] = useState<Moment[]>([])
-  const [now, setNow] = useState(() => Date.now())
-
-  // Desk state
-  const [draft, setDraft] = useState<Quest | null>(null)
-  const [original, setOriginal] = useState<Quest | null>(null)
-  const [isNew, setIsNew] = useState(false)
-  const [picking, setPicking] = useState(false)
-  const [layers, setLayers] = useState({ ratschbankerl: false, fountains: false })
-  const [zones, setZones] = useState(false)
-  const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [focus, setFocus] = useState<MapFocus | null>(null)
-  const [reviewOpen, setReviewOpen] = useState(false)
-  const { toast, flash } = useToast()
-  const later = useLater()
-
-  const questsRef = useRef(quests)
-  const momentsRef = useRef(moments)
-  useEffect(() => {
-    questsRef.current = quests
-    momentsRef.current = moments
-  }, [quests, moments])
-  const rippleId = useRef(0)
-
-  const showBubble = useCallback((moment: Moment) => {
-    setBubbles((b) => [...b.filter((x) => x.id !== moment.id), moment])
-    later(() => setBubbles((b) => b.filter((x) => x.id !== moment.id)), BUBBLE_MS)
-  }, [later])
-
-  const addRipple = useCallback((position: LatLng) => {
-    const id = ++rippleId.current
-    setRipples((r) => [...r, { id, position }])
-    later(() => setRipples((r) => r.filter((x) => x.id !== id)), RIPPLE_MS)
-  }, [later])
-
-  // Live simulation
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const t = Date.now()
-      setNow(t)
-
-      const spot = pickWeighted(stickerSpots, Math.random())
-      const quest = questsRef.current.find((q) => q.id === spot.questId && q.status === 'live')
-      const completed = quest !== undefined && Math.random() < COMPLETION_CHANCE
-
-      setSpots((all) => scanAtSpot(all, spot.id, completed))
-      setKpi((k) => countScan(k, completed))
-      if (completed && quest) {
-        setQuests((all) => completeQuest(all, quest.id))
-        if (quest.id === 'stairway') setStairway((m) => m + 1)
-        addRipple(spot.position)
-      }
-    }, TICK_MS)
-    return () => clearInterval(timer)
-  }, [addRipple])
-
-  // A moment pops up on the display now and then.
-  useEffect(() => {
-    if (mode !== 'display') return
-    const pop = () => {
-      const approved = momentsRef.current
-      if (approved.length) showBubble(approved[Math.floor(Math.random() * approved.length)])
-    }
-    const first = setTimeout(pop, 1500)
-    const timer = setInterval(pop, 9000)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMode('desk')
-    window.addEventListener('keydown', onKey)
-    return () => {
-      clearTimeout(first)
-      clearInterval(timer)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [mode, showBubble])
-
-  // ----- Desk: create, edit, pause -----
-  const focusOn = (position: LatLng) => setFocus({ position, key: Date.now() })
-
-  // ----- Real data: review, and texts / live state of the challenges -----
-  const report = (request: Promise<unknown>, success?: string) =>
-    request
-      .then(() => success && flash(success))
-      .catch(() => flash(TRY_AGAIN))
-      .finally(refresh)
-  const openReview = () => setReviewOpen(true)
-
-  const nameFor = (position: LatLng) => placeNameNear(position, knownPlaces(openData.ratschbankerl, stickerSpots, openData.fountains))
-
-  const editQuest = (id: string) => {
-    const quest = quests.find((q) => q.id === id)
-    if (!quest) return
-    setDraft({ ...quest })
-    setOriginal(quest)
-    setIsNew(false)
-    setPicking(false)
-    setReviewOpen(false)
-    setZones(false)
-    if (quest.place) focusOn(quest.place.position)
-  }
-
-  const newQuest = (place: PlaceDraft | null = null) => {
-    setDraft(blankQuest(place, Date.now()))
-    setOriginal(null)
-    setIsNew(true)
-    setPicking(place === null)
-    setReviewOpen(false)
-    setZones(false)
-    if (place) focusOn(place.position)
-  }
-
-  const patch = (changes: Partial<Quest>) => setDraft((d) => (d ? { ...d, ...changes } : d))
-
-  // Look up a real address for a place (keeps track of where the stickers are).
-  const addAddress = (p: PlaceDraft) => {
-    if (p.address) return
-    reverseAddress(p.position).then((hit) => {
-      if (!hit) return
-      setDraft((d) => {
-        const same = d?.place && d.place.position[0] === p.position[0] && d.place.position[1] === p.position[1]
-        if (!d || !d.place || !same) return d
-        const name = d.place.name === PINNED_PLACE ? hit.label : d.place.name
-        return { ...d, place: { ...d.place, name, address: hit.address } }
-      })
-    })
-  }
-
-  const place = (p: PlaceDraft) => {
-    if (!draft) {
-      newQuest(p)
-      addAddress(p)
-      return
-    }
-    patch({ place: p })
-    setPicking(false)
-    focusOn(p.position)
-    addAddress(p)
-  }
-
-  // "Anywhere" keeps the last place in mind, so switching back and forth loses nothing.
-  const lastPlace = useRef<{ id: string; place: PlaceDraft; radius: number } | null>(null)
-  const setAnywhere = () => {
-    if (draft?.place) lastPlace.current = { id: draft.id, place: draft.place, radius: draft.radius }
-    patch({ place: null, radius: 0 })
-    setPicking(false)
-  }
-  const setAtPlace = () => {
-    const last = lastPlace.current
-    if (draft && !draft.place && last && last.id === draft.id) {
-      patch({ place: last.place, radius: last.radius })
-      focusOn(last.place.position)
-      return
-    }
-    if (!draft?.place) setPicking(true)
-  }
-
-  const placeAt = (position: LatLng) => {
-    const p = { name: nameFor(position), position }
-    patch({ place: p })
-    addAddress(p)
-  }
-
-  // A click on a quest pin: while placing, it means "here"; with unsaved work open, it must not throw it away.
-  const selectOnMap = (id: string) => {
-    if (draft && picking) {
-      const target = quests.find((q) => q.id === id)
-      if (target?.place) placeAt(target.place.position)
-      setPicking(false)
-      return
-    }
-    if (draft && draft.id !== id && hasUnsavedWork(draft, original)) {
-      flash('Save or discard this quest first.')
-      return
-    }
-    editQuest(id)
-  }
-
-  const save = (status?: QuestStatus) => {
-    if (!draft) return
-    const saved = savedQuest(
-      draft,
-      quests.find((q) => q.id === draft.id),
-      status,
-    )
-    setQuests((all) => withSaved(all, saved, isNew))
-    if (isChallenge(saved.id)) {
-      report(
-        challenges.change(saved.id, {
-          title: saved.title.trim(),
-          instruction: saved.instruction,
-          paused: saved.status !== 'live',
-        }),
-        'Saved. The public pages show it now.',
-      )
-    }
-    setDraft(null)
-    setPicking(false)
-    setHoveredId(saved.id)
-    later(() => setHoveredId((h) => (h === saved.id ? null : h)), SAVED_HIGHLIGHT_MS)
-    if (!isChallenge(saved.id)) {
-      flash(isNew && saved.status === 'live' ? 'Quest is live. 20 stickers are ready to print.' : isNew ? 'Saved as draft.' : 'Changes saved.')
-    }
-  }
-
-  const toggleStatus = (id: string) => {
-    const quest = quests.find((q) => q.id === id)
-    if (!quest || quest.status === 'draft') return
-    const status: QuestStatus = quest.status === 'live' ? 'paused' : 'live'
-    setQuests((all) => all.map((q) => (q.id === id ? { ...q, status } : q)))
-    if (draft?.id === id) {
-      setDraft((d) => (d ? { ...d, status } : d))
-      setOriginal((o) => (o ? { ...o, status } : o))
-    }
-    const message = status === 'paused' ? 'Paused. Stickers now show “back soon”.' : 'Live again.'
-    if (isChallenge(id)) report(challenges.change(id, { paused: status !== 'live' }), message)
-    else flash(message)
-  }
-
-  const dirty = isDirty(draft, original)
-  const mapQuests = questsOnMap(quests, draft, isNew)
+  const { moments } = challenges
+  const { mode, showDisplay, showDesk } = useDeskMode()
+  const { quests, setQuests, spots, kpi, stairway, ripples, bubbles, now } = useDeskSimulation({
+    withLiveData: challenges.withLiveData,
+    moments,
+    showMoments: mode === 'display',
+  })
+  const desk = useDesk({ quests, setQuests, challenges, openData })
+  const { draft, picking, layers, zones, hoveredId, reviewOpen, toast } = desk
 
   if (mode === 'display') {
     return (
@@ -297,7 +62,7 @@ export function DashboardPage() {
         stairway={stairway}
         moments={moments}
         joinUrl={challenges.joinUrl}
-        onExit={() => setMode('desk')}
+        onExit={showDesk}
       />
     )
   }
@@ -307,29 +72,26 @@ export function DashboardPage() {
       <TopBar
         reviewCount={challenges.reviewCount}
         reviewOpen={reviewOpen}
-        onReview={() => (reviewOpen ? setReviewOpen(false) : openReview())}
-        onDisplay={() => setMode('display')}
+        onReview={reviewOpen ? desk.closeReview : desk.openReview}
+        onDisplay={showDisplay}
       />
 
       <aside className="panel">
         {draft ? (
           <QuestEditor
             draft={draft}
-            isNew={isNew}
-            dirty={dirty}
+            isNew={desk.isNew}
+            dirty={desk.dirty}
             picking={picking}
-            onChange={patch}
-            onStartPick={() => setPicking(true)}
-            onAtPlace={setAtPlace}
-            onAnywhere={setAnywhere}
-            onBack={() => {
-              setDraft(null)
-              setPicking(false)
-            }}
-            onSave={save}
-            onToggleStatus={() => toggleStatus(draft.id)}
+            onChange={desk.patch}
+            onStartPick={desk.startPicking}
+            onAtPlace={desk.setAtPlace}
+            onAnywhere={desk.setAnywhere}
+            onBack={desk.closeEditor}
+            onSave={desk.save}
+            onToggleStatus={() => desk.toggleStatus(draft.id)}
             onPreview={() => openCitizenView(draft)}
-            onSetPlace={place}
+            onSetPlace={desk.setPlace}
             memes={draft.id === 'hack-memes' ? <MemeSettings /> : undefined}
             status={
               isChallenge(draft.id) ? (
@@ -337,7 +99,7 @@ export function DashboardPage() {
                   questId={draft.id}
                   done={quests.find((q) => q.id === draft.id)?.completions ?? 0}
                   scans={quests.find((q) => q.id === draft.id)?.scans ?? 0}
-                  onReview={openReview}
+                  onReview={desk.openReview}
                 />
               ) : undefined
             }
@@ -346,10 +108,10 @@ export function DashboardPage() {
           <QuestPanel
             quests={quests}
             hoveredId={hoveredId}
-            onHover={setHoveredId}
-            onEdit={editQuest}
-            onToggle={toggleStatus}
-            onNew={() => newQuest()}
+            onHover={desk.setHoveredId}
+            onEdit={desk.editQuest}
+            onToggle={desk.toggleStatus}
+            onNew={desk.newQuest}
           />
         )}
       </aside>
@@ -357,7 +119,7 @@ export function DashboardPage() {
       <main className={`mapzone ${reviewOpen ? 'has-sheet' : ''}`}>
         <QuestMap
           mode="desk"
-          quests={mapQuests}
+          quests={desk.mapQuests}
           spots={spots}
           openData={openData}
           showOpenData={{ ratschbankerl: layers.ratschbankerl || picking, fountains: layers.fountains }}
@@ -367,28 +129,25 @@ export function DashboardPage() {
           hoveredId={hoveredId}
           ripples={ripples}
           bubbles={bubbles}
-          focus={focus}
+          focus={desk.focus}
           picking={picking}
-          onQuestHover={setHoveredId}
-          onQuestSelect={selectOnMap}
-          onPlace={place}
-          onPick={(position) => {
-            placeAt(position)
-            setPicking(false)
-          }}
-          onDrag={placeAt}
+          onQuestHover={desk.setHoveredId}
+          onQuestSelect={desk.selectOnMap}
+          onPlace={desk.setPlace}
+          onPick={desk.pickOnMap}
+          onDrag={desk.dropPin}
         />
         <DeskControls
           zones={zones}
-          onZones={() => setZones((z) => !z)}
+          onZones={desk.toggleZones}
           layers={layers}
-          onToggleLayer={(layer) => setLayers((l) => ({ ...l, [layer]: !l[layer] }))}
+          onToggleLayer={desk.toggleLayer}
           openData={openData}
           picking={picking}
         />
 
         {reviewOpen && (
-          <Sheet title="Moderation" onClose={() => setReviewOpen(false)}>
+          <Sheet title="Moderation" onClose={desk.closeReview}>
             <ModerationPanel now={now} />
           </Sheet>
         )}
