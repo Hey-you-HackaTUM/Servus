@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 
-# A sticker opens <host>/<code>, e.g. /coffee (same format as TagCode in app/features/tags/schemas.py)
+# A sticker opens <host>/<code>, e.g. /coffee (same format as TagCode in app/features/tags/schemas/tag_code.py)
 STICKER_CODE = re.compile(r"[A-Za-z0-9-]{3,16}")
 
 

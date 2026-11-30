@@ -2,7 +2,7 @@ import redis
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.infrastructure.db import client
+from app.infrastructure.database import client
 
 router = APIRouter(tags=["health"])
 

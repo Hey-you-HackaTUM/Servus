@@ -1,4 +1,4 @@
-from app.features.coffee.service import HOUR_MS, cups_per_hour
+from app.features.coffee.services.coffee_service import HOUR_MS, cups_per_hour
 
 START, END = 10 * HOUR_MS, 15 * HOUR_MS  # a five-hour event
 

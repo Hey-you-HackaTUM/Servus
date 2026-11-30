@@ -76,13 +76,13 @@ Exact versions: [requirements.txt](../backend/requirements.txt) and [package.jso
 backend/app/
   public.py, admin.py     the two deployed apps (main.py combines them for development)
   router.py               puts the features' routes together
-  features/               one folder per feature, each with the same five files
+  features/               one folder per feature, each with the same five sub-folders
     challenges/           the three challenges: texts, live or paused
-    memes/                meme battle (+ voting.py, elo.py)
+    memes/                meme battle, voting, Elo
     compliments/          compliment board
     coffee/               coffee counter
-    tags/                 QR stickers and scans (+ qr.py)
-    moderation/           review of submissions (+ submissions.py, ai_review.py, ai_check.py)
+    tags/                 QR stickers, scans, QR codes
+    moderation/           review of submissions, AI check
   infrastructure/         database client, picture files, rate limit, error answers, health check, frontend
   shared/                 errors, helpers and common shapes that several features use
 frontend/src/
@@ -97,26 +97,34 @@ deploy/                   release, rollback and recovery
 
 ### Backend structure
 
-The backend is cut by feature first. Inside every feature the same five files are the layers, and calls only go downwards:
+The backend is cut by feature first. Every feature has the same five sub-folders; they are the layers, and calls only go downwards:
 
-| File | Job | May not |
+```
+features/memes/
+  routes/        meme_routes.py
+  schemas/       meme.py  admin_meme.py  meme_board.py  duel.py  vote.py  vote_result.py  meme_update.py  picture_url.py
+  services/      meme_service.py  voting_service.py  elo.py
+  repositories/  meme_repository.py
+  models/        meme_record.py  duel.py  duel_outcome.py  scoreboard.py
+```
+
+| Sub-folder | Job | May not |
 |---|---|---|
-| `routes.py` | Read the request, call the service, turn the result into a schema | hold rules, touch storage |
-| `schemas.py` | The shapes of the API (Pydantic) | |
-| `service.py` | The rules: what is allowed, what happens together, what is calculated | know HTTP or Valkey keys |
-| `repository.py` | Read and write the feature's records in Valkey | decide anything |
-| `models.py` | Typed records (`MemeRecord`, `TagRecord`, ...) | import other files of the app, except `shared` |
+| `routes/` | Read the request, call a service, turn the result into a schema | hold rules, touch storage |
+| `schemas/` | The shapes of the API (Pydantic) | |
+| `services/` | The rules: what is allowed, what happens together, what is calculated | know HTTP or Valkey keys |
+| `repositories/` | Read and write the feature's records in Valkey | decide anything |
+| `models/` | Typed records (`MemeRecord`, `TagRecord`, ...) | import anything but models of the feature and `shared` |
 
-A feature may have more files where one job deserves its own (voting and Elo for the memes, the AI review for the moderation, the QR drawing for the stickers).
-
-- **Between features:** a feature uses another one through its service, never through its repository. Handing in, approving and deleting a meme or compliment goes through `moderation/submissions.py`, because each of these also touches the review.
-- **The review does not know what it reviews.** Each kind of submission offers the same three functions (`Reviewable` in `moderation/service.py`: read one, list all, set the status); a new kind is a feature with these functions plus one entry in `KINDS`.
-- **Errors:** a service that cannot do what was asked raises an error from `shared/errors.py`. `infrastructure/error_handlers.py` maps each one to a status code, so services never import FastAPI.
-- **Functions** either coordinate other functions or do a piece of work themselves. Calculations are pure functions without storage access (`memes/elo.py`, `coffee.cups_per_hour`), so they are tested directly.
+- **Names:** a file says what it holds. There is at most one class per file, and a model, schema or error file is named after its class (`meme_record.py` holds `MemeRecord`). Services, repositories and routes are modules of functions named after their feature (`meme_service.py`, `meme_repository.py`, `meme_routes.py`). The `__init__.py` of a `models`, `schemas` or `errors` folder lists its classes, so they are imported from the folder: `from app.features.memes.models import MemeRecord`.
+- **Between features:** a feature uses another one through its services, never through its repositories. Handing in, approving and deleting a meme or compliment goes through `moderation/services/submission_service.py`, because each of these also touches the review.
+- **The review does not know what it reviews.** Each kind of submission offers the same three functions (`moderation/services/reviewable.py`: read one, list all, set the status); a new kind is a feature with these functions plus one entry in `moderation_service.KINDS`.
+- **Errors:** a service that cannot do what was asked raises an error from `shared/errors/`. `infrastructure/error_handlers.py` maps each one to a status code, so services never import FastAPI.
+- **Functions** either coordinate other functions or do a piece of work themselves. Calculations are pure functions without storage access (`memes/services/elo.py`, `coffee_service.cups_per_hour`), so they are tested directly.
 - **Types:** everything is annotated and checked with mypy in strict mode; nothing is passed around as an untyped `dict`.
 - **Answers:** `response_model` declares the public shape. A record that already has that shape is returned as it is; where the shape differs (a meme's picture address, the review of an item) the schema has a constructor that builds it from the record.
-- **Infrastructure** holds what every feature shares technically and knows no feature. Only `repository.py` files use its database client.
-- These rules are tests: `backend/tests/test_architecture.py` reads the import statements and fails when a feature lacks a file or reaches where it should not.
+- **Infrastructure** holds what every feature shares technically and knows no feature. Only repositories use its database client.
+- These rules are tests: `backend/tests/test_architecture.py` reads the folders and import statements and fails when a feature lacks a sub-folder, a file holds two classes, or code reaches where it should not.
 - The maintenance scripts in `backend/scripts/` (backup, fresh start) work on stored data directly.
 
 ## From sticker to quest
@@ -167,11 +175,11 @@ stateDiagram-v2
 - The submission is passed to the model as data, and the rules tell it to ignore instructions inside it. This lowers the risk of prompt injection but cannot rule it out.
 - Memes uploaded by the team are not sent to the AI.
 
-The rules live in the system prompt in [ai_check.py](../backend/app/features/moderation/ai_check.py) and carry a version, so the history shows which rules judged an item.
+The rules live in the system prompt in [ai_check_service.py](../backend/app/features/moderation/services/ai_check_service.py) and carry a version, so the history shows which rules judged an item.
 
 ## Data
 
-Valkey holds challenge settings, stickers and scan counts, meme records and scores, compliments, coffee timestamps and the moderation queue and history. The key layout is documented in [db.py](../backend/app/infrastructure/db.py). Pictures are files on disk. Old records are read with defaults, so new releases and rollbacks work with existing data.
+Valkey holds challenge settings, stickers and scan counts, meme records and scores, compliments, coffee timestamps and the moderation queue and history. The key layout is documented in [database/client.py](../backend/app/infrastructure/database/client.py). Pictures are files on disk. Old records are read with defaults, so new releases and rollbacks work with existing data.
 
 | Data | What is stored |
 |---|---|

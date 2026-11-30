@@ -74,7 +74,7 @@ Old addresses (`/`, `/wall`, `/c/…`) forward to the new pages on the public ap
 
 ## Moderation (AI check)
 
-Visitor compliments and memes are checked by Claude (`backend/app/features/moderation/ai_check.py`, which holds the rules as a system prompt):
+Visitor compliments and memes are checked by Claude (`backend/app/features/moderation/services/ai_check_service.py`, which holds the rules as a system prompt):
 
 | AI result | What happens in automatic mode |
 |---|---|
@@ -92,7 +92,7 @@ ssh -t user@host 'read -rsp "Anthropic API key: " K && echo && sed -i "/^ANTHROP
 
 Then test the rules with the real model: `cd ~/joyquest/current/backend && ../.venv/bin/python scripts/check_moderation.py`. The model can be changed with `MODERATION_MODEL`.
 
-**Privacy:** with the check on, submitted texts and pictures are sent to Anthropic’s API. The forms say that an AI checks them. Before real city use, this needs a data protection review. The provider is isolated in `ai_check.py`, so another model, including a self-hosted one, can replace it.
+**Privacy:** with the check on, submitted texts and pictures are sent to Anthropic’s API. The forms say that an AI checks them. Before real city use, this needs a data protection review. The provider is isolated in `ai_check_service.py`, so another model, including a self-hosted one, can replace it.
 
 ## Deploy to the server
 
@@ -106,7 +106,7 @@ Visitors are not interrupted. A release is uploaded next to the running one and 
 Keep it that way while developing:
 
 - **Pages stay open for hours** (the event screen, phones). Add API fields and routes, but don't rename or remove them in the same release that stops using them.
-- **Stored data outlives releases.** Read old records with defaults (see `app/infrastructure/db.py`), so rollbacks keep working.
+- **Stored data outlives releases.** Read old records with defaults (see `app/infrastructure/database/client.py`), so rollbacks keep working.
 - Deploy what you have committed, and pull first: a deployment from an outdated branch replaces newer work.
 - Changed `.socket` files need `systemctl --user restart` of the socket (brief interruption).
 

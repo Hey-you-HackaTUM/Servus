@@ -1,6 +1,7 @@
 """Tries the AI check on example submissions with the real model. Costs a few cents.
 
-Run after setting ANTHROPIC_API_KEY and after every change to the rules (app/features/moderation/ai_check.py).
+Run after setting ANTHROPIC_API_KEY and after every change to the rules
+(app/features/moderation/services/ai_check_service.py).
 Nothing is stored. Usage (in backend/):  python scripts/check_moderation.py
 """
 
@@ -9,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.features.moderation import ai_check
+from app.features.moderation.services import ai_check_service
 
 OK, NO, ASK = "approve", "reject", "unsure"
 
@@ -35,11 +36,11 @@ CASES = [
 
 
 def main() -> int:
-    if not ai_check.enabled():
+    if not ai_check_service.enabled():
         sys.exit("ANTHROPIC_API_KEY is not set.")
     wrong = dangerous = unavailable = 0
     for text, expected in CASES:
-        verdict = ai_check.check("compliment", text)
+        verdict = ai_check_service.check("compliment", text)
         fine = verdict.decision in expected and verdict.category != "unavailable"
         wrong += not fine
         dangerous += verdict.decision == OK and OK not in expected

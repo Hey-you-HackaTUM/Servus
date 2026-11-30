@@ -6,8 +6,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.admin import app as admin_app
-from app.features.memes import service as memes
-from app.features.memes import voting
+from app.features.memes.services import meme_service, voting_service
 from app.infrastructure import media, rate_limit
 from app.public import app as public_app
 
@@ -36,9 +35,9 @@ def upload(client, path="/api/memes", data=None, title="My meme", headers=None):
 
 def test_starter_memes_are_there_once():
     board = public.get("/api/memes").json()
-    assert len(board["memes"]) == len(memes.SEEDS) and board["votes"] == 0
+    assert len(board["memes"]) == len(meme_service.SEEDS) and board["votes"] == 0
     admin.delete("/api/admin/memes/seed-hack-3am")
-    assert len(public.get("/api/memes").json()["memes"]) == len(memes.SEEDS) - 1
+    assert len(public.get("/api/memes").json()["memes"]) == len(meme_service.SEEDS) - 1
 
 
 def test_upload_stays_private_until_approved():
@@ -114,7 +113,9 @@ def test_invalid_votes(winner, loser):
 def test_votes_at_the_same_time_are_not_lost():
     public.get("/api/memes")
     with ThreadPoolExecutor(8) as pool:
-        results = list(pool.map(lambda i: voting.vote("seed-hack-demo", "seed-hack-wifi", f"voter-{i:04}"), range(40)))
+        results = list(
+            pool.map(lambda i: voting_service.vote("seed-hack-demo", "seed-hack-wifi", f"voter-{i:04}"), range(40))
+        )
     assert results == [True] * 40
     board = {m["id"]: m for m in public.get("/api/memes").json()["memes"]}
     assert board["seed-hack-demo"]["wins"] == 40 and board["seed-hack-wifi"]["duels"] == 40
