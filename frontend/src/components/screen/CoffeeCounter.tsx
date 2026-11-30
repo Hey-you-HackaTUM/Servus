@@ -1,13 +1,12 @@
+import { EVENT_START, MINUTES_PER_CUP, coffeeFacts, cupStack } from '../../domain/hackatum'
+import type { Landmark } from '../../domain/hackatum'
 import { formatFull } from '../../lib/format'
-import { BATHTUB_LITRES, CUP_LITRES, EVENT_START, MINUTES_PER_CUP, cupStack } from '../../mocks/hackatumData'
-import type { Landmark } from '../../mocks/hackatumData'
 
 /** Coffee counter: one big number, silly comparisons, cups stacked against a Munich landmark, coffees per hour. */
 export function CoffeeCounter({ hours }: { hours: number[] }) {
   const total = hours.reduce((s, v) => s + v, 0)
-  const litres = total * CUP_LITRES
+  const { litres, bathtubs, days } = coffeeFacts(total)
   const { stackM, landmark, share } = cupStack(total)
-  const days = (total * MINUTES_PER_CUP) / 60 / 24
 
   return (
     <div className="cc">
@@ -29,7 +28,7 @@ export function CoffeeCounter({ hours }: { hours: number[] }) {
             <span>of coffee. Oktoberfest, but everyone is awake.</span>
           </div>
           <div className="cc-fact cc-fact--ink">
-            <strong>{(litres / BATHTUB_LITRES).toFixed(litres < BATHTUB_LITRES ? 2 : 1)} bathtubs</strong>
+            <strong>{bathtubs.toFixed(bathtubs < 1 ? 2 : 1)} bathtubs</strong>
             <span>filled to the brim with filter coffee</span>
           </div>
           <div className="cc-fact cc-fact--white">

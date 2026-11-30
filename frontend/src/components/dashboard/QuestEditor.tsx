@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { CATEGORY, MECHANICS, SCHEDULES, completionShare, defaultConfig } from '../../domain/quest'
+import type { Category, Mechanic, MechanicConfig, Quest, QuestStatus, Schedule } from '../../domain/quest'
 import { formatFull } from '../../lib/format'
 import { searchAddress } from '../../lib/geocode'
 import type { AddressHit } from '../../lib/geocode'
 import { Icon } from '../../lib/icons'
-import type { Category, Mechanic, MechanicConfig, Quest, QuestStatus, Schedule } from '../../mocks/dashboardData'
-import { CATEGORY, IMAGE_SETS, MECHANICS, SCHEDULES, defaultConfig } from '../../mocks/dashboardData'
+import { IMAGE_SETS } from '../../mocks/dashboardData'
 import { Sparkline } from './Figures'
 import { StickerList } from './StickerList'
 import type { PlaceDraft } from './QuestMap'
@@ -28,12 +29,12 @@ type Props = {
   memes?: ReactNode // upload and manage pictures, for the real meme battle
 }
 
-/** Create and edit a quest. The map and the phone preview update while you type. */
+/** Create and edit a quest. The map updates while you type. */
 export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPick, onAtPlace, onAnywhere, onBack, onSave, onToggleStatus, onPreview, onSetPlace, status, memes }: Props) {
   const title = useRef<HTMLInputElement>(null)
   const anywhere = draft.place === null && !picking
   const valid = draft.title.trim().length >= 3 && (draft.place !== null || anywhere)
-  const share = draft.scans ? draft.completions / draft.scans : 0
+  const share = completionShare(draft)
   const cfg = draft.config
   const setCfg = (patch: Partial<MechanicConfig>) => onChange({ config: { ...cfg, ...patch } })
   const pickMechanic = (mechanic: Mechanic) => {

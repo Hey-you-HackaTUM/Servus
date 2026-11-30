@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
+import type { Scene } from '../../lib/challenges'
 import { overviewUrl } from '../../lib/overview'
-import type { Scene } from '../../lib/overview'
 
 const SECONDS = 5
 

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useGetChallenges } from '../../api/generated/challenges/challenges'
-import { LIVE_QUESTS, isChallenge } from '../../lib/challenges'
+import { POLL_MEDIUM_MS } from '../../api/polling'
+import { MECHANICS } from '../../domain/quest'
+import type { MemeEntry, Quest } from '../../domain/quest'
+import { CHALLENGES, isChallenge } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import type { MemeEntry, Quest } from '../../mocks/dashboardData'
-import { IMAGE_SETS, MECHANICS, kpis, memeEntries, pollVotes, quests, relayInbox } from '../../mocks/dashboardData'
+import { IMAGE_SETS, kpis, memeEntries, pollVotes, quests, relayInbox } from '../../mocks/dashboardData'
 import { Done } from './Done'
 import { LiveFlow } from './LiveFlows'
 import { Picture } from './Picture'
@@ -29,8 +31,8 @@ export function CitizenPage({ sticker, quest: initialQuest, place, demo }: Props
   const isVote = quest.mechanic === 'meme' || quest.mechanic === 'ranking'
   // The three hackaTUM challenges are real: texts and live/paused come from the quest desk.
   const live = isChallenge(quest.id)
-  const { data: challenges } = useGetChallenges({ query: { enabled: live, refetchInterval: 5000 } })
-  const challenge = isChallenge(quest.id) ? challenges?.[LIVE_QUESTS[quest.id]] : undefined
+  const { data: challenges } = useGetChallenges({ query: { enabled: live, refetchInterval: POLL_MEDIUM_MS } })
+  const challenge = isChallenge(quest.id) ? challenges?.[CHALLENGES[quest.id].slug] : undefined
   const preview = sticker.toUpperCase() === 'PREVIEW' // shows the unsaved text from the desk
   const title = (!preview && challenge?.title) || quest.title
   const instruction = (!preview && challenge?.instruction) || quest.instruction

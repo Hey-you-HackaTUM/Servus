@@ -9,21 +9,17 @@ import { QuestPanel } from '../components/dashboard/QuestPanel'
 import { ModerationPanel } from '../components/dashboard/ModerationPanel'
 import { ChallengeStatus } from '../components/dashboard/ChallengeStatus'
 import { MemeSettings } from '../components/dashboard/MemeSettings'
+import type { LatLng } from '../domain/geo'
+import { defaultConfig } from '../domain/quest'
+import type { Moment, Quest, QuestStatus } from '../domain/quest'
 import { useChallenges } from '../hooks/useChallenges'
 import { isChallenge } from '../lib/challenges'
 import { Icon } from '../lib/icons'
+import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../lib/messages'
 import { reverseAddress } from '../lib/geocode'
 import { openCitizenView } from '../lib/preview'
 import { useOpenData } from '../lib/useOpenData'
-import type { Category, LatLng, Moment, Quest, QuestStatus } from '../mocks/dashboardData'
-import {
-  STAIRWAY,
-  defaultConfig,
-  districtCompletions,
-  kpis as initialKpis,
-  quests as initialQuests,
-  stickerSpots,
-} from '../mocks/dashboardData'
+import { STAIRWAY, districtCompletions, kpis as initialKpis, quests as initialQuests, stickerSpots } from '../mocks/dashboardData'
 import './dashboard.css'
 
 // Mockup: a simulation makes the mock numbers move like live data.
@@ -112,9 +108,9 @@ export function DashboardPage() {
     setTimeout(() => setBubbles((b) => b.filter((x) => x.id !== moment.id)), BUBBLE_MS)
   }, [])
 
-  const addRipple = useCallback((position: LatLng, category: Category | null) => {
+  const addRipple = useCallback((position: LatLng) => {
     const id = ++rippleId.current
-    setRipples((r) => [...r, { id, position, category }])
+    setRipples((r) => [...r, { id, position }])
     setTimeout(() => setRipples((r) => r.filter((x) => x.id !== id)), RIPPLE_MS)
   }, [])
 
@@ -151,7 +147,7 @@ export function DashboardPage() {
           ),
         )
         if (quest.id === 'stairway') setStairway((m) => m + 1)
-        addRipple(spot.position, quest.category)
+        addRipple(spot.position)
       }
     }, TICK_MS)
     return () => clearInterval(timer)
@@ -186,7 +182,7 @@ export function DashboardPage() {
   const report = (request: Promise<unknown>, success?: string) =>
     request
       .then(() => success && flash(success))
-      .catch(() => flash('That didn’t work. Please try again.'))
+      .catch(() => flash(TRY_AGAIN))
       .finally(refresh)
   const openReview = () => setReviewOpen(true)
 
@@ -356,7 +352,6 @@ export function DashboardPage() {
             ripples={ripples}
             bubbles={bubbles}
             focus={null}
-            focusOffsetX={0}
             picking={false}
             onQuestHover={() => {}}
             onQuestSelect={() => {}}
@@ -442,7 +437,6 @@ export function DashboardPage() {
           ripples={ripples}
           bubbles={bubbles}
           focus={focus}
-          focusOffsetX={0}
           picking={picking}
           onQuestHover={setHoveredId}
           onQuestSelect={selectOnMap}
@@ -470,7 +464,7 @@ export function DashboardPage() {
 
         {challenges.offline && (
           <div className="toast" role="alert">
-            <Icon name="alert" size={16} /> Backend unreachable
+            <Icon name="alert" size={16} /> {BACKEND_UNREACHABLE}
           </div>
         )}
 

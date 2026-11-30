@@ -3,9 +3,11 @@ import { useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { addMeme, useDeleteMeme, useListMemes, useUpdateMeme } from '../../api/generated/admin/admin'
 import type { AdminMeme } from '../../api/generated/model'
-import { ApiError } from '../../api/http'
-import { shrinkImage } from '../../lib/image'
+import { ApiError, DESK_HEADERS } from '../../api/http'
+import { POLL_MEDIUM_MS } from '../../api/polling'
+import { PICTURE_TYPES, shrinkImage } from '../../lib/image'
 import { Icon } from '../../lib/icons'
+import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../lib/messages'
 
 const PICTURE = /\.(jpe?g|png|webp|gif)$/i
 
@@ -31,16 +33,16 @@ async function droppedFiles(items: DataTransferItemList): Promise<File[]> {
   return files
 }
 
-/** All memes of the battle: add new ones at any time (single pictures or whole folders), rename, approve or remove them. */
+/** All memes of the battle: add new ones at any time (single pictures or whole folders), approve or remove them. */
 export function MemeManager() {
   const client = useQueryClient()
-  const { data: memes, isError } = useListMemes({ query: { refetchInterval: 5000 } })
+  const { data: memes, isError } = useListMemes({ query: { refetchInterval: POLL_MEDIUM_MS } })
   const [progress, setProgress] = useState<string | null>(null)
   const [failed, setFailed] = useState<string[]>([])
   const [summary, setSummary] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const refresh = () => client.invalidateQueries()
-  const onError = () => setFailed(['That didn’t work. Please try again.'])
+  const onError = () => setFailed([TRY_AGAIN])
   const update = useUpdateMeme({ mutation: { onSettled: refresh, onError } })
   const remove = useDeleteMeme({ mutation: { onSettled: refresh, onError } })
 
@@ -59,7 +61,7 @@ export function MemeManager() {
       setProgress(`Uploading ${index + 1} of ${fresh.length}…`)
       try {
         // no title: file names can carry names of people, and titles are not shown for now
-        await addMeme({ image: await shrinkImage(file) }, { headers: { 'X-Quest-Desk': '1' } })
+        await addMeme({ image: await shrinkImage(file) }, { headers: DESK_HEADERS })
       } catch (error) {
         errors.push(`${file.name}: ${error instanceof ApiError && error.detail ? error.detail : 'upload failed'}`)
       }
@@ -104,7 +106,7 @@ export function MemeManager() {
       <div className="memes-actions">
         <label className={`btn btn-primary memes-add ${progress ? 'is-busy' : ''}`}>
           <Icon name="plus" size={16} /> {progress ?? 'Add pictures'}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={progress !== null} onChange={fromInput} />
+          <input type="file" accept={PICTURE_TYPES} multiple disabled={progress !== null} onChange={fromInput} />
         </label>
         <label className={`btn btn-quiet memes-add ${progress ? 'is-busy' : ''}`}>
           <Icon name="layers" size={16} /> Add a folder
@@ -122,7 +124,7 @@ export function MemeManager() {
           {message}
         </p>
       ))}
-      {isError && <p className="memes-error">Backend unreachable</p>}
+      {isError && <p className="memes-error">{BACKEND_UNREACHABLE}</p>}
       <ul className="memes-list">
         {sorted.map((meme) => (
           <MemeRow

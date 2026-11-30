@@ -59,61 +59,6 @@
   color: var(--white);
   font-weight: 700;
 }
-.po-memes,
-.po-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.po-memes li {
-  overflow: hidden;
-  border-radius: 20px;
-  background: var(--ink);
-  color: var(--white);
-}
-.po-memes img {
-  display: block;
-  width: 100%;
-  max-height: 320px;
-  object-fit: contain;
-}
-.po-memes p {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-}
-.po-memes p b {
-  color: var(--yellow);
-  font: 800 20px var(--head);
-}
-.po-memes p span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.po-list li {
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--white);
-  overflow-wrap: anywhere;
-}
-.po-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 20px 22px;
-  border-radius: 24px;
-  background: var(--ink);
-  color: var(--white);
-}
-.po-card strong {
-  color: var(--yellow);
-  font: 800 72px/1 var(--head);
-}
 .po-join {
   display: flex;
   align-items: center;

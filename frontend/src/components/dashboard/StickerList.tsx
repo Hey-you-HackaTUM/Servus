@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getListTagsQueryKey, useCreateTag, useListTags, useUpdateTag } from '../../api/generated/admin/admin'
 import type { Tag } from '../../api/generated/model'
+import { POLL_SLOW_MS } from '../../api/polling'
 import { qrSvgUrl } from '../../api/tags'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
@@ -11,7 +12,7 @@ type Props = { questId: string; isNew: boolean; place?: string }
 /** The QR stickers of a quest: make one, download it for print, see how often it was scanned. */
 export function StickerList({ questId, isNew, place }: Props) {
   const client = useQueryClient()
-  const list = useListTags({ quest: questId }, { query: { enabled: !isNew, refetchInterval: 10_000 } })
+  const list = useListTags({ quest: questId }, { query: { enabled: !isNew, refetchInterval: POLL_SLOW_MS } })
   const refresh = () => client.invalidateQueries({ queryKey: getListTagsQueryKey() })
   const create = useCreateTag({ mutation: { onSuccess: refresh } })
   const update = useUpdateTag({ mutation: { onSettled: refresh } })

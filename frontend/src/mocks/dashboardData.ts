@@ -1,113 +1,11 @@
 // Mock data for the dashboard mockup. Places are real (open data / well-known spots),
 // all numbers are invented. Replace with API calls later.
 
-export type LatLng = [number, number]
-export type Category = 'kindness' | 'move' | 'smile' | 'talk'
-export type QuestStatus = 'live' | 'draft' | 'paused'
-
-export type Schedule = 'always' | 'weekends' | 'daytime'
-
-// Quest toolbox: the building block decides what people do after scanning and where it ends up.
-export type Mechanic = 'checkin' | 'text' | 'relay' | 'poll' | 'meme' | 'ranking'
-// Sample pictures for the mock memes (stand-ins for images people upload).
-export const MEME_TEMPLATES = ['frauenkirche', 'brezn', 'ubahn', 'eisbach'] as const
-export type MemeTemplate = (typeof MEME_TEMPLATES)[number]
-export const MEME_LABEL: Record<MemeTemplate, string> = {
-  frauenkirche: 'Frauenkirche',
-  brezn: 'Brezn',
-  ubahn: 'U-Bahn',
-  eisbach: 'Eisbach',
-}
-
-export type MechanicConfig = {
-  question: string // text answer, poll, meme prompt
-  options: string[] // poll
-  starter: string // relay: the first message before anyone has left one
-  imageSet: string // ranking: which curated picture set is ranked
-}
-
-export const MECHANICS: Record<
-  Mechanic,
-  { label: string; icon: 'check' | 'text' | 'relay' | 'poll' | 'meme' | 'rank'; blurb: string; moderated: boolean }
-> = {
-  checkin: { label: 'Check-in', icon: 'check', blurb: 'Do it, tap “I did it!”', moderated: false },
-  text: { label: 'Text answer', icon: 'text', blurb: 'Answer a question', moderated: true },
-  relay: { label: 'Relay', icon: 'relay', blurb: 'Leave a note for the next person', moderated: true },
-  poll: { label: 'Poll', icon: 'poll', blurb: 'Pick one of a few answers', moderated: false },
-  meme: { label: 'Meme battle', icon: 'meme', blurb: 'Upload memes, vote this or that', moderated: true },
-  ranking: { label: 'Photo ranking', icon: 'rank', blurb: 'Rank a set of pictures', moderated: false },
-}
-
-export function defaultConfig(mechanic: Mechanic): MechanicConfig {
-  return {
-    question: '',
-    options: mechanic === 'poll' ? ['', ''] : [],
-    starter: '',
-    imageSet: mechanic === 'ranking' ? 'landmarks' : '',
-  }
-}
+import { defaultConfig } from '../domain/quest'
+import type { Mechanic, MechanicConfig, MemeEntry, Quest, StickerSpot } from '../domain/quest'
 
 function setup(mechanic: Mechanic, config: Partial<MechanicConfig> = {}) {
   return { mechanic, config: { ...defaultConfig(mechanic), ...config } }
-}
-
-export type Quest = {
-  id: string
-  title: string
-  instruction: string // what citizens read after scanning
-  category: Category
-  status: QuestStatus
-  mechanic: Mechanic
-  config: MechanicConfig
-  place: { name: string; position: LatLng; source?: string; address?: string } | null // null = works anywhere
-  radius: number // metres around the place where stickers count for this quest
-  schedule: Schedule
-  goal: { label: string; target: number; unit: string } | null // shared city-wide goal
-  scans: number
-  completions: number
-  trend: number[] // completions per hour, last 12 h
-}
-
-export const SCHEDULES: Record<Schedule, string> = {
-  always: 'Always',
-  weekends: 'Weekends',
-  daytime: '8:00–20:00',
-}
-
-export type StickerSpot = {
-  id: string
-  name: string
-  position: LatLng
-  scans: number
-  completions: number
-  questId: string | null // nearest quest, null = blind spot
-}
-
-export type ReviewCheck = { ok: boolean; label: string }
-
-export type Moment = {
-  id: string
-  text: string
-  image?: string // a meme upload
-  place: string
-  position: LatLng
-  category: Category
-  createdAt: number
-  heyYouToo: number
-  status: 'approved' | 'pending'
-  checks?: ReviewCheck[]
-  suggestion?: string
-}
-
-export const MUNICH_CENTER: LatLng = [48.1372, 11.5755]
-
-// The pitch identity allows only ink, blue, yellow and white. Categories therefore share one
-// colour and are told apart by their icon (which also works without colour vision).
-export const CATEGORY: Record<Category, { label: string; color: string; glyph: string }> = {
-  kindness: { label: 'Kindness', color: '#15171E', glyph: '#F2D874' },
-  move: { label: 'Move', color: '#15171E', glyph: '#F2D874' },
-  smile: { label: 'Smile', color: '#15171E', glyph: '#F2D874' },
-  talk: { label: 'Talk', color: '#15171E', glyph: '#F2D874' },
 }
 
 export const STAIRWAY = { label: 'Stairway to Joy', current: 2140, target: 2962, stations: 12 }
@@ -352,11 +250,6 @@ export const blindSpots = [
   { spotId: 'E05', hint: 'Busy on weekends, no quest within 800 m.' },
 ]
 
-// Completions per hour today (until now) and on a typical Saturday.
-export const CURRENT_HOUR = 14
-export const hourlyToday = [3, 1, 0, 0, 1, 6, 22, 71, 118, 84, 63, 79, 112, 97, 121]
-export const hourlyTypical = [5, 2, 1, 0, 1, 5, 18, 60, 97, 80, 66, 82, 104, 92, 110, 118, 131, 149, 126, 88, 61, 38, 20, 10]
-
 // Quests completed today per district (by Stadtbezirk number).
 export const districtCompletions: Record<string, number> = {
   '01': 312, '02': 268, '03': 241, '04': 156, '05': 198, '06': 121, '07': 143, '08': 97, '09': 174,
@@ -364,18 +257,10 @@ export const districtCompletions: Record<string, number> = {
   '19': 71, '20': 38, '21': 66, '22': 29, '23': 34, '24': 41, '25': 87,
 }
 
-export const TIME_RANGES = [
-  { id: 'today', label: 'Today', factor: 1, compare: 'last Saturday' },
-  { id: '7d', label: '7 days', factor: 6.4, compare: 'previous 7 days' },
-  { id: '30d', label: '30 days', factor: 27, compare: 'previous 30 days' },
-] as const
-
-export type TimeRangeId = (typeof TIME_RANGES)[number]['id']
-
 // ----- Citizen side (after scanning) -----
 
 /** Which quest a sticker leads to. RATHAUS is the QR code on the city hall display. */
-/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/db.py seeds the same). */
+/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/tags.py seeds the same). */
 export const STICKER_QUEST: Record<string, string> = {
   // hackaTUM posters (design/hackatum): <host>/meme, /coffee, /compliment
   MEME: 'hack-memes',
@@ -398,17 +283,6 @@ export const relayInbox: Record<string, string> = {
 
 export const pollVotes: Record<string, number[]> = {
   eisbach: [142, 96, 61, 23],
-}
-
-/** A picture in a vote: an uploaded meme (`src`) or, in this mockup, a flat sample drawing (`art`). */
-export type MemeEntry = {
-  id: string
-  art?: MemeTemplate
-  src?: string
-  alt?: string
-  caption: string
-  rating: number
-  seen: number
 }
 
 // Sample memes in real formats (phone screenshot, 4:5, square, landscape, wide banner), text inside the image.

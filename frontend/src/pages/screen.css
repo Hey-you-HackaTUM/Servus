@@ -216,19 +216,6 @@
     transform: none;
   }
 }
-.sc-kicker {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--yellow);
-  font: 800 15px/1 var(--body);
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
 .sc-title {
   margin: 16px 0 8px;
   font: 800 84px/0.98 var(--head);
@@ -813,9 +800,6 @@
   width: 900px;
   text-align: center;
   transform: translate(-50%, -50%);
-}
-.cw-centre .sc-kicker {
-  align-self: center;
 }
 .cw-centre h1 {
   margin: 16px 0 14px;

@@ -1,4 +1,4 @@
-import type { MemeEntry } from '../../mocks/dashboardData'
+import type { MemeEntry } from '../../domain/quest'
 import { MemeArt } from './MemeArt'
 
 /** A picture shown whole (never cropped): memes keep their text at the top and bottom. */

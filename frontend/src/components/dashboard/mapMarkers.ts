@@ -1,8 +1,8 @@
 import L from 'leaflet'
+import { CATEGORY, completionShare } from '../../domain/quest'
+import type { Category, Quest } from '../../domain/quest'
 import { iconSvg } from '../../lib/iconPaths'
 import type { IconName } from '../../lib/iconPaths'
-import type { Category, Quest } from '../../mocks/dashboardData'
-import { CATEGORY } from '../../mocks/dashboardData'
 
 // Leaflet markers are plain HTML. All text that comes from data is escaped.
 export function escapeHtml(text: string) {
@@ -18,7 +18,7 @@ export type PinState = 'normal' | 'emph' | 'dim' | 'editing'
 export function questIcon(quest: Quest, state: PinState) {
   const emphasized = state === 'emph' || state === 'editing'
   const cat = CATEGORY[quest.category]
-  const share = quest.scans > 0 ? quest.completions / quest.scans : 0
+  const share = completionShare(quest)
   // While a quest is being edited it shows its real colours, even as a draft.
   const inactive = quest.status !== 'live' && state !== 'editing'
   const label =
@@ -40,16 +40,6 @@ export function questIcon(quest: Quest, state: PinState) {
       ${label}
     </div>`
   return L.divIcon({ html, className: 'pin-wrap', iconSize: [44, 44], iconAnchor: [22, 22] })
-}
-
-/** Soft glow whose size follows the number of scans at a sticker. */
-export function glowIcon(size: number) {
-  return L.divIcon({
-    html: `<div class="glow" style="--s:${size.toFixed(0)}px"></div>`,
-    className: 'glow-wrap',
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  })
 }
 
 export const spotIcon = L.divIcon({
@@ -75,7 +65,7 @@ export function openDataIcon(icon: IconName, kind: 'bench' | 'drop') {
   })
 }
 
-export function rippleIcon(_category: Category | null) {
+export function rippleIcon() {
   const color = '#3355B3'
   return L.divIcon({
     html: `<div class="ripple" style="--c:${color}"><i></i><i></i><b>+1</b></div>`,

@@ -1,9 +1,9 @@
 import { useState } from 'react'
+import { MECHANICS, completionShare } from '../../domain/quest'
+import type { Quest, QuestStatus } from '../../domain/quest'
 import { isChallenge } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
-import type { Quest, QuestStatus } from '../../mocks/dashboardData'
-import { MECHANICS } from '../../mocks/dashboardData'
 import { Ring } from './Ring'
 
 type Filter = 'all' | QuestStatus
@@ -61,7 +61,6 @@ export function QuestPanel({ quests, hoveredId, onHover, onEdit, onToggle, onNew
       <ul className="quest-list">
         {visible.map((q) => {
           const live = q.status === 'live'
-          const share = q.scans ? q.completions / q.scans : 0
           return (
             <li
               key={q.id}
@@ -70,7 +69,7 @@ export function QuestPanel({ quests, hoveredId, onHover, onEdit, onToggle, onNew
               onMouseLeave={() => onHover(null)}
             >
               <button type="button" className="quest-open" onClick={() => onEdit(q.id)}>
-                <Ring share={live ? share : 0} color="#15171E" size={40} stroke={3.5}>
+                <Ring share={live ? completionShare(q) : 0} color="#15171E" size={40} stroke={3.5}>
                   <span className={`ring-icon ${live ? '' : 'is-off'}`}>
                     <Icon name={q.category} size={15} strokeWidth={2.3} />
                   </span>

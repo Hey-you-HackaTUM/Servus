@@ -1,4 +1,4 @@
-import type { LatLng } from '../mocks/dashboardData'
+import type { LatLng } from '../domain/geo'
 
 // Address search and reverse lookup with Photon (komoot), a free geocoder on OpenStreetMap data.
 // Unlike Nominatim, Photon allows search-as-you-type. Results are limited to Munich.
@@ -19,7 +19,7 @@ type PhotonProps = {
 }
 type PhotonFeature = { properties: PhotonProps; geometry: { coordinates: [number, number] } }
 
-function toHit(f: PhotonFeature): AddressHit {
+export function toHit(f: PhotonFeature): AddressHit {
   const p = f.properties
   const street = [p.street, p.housenumber].filter(Boolean).join(' ')
   const town = [p.postcode, p.city].filter(Boolean).join(' ')
