@@ -93,7 +93,7 @@ function LayerToggle({ on, onClick, icon, label, count }: { on: boolean; onClick
   )
 }
 
-export function Sheet({ title, onClose, children, tabs }: { title: ReactNode; onClose: () => void; children: ReactNode; tabs?: ReactNode }) {
+export function Sheet({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
   return (
     <aside className="sheet" aria-label={typeof title === 'string' ? title : 'Panel'}>
       <header className="sheet-head">
@@ -102,7 +102,6 @@ export function Sheet({ title, onClose, children, tabs }: { title: ReactNode; on
           <Icon name="x" size={18} />
         </button>
       </header>
-      {tabs}
       <div className="sheet-body">{children}</div>
     </aside>
   )

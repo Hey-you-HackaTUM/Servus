@@ -31,7 +31,7 @@ async function droppedFiles(items: DataTransferItemList): Promise<File[]> {
   return files
 }
 
-/** All memes of the battle: add new ones at any time (single pictures or whole folders), rename, approve or remove them. */
+/** All memes of the battle: add new ones at any time (single pictures or whole folders), approve or remove them. */
 export function MemeManager() {
   const client = useQueryClient()
   const { data: memes, isError } = useListMemes({ query: { refetchInterval: 5000 } })

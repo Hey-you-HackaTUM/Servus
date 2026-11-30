@@ -12,9 +12,9 @@ const WHITE = '#FFFFFF'
 
 const line = { stroke: OUTLINE, strokeWidth: 4, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
 
-export function MemeArt({ template, className }: { template: MemeTemplate; className?: string }) {
+export function MemeArt({ template }: { template: MemeTemplate }) {
   return (
-    <svg viewBox="0 0 200 130" className={className} role="img" aria-label={MEME_LABEL[template]}>
+    <svg viewBox="0 0 200 130" role="img" aria-label={MEME_LABEL[template]}>
       {template === 'frauenkirche' && (
         <>
           <rect width="200" height="130" fill={BLUE} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFull, formatNumber, formatPercent, timeAgo } from './format'
+import { formatFull, formatNumber, timeAgo } from './format'
 
 describe('formatNumber', () => {
   it('writes numbers below 10,000 in full, rounded', () => {
@@ -30,20 +30,6 @@ describe('formatFull', () => {
     expect(formatFull(1234.5)).toBe('1,235')
     expect(formatFull(48910)).toBe('48,910')
     expect(formatFull(-1.5)).toBe('-1')
-  })
-})
-
-describe('formatPercent', () => {
-  it('rounds the share to a whole percent', () => {
-    expect(formatPercent(1, 4)).toBe('25 %')
-    expect(formatPercent(1, 3)).toBe('33 %')
-    expect(formatPercent(0, 5)).toBe('0 %')
-    expect(formatPercent(5, 4)).toBe('125 %')
-  })
-
-  it('shows a dash when there is no whole', () => {
-    expect(formatPercent(3, 0)).toBe('–')
-    expect(formatPercent(3, -1)).toBe('–')
   })
 })
 

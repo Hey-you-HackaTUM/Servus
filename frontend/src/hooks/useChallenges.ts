@@ -28,9 +28,7 @@ const fromCompliment = (c: AdminCompliment): Moment => ({
   place: 'Compliment board',
   category: 'kindness',
   position: CAMPUS,
-  createdAt: c.created_at,
   heyYouToo: 0,
-  status: 'approved',
 })
 
 export function useChallenges() {

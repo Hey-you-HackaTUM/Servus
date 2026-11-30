@@ -42,16 +42,6 @@ export function questIcon(quest: Quest, state: PinState) {
   return L.divIcon({ html, className: 'pin-wrap', iconSize: [44, 44], iconAnchor: [22, 22] })
 }
 
-/** Soft glow whose size follows the number of scans at a sticker. */
-export function glowIcon(size: number) {
-  return L.divIcon({
-    html: `<div class="glow" style="--s:${size.toFixed(0)}px"></div>`,
-    className: 'glow-wrap',
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-  })
-}
-
 export const spotIcon = L.divIcon({
   html: '<div class="spot"><span></span></div>',
   className: 'spot-wrap',
@@ -75,7 +65,7 @@ export function openDataIcon(icon: IconName, kind: 'bench' | 'drop') {
   })
 }
 
-export function rippleIcon(_category: Category | null) {
+export function rippleIcon() {
   const color = '#3355B3'
   return L.divIcon({
     html: `<div class="ripple" style="--c:${color}"><i></i><i></i><b>+1</b></div>`,

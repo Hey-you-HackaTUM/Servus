@@ -80,20 +80,13 @@ export type StickerSpot = {
   questId: string | null // nearest quest, null = blind spot
 }
 
-export type ReviewCheck = { ok: boolean; label: string }
-
 export type Moment = {
   id: string
   text: string
-  image?: string // a meme upload
   place: string
   position: LatLng
   category: Category
-  createdAt: number
   heyYouToo: number
-  status: 'approved' | 'pending'
-  checks?: ReviewCheck[]
-  suggestion?: string
 }
 
 // Sample pictures for the mock memes (stand-ins for images people upload).

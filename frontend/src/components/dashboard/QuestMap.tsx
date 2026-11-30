@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react'
 import { Circle, GeoJSON, MapContainer, Marker, Pane, Popup, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { MUNICH_CENTER } from '../../domain/geo'
 import type { LatLng } from '../../domain/geo'
-import type { Category, Moment, Quest, StickerSpot } from '../../domain/quest'
+import type { Moment, Quest, StickerSpot } from '../../domain/quest'
 import { formatFull } from '../../lib/format'
 import { Icon } from '../../lib/icons'
 import type { DistrictProps, OpenData, OpenPoint } from '../../lib/useOpenData'
@@ -19,7 +19,7 @@ import { MAP_ATTRIBUTION, MAP_STYLE } from './mapStyle'
 import { blindSpotIcon, bubbleIcon, openDataIcon, questIcon, rippleIcon, spotIcon } from './mapMarkers'
 import type { PinState } from './mapMarkers'
 
-export type Ripple = { id: number; position: LatLng; category: Category | null }
+export type Ripple = { id: number; position: LatLng }
 export type PlaceDraft = { name: string; position: LatLng; source?: string; address?: string }
 export type MapFocus = { position: LatLng; key: number }
 
@@ -39,7 +39,6 @@ type Props = {
   ripples: Ripple[]
   bubbles: Moment[]
   focus: MapFocus | null
-  focusOffsetX: number
   picking: boolean
   onQuestHover: (id: string | null) => void
   onQuestSelect: (id: string) => void
@@ -48,19 +47,18 @@ type Props = {
   onDrag: (position: LatLng) => void
 }
 
-function FlyTo({ focus, offsetX }: { focus: MapFocus | null; offsetX: number }) {
+function FlyTo({ focus }: { focus: MapFocus | null }) {
   const map = useMap()
-  const latest = useRef({ focus, offsetX })
+  const latest = useRef(focus)
   useEffect(() => {
-    latest.current = { focus, offsetX }
+    latest.current = focus
   })
   const focusKey = focus?.key
   // Fly only when a new focus is requested, not on every render.
   useEffect(() => {
-    const { focus: target, offsetX: dx } = latest.current
+    const target = latest.current
     if (focusKey === undefined || !target) return
-    const zoom = Math.max(map.getZoom(), 14)
-    map.flyTo(map.unproject(map.project(target.position, zoom).add([dx, 0]), zoom), zoom, { duration: 0.7 })
+    map.flyTo(target.position, Math.max(map.getZoom(), 14), { duration: 0.7 })
   }, [focusKey, map])
   return null
 }
@@ -134,8 +132,7 @@ export function QuestMap(props: Props) {
   const placeLabel = editingId ? 'Use this place' : 'Create quest here'
   const maxZone = Math.max(...Object.values(props.districtValues), 1)
 
-  // District outlines stay thin ink lines. Activity is a solid blue circle per district (area ∝ quests done):
-  // flat, on-palette, and big districts don't look busier just because they are big.
+  // Display: district outlines stay thin ink lines.
   // Desk: districts as blue areas on the white map (blue over white stays clean), shade = quests done.
   // Without the districts lens they are just fine blue boundary lines.
   const zoneOpacity = (value: number) => 0.06 + 0.42 * (value / maxZone)
@@ -280,7 +277,7 @@ export function QuestMap(props: Props) {
       })}
 
       <Pane name="ripples" style={{ zIndex: 640, pointerEvents: 'none' }}>
-        {!desk && ripples.map((r) => <Marker key={`r-${r.id}`} position={r.position} icon={rippleIcon(r.category)} interactive={false} />)}
+        {!desk && ripples.map((r) => <Marker key={`r-${r.id}`} position={r.position} icon={rippleIcon()} interactive={false} />)}
       </Pane>
       <Pane name="bubbles" style={{ zIndex: 660, pointerEvents: 'none' }}>
         {!desk &&
@@ -291,7 +288,7 @@ export function QuestMap(props: Props) {
 
       {desk && <ZoomControl position="bottomright" />}
       <FitCity active={props.zones || !desk} data={openData.districts} />
-      <FlyTo focus={props.focus} offsetX={props.focusOffsetX} />
+      <FlyTo focus={props.focus} />
       <PickHandler active={props.picking} onPick={props.onPick} />
     </MapContainer>
   )

@@ -29,7 +29,7 @@ type Props = {
   memes?: ReactNode // upload and manage pictures, for the real meme battle
 }
 
-/** Create and edit a quest. The map and the phone preview update while you type. */
+/** Create and edit a quest. The map updates while you type. */
 export function QuestEditor({ draft, isNew, dirty, picking, onChange, onStartPick, onAtPlace, onAnywhere, onBack, onSave, onToggleStatus, onPreview, onSetPlace, status, memes }: Props) {
   const title = useRef<HTMLInputElement>(null)
   const anywhere = draft.place === null && !picking

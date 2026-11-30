@@ -10,10 +10,6 @@ export function formatFull(value: number) {
   return full.format(Math.round(value))
 }
 
-export function formatPercent(part: number, whole: number) {
-  return whole > 0 ? `${Math.round((part / whole) * 100)} %` : '–'
-}
-
 export function timeAgo(timestamp: number, now: number) {
   const seconds = Math.max(0, Math.round((now - timestamp) / 1000))
   if (seconds < 45) return 'just now'

@@ -250,11 +250,6 @@ export const blindSpots = [
   { spotId: 'E05', hint: 'Busy on weekends, no quest within 800 m.' },
 ]
 
-// Completions per hour today (until now) and on a typical Saturday.
-export const CURRENT_HOUR = 14
-export const hourlyToday = [3, 1, 0, 0, 1, 6, 22, 71, 118, 84, 63, 79, 112, 97, 121]
-export const hourlyTypical = [5, 2, 1, 0, 1, 5, 18, 60, 97, 80, 66, 82, 104, 92, 110, 118, 131, 149, 126, 88, 61, 38, 20, 10]
-
 // Quests completed today per district (by Stadtbezirk number).
 export const districtCompletions: Record<string, number> = {
   '01': 312, '02': 268, '03': 241, '04': 156, '05': 198, '06': 121, '07': 143, '08': 97, '09': 174,
@@ -262,18 +257,10 @@ export const districtCompletions: Record<string, number> = {
   '19': 71, '20': 38, '21': 66, '22': 29, '23': 34, '24': 41, '25': 87,
 }
 
-export const TIME_RANGES = [
-  { id: 'today', label: 'Today', factor: 1, compare: 'last Saturday' },
-  { id: '7d', label: '7 days', factor: 6.4, compare: 'previous 7 days' },
-  { id: '30d', label: '30 days', factor: 27, compare: 'previous 30 days' },
-] as const
-
-export type TimeRangeId = (typeof TIME_RANGES)[number]['id']
-
 // ----- Citizen side (after scanning) -----
 
 /** Which quest a sticker leads to. RATHAUS is the QR code on the city hall display. */
-/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/db.py seeds the same). */
+/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/tags.py seeds the same). */
 export const STICKER_QUEST: Record<string, string> = {
   // hackaTUM posters (design/hackatum): <host>/meme, /coffee, /compliment
   MEME: 'hack-memes',
