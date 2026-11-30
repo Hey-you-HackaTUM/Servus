@@ -1,30 +1,11 @@
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import Status
+from app.models.common import Status
+from app.models.review import Actor, AiDecision, Category, Kind, Mode, ReviewedItem, ReviewOverview
 from app.schemas.compliments import MAX_COMPLIMENT
-
-Kind = Literal["compliment", "meme"]
-AiDecision = Literal["approve", "reject", "unsure"]
-Category = Literal[
-    "none",
-    "insult",
-    "hate",
-    "harassment",
-    "threat",
-    "sexual",
-    "violence",
-    "personal_data",
-    "negative",
-    "spam",
-    "manipulation",
-    "other",
-    "unavailable",
-]
-# "auto": clear cases are decided by the AI. "suggest": the AI only advises, people decide.
-Mode = Literal["auto", "suggest"]
-Actor = Literal["ai", "team", "visitor"]
+from app.schemas.memes import ADMIN_MEDIA, picture_url
 
 
 class AiCheck(BaseModel):
@@ -55,6 +36,25 @@ class ModerationItem(BaseModel):
     decided_at: int | None
     history: list[LogEntry]
 
+    @classmethod
+    def of(cls, item: ReviewedItem) -> Self:
+        return cls.model_validate(
+            {
+                "kind": item.kind,
+                "id": item.id,
+                "text": item.text,
+                "image": picture_url(item.image, ADMIN_MEDIA) if item.image else None,
+                "status": item.status,
+                "created_at": item.created_at,
+                "checking": item.review.checking,
+                "ai": item.review.ai,
+                "decided_by": item.review.decided_by,
+                "decided_at": item.review.decided_at,
+                "history": item.history,
+            },
+            from_attributes=True,
+        )
+
 
 class AiStatus(BaseModel):
     enabled: bool  # false: no API key, everything is reviewed by people
@@ -65,6 +65,13 @@ class AiStatus(BaseModel):
 class ModerationOverview(BaseModel):
     ai: AiStatus
     items: list[ModerationItem]
+
+    @classmethod
+    def of(cls, overview: ReviewOverview) -> Self:
+        return cls(
+            ai=AiStatus.model_validate(overview.ai, from_attributes=True),
+            items=[ModerationItem.of(item) for item in overview.items],
+        )
 
 
 class ModerationSettings(BaseModel):

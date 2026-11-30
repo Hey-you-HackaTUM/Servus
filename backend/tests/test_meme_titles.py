@@ -11,4 +11,4 @@ def test_public_board_shows_no_titles() -> None:
     board = client.get("/api/memes").json()
     assert board["memes"] and all(m["title"] == "" for m in board["memes"])
     # the desk still has them
-    assert any(m["title"] == "Max from table 7" for m in memes.all_for_admin())
+    assert any(m.title == "Max from table 7" for m in memes.all_for_admin())

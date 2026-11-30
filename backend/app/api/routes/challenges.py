@@ -1,29 +1,25 @@
 """The challenges themselves: their texts, live or paused, and what the forms may promise."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from app.config import settings
-from app.schemas.challenges import AdminConfig, AiCheckInfo, Challenge, ChallengeList, ChallengeUpdate, Slug
+from app.models.challenge import ChallengeRecord, Slug
+from app.schemas.challenges import AdminConfig, AiCheckInfo, Challenge, ChallengeList, ChallengeUpdate
 from app.services import challenges, moderation
 
 public = APIRouter(tags=["challenges"])
 admin = APIRouter(prefix="/admin", tags=["admin"])
 
 
-def ensure_active(slug: str) -> None:
-    if challenges.is_paused(slug):
-        raise HTTPException(409, "This challenge is taking a break.")
-
-
 @public.get("/ai-check", response_model=AiCheckInfo)
 def get_ai_check_info() -> AiCheckInfo:
     """So the forms can say honestly who looks at a submission."""
-    status = moderation.ai_status()
-    return AiCheckInfo(automatic=status["enabled"] and status["mode"] == "auto", used=status["enabled"])
+    ai = moderation.ai_status()
+    return AiCheckInfo(automatic=ai.enabled and ai.mode == "auto", used=ai.enabled)
 
 
 @public.get("/challenges", response_model=ChallengeList)
-def get_challenges() -> dict:
+def get_challenges() -> dict[Slug, ChallengeRecord]:
     return challenges.get_all()
 
 
@@ -33,5 +29,5 @@ def get_admin_config() -> AdminConfig:
 
 
 @admin.patch("/challenges/{slug}", response_model=Challenge)
-def update_challenge(slug: Slug, changes: ChallengeUpdate) -> dict:
-    return challenges.update(slug, changes.model_dump())
+def update_challenge(slug: Slug, changes: ChallengeUpdate) -> ChallengeRecord:
+    return challenges.update(slug, changes.paused, changes.title, changes.instruction, changes.visitor_uploads)

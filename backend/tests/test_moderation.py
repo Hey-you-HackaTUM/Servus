@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 from app.admin import app as admin_app
 from app.config import settings
 from app.public import app as public_app
+from app.repositories import reviews
+from app.repositories.db import client
 from app.services import ai_check, moderation
 
 from .test_challenges import DESK, upload
@@ -161,10 +163,8 @@ def test_team_memes_are_not_sent_to_the_ai(claude):
 def test_interrupted_checks_run_again(claude):
     claude()
     send()
-    from app.services.db import client, key
-
-    client().lmove(key(*moderation.QUEUE), key(*moderation.PROCESSING), "RIGHT", "LEFT")  # restart mid-check
-    moderation.requeue_unfinished()
+    reviews.take_job()  # restart mid-check
+    reviews.requeue_unfinished()
     run_checks()
     assert item()["status"] == "approved"
 
@@ -175,8 +175,6 @@ def test_delete_for_good_removes_the_history(claude):
     run_checks()
     entry = item()
     admin.delete(f"/api/admin/compliments/{entry['id']}")
-    from app.services.db import client
-
     assert not list(client().scan_iter("hy:review*"))
 
 
@@ -216,13 +214,13 @@ def test_background_workers_handle_the_queue(claude):
 def test_starting_workers_recovers_interrupted_jobs_only_once(claude, monkeypatch):
     claude()
     calls = []
-    real = moderation.requeue_unfinished
+    real = reviews.requeue_unfinished
 
     def counted():
         calls.append(1)
         real()
 
-    monkeypatch.setattr(moderation, "requeue_unfinished", counted)
+    monkeypatch.setattr(reviews, "requeue_unfinished", counted)
     stop = moderation.start_workers(4)
     time.sleep(0.3)
     stop.set()

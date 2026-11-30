@@ -2,15 +2,15 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.rate_limit import limit
-from app.api.routes.challenges import ensure_active
 from app.api.uploads import store_upload
-from app.schemas.common import MAX_TITLE, Accepted, Done, one_line
+from app.helpers import one_line
+from app.schemas.common import MAX_TITLE, Accepted, Done
 from app.schemas.memes import AdminMeme, MemeBoard, MemeUpdate, Vote, VoteResult
-from app.services import challenges, media, memes, moderation
+from app.services import media, memes, submissions
 
 public = APIRouter(tags=["challenges"])
 admin = APIRouter(prefix="/admin", tags=["admin"])
@@ -20,51 +20,39 @@ admin = APIRouter(prefix="/admin", tags=["admin"])
 
 
 @public.get("/memes", response_model=MemeBoard)
-def get_meme_board() -> dict:
-    return memes.board()
+def get_meme_board() -> MemeBoard:
+    return MemeBoard.of(memes.board())
 
 
 @public.post("/memes", status_code=201, response_model=Accepted, dependencies=[Depends(limit("meme", 10))])
 def upload_meme(
     image: Annotated[UploadFile, File()],
+    # Not used for now: a title could carry names. The field stays for pages that are still open.
     title: Annotated[str, Form(max_length=MAX_TITLE)] = "",
 ) -> Accepted:
-    ensure_active("memes")
-    if not challenges.get("memes")["visitor_uploads"]:
-        raise HTTPException(403, "Uploads are closed for this challenge.")
-    if memes.pending_count() >= memes.MAX_PENDING:
-        raise HTTPException(503, "The review queue is full. Try again later.")
-    # Titles are not used for now: they could carry names. The field stays for pages that are still open.
-    meme = memes.add("", store_upload(image), "pending")
-    moderation.submitted("meme", meme["id"])
+    submissions.ensure_meme_uploads_open()
+    submissions.submit_meme(store_upload(image))
     return Accepted(status="pending")
 
 
 @public.post("/memes/vote", response_model=VoteResult, dependencies=[Depends(limit("vote", 600))])
 def vote_meme(vote: Vote) -> VoteResult:
-    ensure_active("memes")
-    counted = memes.vote(vote.winner_id, vote.loser_id, vote.voter_id)
-    if counted is None:
-        raise HTTPException(404, "Meme not found")
-    return VoteResult(counted=counted)
+    return VoteResult(counted=memes.vote(vote.winner_id, vote.loser_id, vote.voter_id))
 
 
 @public.get("/media/{name}", response_class=FileResponse)
 def get_media(name: str) -> FileResponse:
     """Uploaded pictures, only once they are approved."""
-    path = media.path_of(name)
-    if path is None or not memes.is_public_image(name):
-        raise HTTPException(404, "Picture not found")
     # short cache, so a removed picture disappears soon
-    return FileResponse(path, headers={"Cache-Control": "public, max-age=300"})
+    return FileResponse(memes.public_picture(name), headers={"Cache-Control": "public, max-age=300"})
 
 
 # ---------- quest desk ----------
 
 
 @admin.get("/memes", response_model=list[AdminMeme])
-def list_memes() -> list[dict]:
-    return memes.all_for_admin()
+def list_memes() -> list[AdminMeme]:
+    return [AdminMeme.of(meme) for meme in memes.all_for_admin()]
 
 
 @admin.post("/memes", status_code=201, response_model=AdminMeme)
@@ -74,34 +62,22 @@ def add_meme(
     # can make a team member's browser upload something.
     x_quest_desk: Annotated[str, Header()],
     title: Annotated[str, Form(max_length=MAX_TITLE)] = "",
-) -> dict:
+) -> AdminMeme:
     """Memes added by the team are live right away."""
-    meme = memes.add(one_line(title), store_upload(image), "approved")
-    moderation.submitted("meme", meme["id"], by="team")
-    return meme
+    return AdminMeme.of(submissions.add_team_meme(one_line(title), store_upload(image)))
 
 
 @admin.patch("/memes/{meme_id}", response_model=AdminMeme)
-def update_meme(meme_id: str, changes: MemeUpdate) -> dict:
-    if changes.status in ("approved", "rejected"):
-        moderation.decide("meme", meme_id, changes.status)
-    meme = memes.update(meme_id, changes.model_dump())
-    if meme is None:
-        raise HTTPException(404, "Meme not found")
-    return meme
+def update_meme(meme_id: str, changes: MemeUpdate) -> AdminMeme:
+    return AdminMeme.of(submissions.edit_meme(meme_id, changes.title, changes.status))
 
 
 @admin.delete("/memes/{meme_id}", response_model=Done)
 def delete_meme(meme_id: str) -> Done:
-    if not memes.delete(meme_id):
-        raise HTTPException(404, "Meme not found")
-    moderation.forget("meme", meme_id)
+    submissions.remove_meme(meme_id)
     return Done()
 
 
 @admin.get("/media/{name}", response_class=FileResponse)
 def get_admin_media(name: str) -> FileResponse:
-    path = media.path_of(name)
-    if path is None:
-        raise HTTPException(404, "Picture not found")
-    return FileResponse(path)
+    return FileResponse(media.require(name))

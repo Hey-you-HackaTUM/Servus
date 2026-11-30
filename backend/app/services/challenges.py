@@ -1,48 +1,27 @@
 """The three challenges: texts and live/paused state, both editable in the quest desk."""
 
-from app.services.db import client, key
-
-DEFAULTS = {
-    "memes": (
-        "Meme of hackaTUM",
-        "Tap the funnier one, or upload your own meme.",
-    ),
-    "coffee": (
-        "Coffee counter",
-        "Just got a coffee? Tap the button. Every cup counts on the big screen.",
-    ),
-    "compliments": (
-        "Compliment board",
-        "What do you love about hackaTUM? Say it. Every message is checked before it shows up on the big screen.",
-    ),
-}
+from app.errors import ChallengePaused
+from app.models.challenge import DEFAULT_TEXTS, ChallengeRecord, Slug
+from app.repositories import challenges as challenges_repo
 
 
-def get(slug: str) -> dict:
-    stored = client().hgetall(key("challenge", slug))
-    title, instruction = DEFAULTS[slug]
-    return {
-        "slug": slug,
-        "title": stored.get("title", title),
-        "instruction": stored.get("instruction", instruction),
-        "paused": stored.get("paused") == "1",
-        "visitor_uploads": stored.get("visitor_uploads", "1") == "1",
-    }
+def get_all() -> dict[Slug, ChallengeRecord]:
+    return {slug: challenges_repo.find(slug) for slug in DEFAULT_TEXTS}
 
 
-def get_all() -> dict:
-    return {slug: get(slug) for slug in DEFAULTS}
+def update(
+    slug: Slug,
+    paused: bool | None = None,
+    title: str | None = None,
+    instruction: str | None = None,
+    visitor_uploads: bool | None = None,
+) -> ChallengeRecord:
+    """Changes the given fields; None leaves a field as it is."""
+    challenges_repo.update(slug, paused, title, instruction, visitor_uploads)
+    return challenges_repo.find(slug)
 
 
-def update(slug: str, changes: dict) -> dict:
-    fields = {k: v for k, v in changes.items() if v is not None}
-    for flag in ("paused", "visitor_uploads"):
-        if flag in fields:
-            fields[flag] = "1" if fields[flag] else "0"
-    if fields:
-        client().hset(key("challenge", slug), mapping=fields)
-    return get(slug)
-
-
-def is_paused(slug: str) -> bool:
-    return client().hget(key("challenge", slug), "paused") == "1"
+def ensure_active(slug: Slug) -> None:
+    """A paused challenge takes no votes, taps or submissions."""
+    if challenges_repo.is_paused(slug):
+        raise ChallengePaused("This challenge is taking a break.")

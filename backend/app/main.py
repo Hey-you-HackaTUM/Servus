@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.errors import install_error_handlers
 from app.api.router import admin_router, public_router
 from app.config import settings
 from app.lifespan import moderation_worker
@@ -18,5 +19,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+install_error_handlers(app)
 app.include_router(public_router)
 app.include_router(admin_router)

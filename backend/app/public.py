@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
+from app.api.errors import install_error_handlers
 from app.api.router import public_router
 from app.lifespan import moderation_worker
 from app.limits import BodyLimit
@@ -19,6 +20,7 @@ MOVED = {
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=moderation_worker)
 app.add_middleware(BodyLimit)
+install_error_handlers(app)
 app.include_router(public_router)
 
 for old, new in MOVED.items():

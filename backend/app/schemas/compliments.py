@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
 
-from app.schemas.common import Status, one_line
+from app.helpers import one_line
+from app.models.common import Status
 
 MAX_COMPLIMENT = 160
 

@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.config import settings
+from app.errors import NotFound
 
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_PIXELS = 40_000_000
@@ -59,6 +60,13 @@ def path_of(name: str) -> Path | None:
         return None
     path = folder() / name
     return path if path.is_file() else None
+
+
+def require(name: str) -> Path:
+    path = path_of(name)
+    if path is None:
+        raise NotFound("Picture not found")
+    return path
 
 
 def remove(name: str) -> None:

@@ -1,82 +1,45 @@
-"""Compliment board. Free text is only public after a person approved it."""
+"""Compliment board. Free text is only public after it was approved."""
 
-from app.services.db import client, get_all, key, now_ms
+from app.errors import NotFound, QueueFull
+from app.models.common import Status
+from app.models.compliment import ComplimentRecord, ComplimentWall
+from app.repositories import compliments as compliments_repo
 
 MAX_PENDING = 300
-STATUSES = ("pending", "approved", "rejected")
 BOARD_LIMIT = 60
+DESK_LIMIT = 200  # approved and rejected compliments the quest desk lists
 
 
-def _list(status: str, limit: int) -> list[dict]:
-    ids = client().zrevrange(key("compliments", status), 0, limit - 1)
-    return [
-        {"id": c["id"], "text": c["text"], "status": c["status"], "created_at": int(c["created_at"])}
-        for c in get_all([key("compliment", i) for i in ids])
-    ]
-
-
-def board() -> dict:
-    return {"total": client().zcard(key("compliments", "approved")), "items": _list("approved", BOARD_LIMIT)}
-
-
-def all_for_admin() -> list[dict]:
-    return _list("pending", MAX_PENDING) + _list("approved", 200)
-
-
-def for_moderation() -> list[dict]:
-    return all_for_admin() + _list("rejected", 200)
-
-
-def pending_count() -> int:
-    return client().zcard(key("compliments", "pending"))
-
-
-def add(text: str) -> str | None:
-    """Stores a compliment for review. None if the review queue is full."""
-    db = client()
-    if pending_count() >= MAX_PENDING:
-        return None
-    compliment_id = f"c{db.incr(key('seq', 'compliment'))}"
-    created = now_ms()
-    pipe = db.pipeline()
-    pipe.hset(
-        key("compliment", compliment_id),
-        mapping={"id": compliment_id, "text": text, "status": "pending", "created_at": created},
+def board() -> ComplimentWall:
+    return ComplimentWall(
+        total=compliments_repo.count("approved"), items=compliments_repo.newest("approved", BOARD_LIMIT)
     )
-    pipe.zadd(key("compliments", "pending"), {compliment_id: created})
-    pipe.execute()
-    return compliment_id
 
 
-def get(compliment_id: str) -> dict | None:
-    return client().hgetall(key("compliment", compliment_id)) or None
+def all_for_admin() -> list[ComplimentRecord]:
+    return compliments_repo.newest("pending", MAX_PENDING) + compliments_repo.newest("approved", DESK_LIMIT)
 
 
-def set_status(compliment_id: str, status: str, text: str | None = None) -> bool:
-    db = client()
-    record = db.hgetall(key("compliment", compliment_id))
-    if not record:
+def for_moderation() -> list[ComplimentRecord]:
+    return all_for_admin() + compliments_repo.newest("rejected", DESK_LIMIT)
+
+
+def add(text: str) -> ComplimentRecord:
+    """Stores a compliment for review."""
+    if compliments_repo.count("pending") >= MAX_PENDING:
+        raise QueueFull("The review queue is full. Try again later.")
+    return compliments_repo.add(text)
+
+
+def set_status(compliment_id: str, status: Status, text: str | None = None) -> bool:
+    """False if there is no such compliment."""
+    compliment = compliments_repo.find(compliment_id)
+    if compliment is None:
         return False
-    pipe = db.pipeline()
-    fields = {"status": status} if text is None else {"status": status, "text": text}
-    pipe.hset(key("compliment", compliment_id), mapping=fields)
-    for other in STATUSES:
-        if other != status:
-            pipe.zrem(key("compliments", other), compliment_id)
-    # time of the last status change; an edit without a change keeps its place
-    if record["status"] != status:
-        pipe.zadd(key("compliments", status), {compliment_id: now_ms()})
-    pipe.execute()
+    compliments_repo.set_status(compliment, status, text)
     return True
 
 
-def approve(compliment_id: str, text: str) -> bool:
-    return set_status(compliment_id, "approved", text)
-
-
-def delete(compliment_id: str) -> bool:
-    pipe = client().pipeline()
-    pipe.delete(key("compliment", compliment_id))
-    for status in STATUSES:
-        pipe.zrem(key("compliments", status), compliment_id)
-    return pipe.execute()[0] == 1
+def delete(compliment_id: str) -> None:
+    if not compliments_repo.delete(compliment_id):
+        raise NotFound("Compliment not found")

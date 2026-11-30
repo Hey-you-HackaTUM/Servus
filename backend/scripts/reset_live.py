@@ -17,8 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backup import dump
 
 from app.config import settings
+from app.models.meme import START_RATING
+from app.repositories.db import client, key
 from app.services import memes, tags
-from app.services.db import client, key
 
 
 def reset(remove_starter_memes: bool = False) -> None:
@@ -37,7 +38,7 @@ def reset(remove_starter_memes: bool = False) -> None:
         if remove_starter_memes and meme_id.startswith("seed-"):
             memes.delete(meme_id)
         else:
-            db.hset(key("meme", meme_id), mapping={"rating": memes.START_RATING, "wins": 0, "duels": 0})
+            db.hset(key("meme", meme_id), mapping={"rating": START_RATING, "wins": 0, "duels": 0})
 
     for code in db.smembers(key("tags")):
         db.hset(key("tag", code), "scans", 0)

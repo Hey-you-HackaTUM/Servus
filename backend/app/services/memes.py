@@ -1,14 +1,15 @@
 """Meme battle: people tap the funnier of two memes, an Elo score ranks them."""
 
-import json
+from functools import partial
+from pathlib import Path
 
-import redis
+from app.errors import NotFound
+from app.helpers import now_ms
+from app.models.common import Status
+from app.models.meme import MemeRecord, Scoreboard
+from app.repositories import memes as memes_repo
+from app.services import challenges, elo, media
 
-from app.services import media
-from app.services.db import client, get_all, key, now_ms
-
-K_FACTOR = 24
-START_RATING = 1000.0
 MAX_PENDING = 100
 VOTE_MEMORY_SECONDS = 3 * 24 * 3600
 
@@ -29,168 +30,101 @@ SEEDS = [
 
 def seed() -> None:
     """Adds the starter memes to an empty database. Deleted ones don't come back."""
-    db = client()
-    if not db.set(key("memes", "seeded"), "1", nx=True):
+    if not memes_repo.mark_seeded():
         return
-    pipe = db.pipeline()
-    for index, (name, title) in enumerate(SEEDS):
-        meme_id = f"seed-{name}"
-        pipe.hset(
-            key("meme", meme_id),
-            mapping=_record(meme_id, title, f"/memes/{name}.jpg", "approved", now_ms() + index),
-        )
-        pipe.sadd(key("memes"), meme_id)
-    pipe.execute()
+    memes_repo.add(
+        [
+            MemeRecord(
+                id=f"seed-{name}",
+                title=title,
+                image=f"/memes/{name}.jpg",
+                status="approved",
+                created_at=now_ms() + index,
+            )
+            for index, (name, title) in enumerate(SEEDS)
+        ]
+    )
 
 
-def _record(meme_id: str, title: str, image: str, status: str, created_at: int) -> dict:
-    return {
-        "id": meme_id,
-        "title": title,
-        "image": image,  # "/memes/..." for starter memes, otherwise an uploaded file name
-        "status": status,
-        "rating": START_RATING,
-        "wins": 0,
-        "duels": 0,
-        "created_at": created_at,
-    }
-
-
-def _meme(raw: dict, media_base: str) -> dict:
-    image = raw["image"]
-    return {
-        "id": raw["id"],
-        "title": raw.get("title", ""),
-        "src": image if image.startswith("/") else f"{media_base}/{image}",
-        "rating": round(float(raw.get("rating", START_RATING)), 1),
-        "wins": int(raw.get("wins", 0)),
-        "duels": int(raw.get("duels", 0)),
-        "status": raw.get("status", "pending"),
-        "created_at": int(raw.get("created_at", 0)),
-    }
-
-
-def _raw_all() -> list[dict]:
+def _all() -> list[MemeRecord]:
     seed()
-    return get_all([key("meme", i) for i in client().smembers(key("memes"))])
+    return memes_repo.find_all()
 
 
-def board() -> dict:
-    """Approved memes, best first. Titles stay private for now (file names and captions can contain
-    names); the field stays, empty, so pages that are already open keep working."""
-    memes = [{**_meme(m, "/api/media"), "title": ""} for m in _raw_all() if m.get("status") == "approved"]
-    memes.sort(key=lambda m: (-m["rating"], m["created_at"]))
-    db = client()
-    duel = db.get(key("memes", "last_duel"))
-    return {
-        "memes": memes,
-        "votes": int(db.get(key("memes", "votes")) or 0),
-        "last_duel": json.loads(duel) if duel else None,
-    }
+def board() -> Scoreboard:
+    """Approved memes, best first."""
+    approved = [meme for meme in _all() if meme.status == "approved"]
+    approved.sort(key=lambda meme: (-round(meme.rating, 1), meme.created_at))
+    return Scoreboard(memes=approved, votes=memes_repo.votes(), last_duel=memes_repo.last_duel())
 
 
-def all_for_admin() -> list[dict]:
-    memes = [_meme(m, "/api/admin/media") for m in _raw_all()]
-    return sorted(memes, key=lambda m: -m["created_at"])
+def all_for_admin() -> list[MemeRecord]:
+    """Every meme whatever its status, newest first."""
+    return sorted(_all(), key=lambda meme: -meme.created_at)
 
 
-def get_for_admin(meme_id: str) -> dict | None:
-    raw = client().hgetall(key("meme", meme_id))
-    return _meme(raw, "/api/admin/media") if raw else None
-
-
-def is_public_image(name: str) -> bool:
-    return any(m.get("image") == name and m.get("status") == "approved" for m in _raw_all())
+def uploads() -> list[MemeRecord]:
+    """Memes that people or the team uploaded (without the starter memes), newest first."""
+    return [meme for meme in all_for_admin() if not meme.id.startswith("seed-")]
 
 
 def pending_count() -> int:
-    return sum(1 for m in _raw_all() if m.get("status") == "pending")
+    return sum(1 for meme in _all() if meme.status == "pending")
 
 
-def raw_uploads() -> list[dict]:
-    """Memes that people or the team uploaded (without the starter memes)."""
-    return [m for m in _raw_all() if not m["id"].startswith("seed-")]
+def require(meme_id: str) -> MemeRecord:
+    meme = memes_repo.find(meme_id)
+    if meme is None:
+        raise NotFound("Meme not found")
+    return meme
 
 
-def add(title: str, image_name: str, status: str) -> dict:
+def add(title: str, image: str, status: Status) -> MemeRecord:
     seed()
-    db = client()
-    meme_id = f"m{db.incr(key('seq', 'meme'))}"
-    pipe = db.pipeline()
-    pipe.hset(key("meme", meme_id), mapping=_record(meme_id, title, image_name, status, now_ms()))
-    pipe.sadd(key("memes"), meme_id)
-    pipe.execute()
-    return get_for_admin(meme_id)
+    meme = MemeRecord(id=memes_repo.next_id(), title=title, image=image, status=status, created_at=now_ms())
+    memes_repo.add([meme])
+    return meme
 
 
-def update(meme_id: str, changes: dict) -> dict | None:
-    if not client().exists(key("meme", meme_id)):
-        return None
-    fields = {k: v for k, v in changes.items() if v is not None}
-    if fields:
-        client().hset(key("meme", meme_id), mapping=fields)
-    return get_for_admin(meme_id)
+def update(meme_id: str, title: str | None = None, status: Status | None = None) -> MemeRecord:
+    """Changes the given fields; None leaves a field as it is."""
+    require(meme_id)
+    memes_repo.update(meme_id, title, status)
+    return require(meme_id)
 
 
-def delete(meme_id: str) -> bool:
-    db = client()
-    raw = db.hgetall(key("meme", meme_id))
-    if not raw:
+def delete(meme_id: str) -> None:
+    meme = require(meme_id)
+    memes_repo.delete(meme_id)
+    media.remove(meme.image)
+
+
+def public_picture(name: str) -> Path:
+    """The file of an uploaded picture, only once its meme is approved."""
+    path = media.path_of(name)
+    if path is None or not any(meme.image == name and meme.status == "approved" for meme in _all()):
+        raise NotFound("Picture not found")
+    return path
+
+
+# ---------- voting ----------
+
+
+def vote(winner_id: str, loser_id: str, voter_id: str) -> bool:
+    """Counts a vote. False: this device already voted on this pair."""
+    challenges.ensure_active("memes")
+    standings = _standings(winner_id, loser_id)
+    if not memes_repo.remember_vote(voter_id, winner_id, loser_id, VOTE_MEMORY_SECONDS):
         return False
-    pipe = db.pipeline()
-    pipe.delete(key("meme", meme_id))
-    pipe.srem(key("memes"), meme_id)
-    pipe.execute()
-    media.remove(raw.get("image", ""))
+    duel = memes_repo.record_duel(winner_id, loser_id, partial(elo.settle, winner_id, loser_id, standings=standings))
+    if duel is None:  # deleted in the meantime
+        raise NotFound("Meme not found")
     return True
 
 
-def _rank(meme_id: str, ratings: dict[str, float]) -> int:
-    return sum(1 for r in ratings.values() if r > ratings[meme_id])
-
-
-def vote(winner_id: str, loser_id: str, voter_id: str) -> bool | None:
-    """Counts a vote. False: this device already voted on this pair. None: unknown meme."""
-    if winner_id == loser_id:
-        return None
-    ratings = {m["id"]: float(m["rating"]) for m in _raw_all() if m.get("status") == "approved"}
-    if winner_id not in ratings or loser_id not in ratings:
-        return None
-
-    db = client()
-    first, second = sorted([winner_id, loser_id])
-    marker = key("voted", voter_id, first, second)
-    if not db.set(marker, "1", nx=True, ex=VOTE_MEMORY_SECONDS):
-        return False
-
-    winner_key, loser_key = key("meme", winner_id), key("meme", loser_id)
-    with db.pipeline() as pipe:
-        while True:  # retried if someone else votes on the same memes at the same moment
-            try:
-                pipe.watch(winner_key, loser_key)
-                winner = pipe.hget(winner_key, "rating")
-                loser = pipe.hget(loser_key, "rating")
-                if winner is None or loser is None:  # deleted in the meantime
-                    return None
-                expected = 1 / (1 + 10 ** ((float(loser) - float(winner)) / 400))
-                gain = K_FACTOR * (1 - expected)
-                before = {**ratings, winner_id: float(winner), loser_id: float(loser)}
-                after = {**before, winner_id: float(winner) + gain, loser_id: float(loser) - gain}
-                duel = {
-                    "winner": winner_id,
-                    "loser": loser_id,
-                    "at": now_ms(),
-                    "rose": max(_rank(winner_id, before) - _rank(winner_id, after), 0),
-                }
-                pipe.multi()
-                pipe.hset(winner_key, "rating", after[winner_id])
-                pipe.hset(loser_key, "rating", after[loser_id])
-                pipe.hincrby(winner_key, "wins", 1)
-                pipe.hincrby(winner_key, "duels", 1)
-                pipe.hincrby(loser_key, "duels", 1)
-                pipe.incr(key("memes", "votes"))
-                pipe.set(key("memes", "last_duel"), json.dumps(duel))
-                pipe.execute()
-                return True
-            except redis.WatchError:
-                continue
+def _standings(winner_id: str, loser_id: str) -> dict[str, float]:
+    """The ratings of all approved memes. Both memes of the duel must be among them."""
+    ratings = {meme.id: meme.rating for meme in _all() if meme.status == "approved"}
+    if winner_id == loser_id or winner_id not in ratings or loser_id not in ratings:
+        raise NotFound("Meme not found")
+    return ratings

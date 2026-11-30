@@ -7,20 +7,22 @@ Uploaded pictures are files in DATA_DIR/uploads and are not part of the dump.
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.services.db import PREFIX, client
+from app.repositories.db import PREFIX, Valkey, client
 
-READ = {
+READ: dict[str, Callable[[Valkey, str], object]] = {
     "string": lambda db, k: db.get(k),
     "hash": lambda db, k: db.hgetall(k),
     "set": lambda db, k: sorted(db.smembers(k)),
     "zset": lambda db, k: db.zrange(k, 0, -1, withscores=True),
     "list": lambda db, k: db.lrange(k, 0, -1),
 }
-WRITE = {
+WRITE: dict[str, Callable[[Valkey, str, Any], object]] = {
     "string": lambda db, k, v: db.set(k, v),
     "hash": lambda db, k, v: db.hset(k, mapping=v),
     "set": lambda db, k, v: db.sadd(k, *v),
@@ -29,9 +31,9 @@ WRITE = {
 }
 
 
-def dump() -> dict:
+def dump() -> dict[str, list[object]]:
     db = client()
-    data = {}
+    data: dict[str, list[object]] = {}
     for k in db.scan_iter(f"{PREFIX}*"):
         if k.startswith(f"{PREFIX}voted:"):
             continue  # short-lived duplicate-vote markers
@@ -40,7 +42,7 @@ def dump() -> dict:
     return data
 
 
-def restore(data: dict) -> None:
+def restore(data: dict[str, list[Any]]) -> None:
     db = client()
     old = list(db.scan_iter(f"{PREFIX}*"))
     if old:

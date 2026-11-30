@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends
 
 from app.api.rate_limit import limit
-from app.api.routes.challenges import ensure_active
+from app.models.coffee import CoffeeTally
 from app.schemas.coffee import CoffeeStats
 from app.services import coffee
 
@@ -12,16 +12,15 @@ admin = APIRouter(prefix="/admin", tags=["admin"])
 
 
 @public.get("/coffee", response_model=CoffeeStats)
-def get_coffee() -> dict:
+def get_coffee() -> CoffeeTally:
     return coffee.stats()
 
 
 @public.post("/coffee", status_code=201, response_model=CoffeeStats, dependencies=[Depends(limit("coffee", 40))])
-def count_coffee() -> dict:
-    ensure_active("coffee")
+def count_coffee() -> CoffeeTally:
     return coffee.add()
 
 
 @admin.delete("/coffee/latest", response_model=CoffeeStats)
-def remove_latest_coffee() -> dict:
+def remove_latest_coffee() -> CoffeeTally:
     return coffee.remove_latest()

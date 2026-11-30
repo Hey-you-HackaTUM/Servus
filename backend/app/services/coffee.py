@@ -1,28 +1,38 @@
 """Coffee counter: one timestamp per cup."""
 
 from app.config import settings
-from app.services.db import client, key, now_ms
+from app.helpers import now_ms
+from app.models.coffee import CoffeeTally
+from app.repositories import coffee as coffee_repo
+from app.services import challenges
 
 HOUR_MS = 3_600_000
 
 
-def stats() -> dict:
-    cups = [int(t) for t in client().lrange(key("coffee", "cups"), 0, -1)]
+def cups_per_hour(cups: list[int], start: int, end: int, now: int) -> list[int]:
+    """One bar per hour from `start` until now, at most until `end` (all in milliseconds).
+    Cups before or after the event land in the first or last bar."""
+    last = max((min(now, end - 1) - start) // HOUR_MS, 0)
+    hours = [0] * (last + 1)
+    for cup in cups:
+        hours[min(max((cup - start) // HOUR_MS, 0), last)] += 1
+    return hours
+
+
+def stats() -> CoffeeTally:
+    cups = coffee_repo.cups()
     start = int(settings.event_start.timestamp() * 1000)
     end = int(settings.event_end.timestamp() * 1000)
-    last = max((min(now_ms(), end - 1) - start) // HOUR_MS, 0)
-    hours = [0] * (last + 1)
-    for cup in cups:  # cups before or after the event land in the first or last bar
-        hours[min(max((cup - start) // HOUR_MS, 0), last)] += 1
-    return {"total": len(cups), "hours": hours}
+    return CoffeeTally(total=len(cups), hours=cups_per_hour(cups, start, end, now_ms()))
 
 
-def add() -> dict:
-    client().rpush(key("coffee", "cups"), now_ms())
+def add() -> CoffeeTally:
+    challenges.ensure_active("coffee")
+    coffee_repo.add(now_ms())
     return stats()
 
 
-def remove_latest() -> dict:
+def remove_latest() -> CoffeeTally:
     """For the quest desk: takes back a mistaken or test tap."""
-    client().rpop(key("coffee", "cups"))
+    coffee_repo.remove_latest()
     return stats()

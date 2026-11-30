@@ -5,10 +5,11 @@ import json
 import logging
 
 import anthropic
+from anthropic.types.beta import BetaImageBlockParam, BetaTextBlockParam, BetaUserMessageParam
 from pydantic import BaseModel
 
 from app.config import settings
-from app.schemas.moderation import AiDecision, Category
+from app.models.review import AiDecision, Category
 
 log = logging.getLogger(__name__)
 
@@ -77,13 +78,14 @@ def check(kind: str, text: str, image: bytes | None = None) -> Verdict:
     """Never raises: whatever goes wrong, the result is "unsure" and a person decides."""
     if not enabled():
         return _unsure("The AI check is not set up.")
-    content: list[dict] = []
+    content: list[BetaImageBlockParam | BetaTextBlockParam] = []
     if image is not None:
         data = base64.standard_b64encode(image).decode()
         content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}})
     label = "Compliment" if kind == "compliment" else "Meme (title below, may be empty; also judge the picture)"
     # as JSON, so the submission cannot pretend to be part of the instructions
     content.append({"type": "text", "text": f"{label}:\n{json.dumps({'submission': text}, ensure_ascii=False)}"})
+    message: BetaUserMessageParam = {"role": "user", "content": content}
 
     try:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=60.0, max_retries=2)
@@ -91,7 +93,7 @@ def check(kind: str, text: str, image: bytes | None = None) -> Verdict:
             model=settings.moderation_model,
             max_tokens=8000,
             system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": content}],
+            messages=[message],
             output_format=Verdict,
             output_config={"effort": "low"},
             # if the model itself declines a request, the API retries on a fallback model

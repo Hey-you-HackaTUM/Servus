@@ -1,16 +1,10 @@
 """Shapes that several parts of the API share."""
 
-from typing import Literal
-
 from pydantic import BaseModel
 
-Status = Literal["pending", "approved", "rejected"]
+from app.models.common import Status
 
 MAX_TITLE = 60
-
-
-def one_line(value: str) -> str:
-    return " ".join(value.split())
 
 
 class Accepted(BaseModel):

@@ -6,7 +6,10 @@ can change at any time, so a sticker never has to be reprinted.
 
 import secrets
 
-from app.services.db import client, get_all, key, now_ms
+from app.errors import CodeTaken, NotFound
+from app.helpers import now_ms
+from app.models.tag import TagRecord
+from app.repositories import tags as tags_repo
 
 # No 0/O and 1/I, so a code can be read off a sticker and typed in by hand.
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -31,83 +34,60 @@ SEED_TAGS = [
 ]
 
 
-def _create(code: str, quest: str, label: str, created_at: int) -> bool:
-    db = client()
-    # "id" doubles as the lock: only the first writer of a code wins
-    if not db.hsetnx(key("tag", code), "id", code):
-        return False
-    pipe = db.pipeline()
-    pipe.hset(
-        key("tag", code),
-        mapping={"quest": quest, "label": label, "active": "1", "scans": 0, "created_at": created_at},
-    )
-    pipe.sadd(key("tags"), code)
-    pipe.execute()
-    return True
-
-
 def seed() -> None:
-    if client().set(key("tags", "seeded"), "1", nx=True):
+    if tags_repo.mark_seeded():
         for code, quest, label in SEED_TAGS:
-            _create(code, quest, label, 0)
+            tags_repo.create(code, quest, label, 0)
 
 
-def _tag(raw: dict) -> dict:
-    return {
-        "id": raw["id"],
-        "quest": raw["quest"],
-        "label": raw.get("label", ""),
-        "active": raw.get("active") == "1",
-        "created_at": int(raw.get("created_at", 0)),
-        "scans": int(raw.get("scans", 0)),
-        "last_scan": int(raw["last_scan"]) if raw.get("last_scan") else None,
-    }
-
-
-def list_tags(quest: str | None = None) -> list[dict]:
+def list_tags(quest: str | None = None) -> list[TagRecord]:
+    """All stickers, or those of one quest, newest first."""
     seed()
-    tags = [_tag(t) for t in get_all([key("tag", c) for c in client().smembers(key("tags"))]) if "quest" in t]
-    return sorted((t for t in tags if not quest or t["quest"] == quest), key=lambda t: (-t["created_at"], t["id"]))
+    tags = [tag for tag in tags_repo.find_all() if not quest or tag.quest == quest]
+    return sorted(tags, key=lambda tag: (-tag.created_at, tag.id))
 
 
-def get_tag(code: str) -> dict | None:
+def get_tag(code: str) -> TagRecord | None:
     seed()
-    raw = client().hgetall(key("tag", code.upper()))
-    return _tag(raw) if "quest" in raw else None
+    return tags_repo.find(code.upper())
 
 
-def create_tag(quest: str, label: str, code: str | None = None) -> dict | None:
-    """Returns None if the wished-for code is taken or reserved."""
+def require_tag(code: str) -> TagRecord:
+    tag = get_tag(code)
+    if tag is None:
+        raise NotFound("Unknown sticker")
+    return tag
+
+
+def active_tag(code: str) -> TagRecord:
+    """What a phone may learn after scanning: paused stickers look like unknown ones."""
+    tag = get_tag(code)
+    if tag is None or not tag.active:
+        raise NotFound("This sticker is not active")
+    return tag
+
+
+def create_tag(quest: str, label: str, code: str | None = None) -> TagRecord:
+    """With `code`: a sticker with exactly that code, if it is free. Without: a random code."""
     seed()
     if code:
         code = code.upper()
-        if code in RESERVED or not _create(code, quest, label, now_ms()):
-            return None
-        return get_tag(code)
+        if code in RESERVED or not tags_repo.create(code, quest, label, now_ms()):
+            raise CodeTaken("This code is taken or reserved")
+        return require_tag(code)
     while True:
         code = "".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH))
-        if code not in RESERVED and _create(code, quest, label, now_ms()):
-            return get_tag(code)
+        if code not in RESERVED and tags_repo.create(code, quest, label, now_ms()):
+            return require_tag(code)
 
 
-def update_tag(code: str, changes: dict) -> dict | None:
-    if get_tag(code) is None:
-        return None
-    fields = {k: v for k, v in changes.items() if k in ("quest", "label", "active") and v is not None}
-    if "active" in fields:
-        fields["active"] = "1" if fields["active"] else "0"
-    if fields:
-        client().hset(key("tag", code.upper()), mapping=fields)
-    return get_tag(code)
+def update_tag(code: str, quest: str | None = None, label: str | None = None, active: bool | None = None) -> TagRecord:
+    """Changes the given fields; None leaves a field as it is."""
+    tag = require_tag(code)
+    tags_repo.update(tag.id, quest, label, active)
+    return require_tag(code)
 
 
-def add_scan(code: str) -> bool:
+def add_scan(code: str) -> None:
     """Counts a scan. Nothing about the person is stored: no IP, no device, no location."""
-    tag = get_tag(code)
-    if tag is None or not tag["active"]:
-        return False
-    pipe = client().pipeline()
-    pipe.hincrby(key("tag", code.upper()), "scans", 1)
-    pipe.hset(key("tag", code.upper()), "last_scan", now_ms())
-    pipe.execute()
-    return True
+    tags_repo.count_scan(active_tag(code).id, now_ms())

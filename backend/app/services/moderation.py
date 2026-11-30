@@ -3,166 +3,158 @@
 Every submission is queued for the AI check. Each verdict and each decision by the team is
 logged, so city staff can see everything and step in at any time. A decision by a person
 always wins: the AI never changes an item that a person has decided.
-
-    hy:review:<kind>:<id>       hash   AI verdict and the current decision
-    hy:reviewlog:<kind>:<id>    list   history, oldest first
-    hy:moderation:queue         list   "<kind>:<id>" waiting for the AI check
-    hy:moderation:processing    list   being checked right now
-    hy:moderation:mode          string "auto" or "suggest"
 """
 
-import json
 import logging
 import threading
+from contextlib import suppress
+from dataclasses import dataclass
+from typing import cast
 
 from app.config import settings
+from app.errors import NotFound
+from app.helpers import now_ms
+from app.models.common import Status
+from app.models.review import Actor, AiAdvice, AiSetup, HistoryEntry, Kind, Mode, ReviewedItem, ReviewOverview
+from app.repositories import compliments as compliments_repo
+from app.repositories import memes as memes_repo
+from app.repositories import reviews
 from app.services import ai_check, compliments, media, memes
-from app.services.db import client, key, now_ms
 
 log = logging.getLogger(__name__)
 
-QUEUE = ("moderation", "queue")
-PROCESSING = ("moderation", "processing")
+
+@dataclass(frozen=True, slots=True)
+class _Submission:
+    """What a review needs to know about an item, whatever its kind."""
+
+    text: str  # the compliment, or the title of a meme
+    status: Status
+    image: str | None  # the stored picture of a meme
 
 
-def mode() -> str:
-    return client().get(key("moderation", "mode")) or "auto"
+def _find(kind: Kind, item_id: str) -> _Submission | None:
+    if kind == "compliment":
+        compliment = compliments_repo.find(item_id)
+        return _Submission(compliment.text, compliment.status, None) if compliment else None
+    meme = memes_repo.find(item_id)
+    return _Submission(meme.title, meme.status, meme.image) if meme else None
 
 
-def set_mode(value: str) -> None:
-    client().set(key("moderation", "mode"), value)
+def _set_status(kind: Kind, item_id: str, status: Status, text: str | None = None) -> None:
+    if kind == "compliment":
+        compliments.set_status(item_id, status, text)
+        return
+    with suppress(NotFound):  # deleted a moment ago: nothing left to change
+        memes.update(item_id, title=text, status=status)
 
 
-def ai_status() -> dict:
-    return {"enabled": ai_check.enabled(), "mode": mode(), "model": settings.moderation_model}
+def _log(kind: Kind, item_id: str, by: Actor, action: str, note: str = "") -> None:
+    reviews.log(kind, item_id, HistoryEntry(at=now_ms(), by=by, action=action, note=note))
 
 
-def _log(kind: str, item_id: str, by: str, action: str, note: str = "") -> None:
-    entry = {"at": now_ms(), "by": by, "action": action, "note": note}
-    client().rpush(key("reviewlog", kind, item_id), json.dumps(entry))
+# ---------- settings ----------
 
 
-def submitted(kind: str, item_id: str, by: str = "visitor") -> None:
+def set_mode(value: Mode) -> None:
+    reviews.set_mode(value)
+
+
+def ai_status() -> AiSetup:
+    return AiSetup(enabled=ai_check.enabled(), mode=reviews.mode(), model=settings.moderation_model)
+
+
+# ---------- what people do ----------
+
+
+def submitted(kind: Kind, item_id: str, by: Actor = "visitor") -> None:
     """A new submission: log it and, for visitors, queue the AI check."""
     _log(kind, item_id, by, "submitted")
     if by == "visitor" and ai_check.enabled():
-        _enqueue(kind, item_id)
+        reviews.enqueue(kind, item_id)
 
 
-def _enqueue(kind: str, item_id: str) -> None:
-    client().hset(key("review", kind, item_id), "checking", "1")
-    client().lpush(key(*QUEUE), f"{kind}:{item_id}")
-
-
-def _get(kind: str, item_id: str) -> dict | None:
-    if kind == "compliment":
-        return compliments.get(item_id)
-    return client().hgetall(key("meme", item_id)) or None
-
-
-def _set_status(kind: str, item_id: str, status: str, text: str | None = None) -> None:
-    if kind == "compliment":
-        compliments.set_status(item_id, status, text)
-    else:
-        memes.update(item_id, {"status": status, "title": text})
-
-
-def decide(kind: str, item_id: str, status: str, text: str | None = None) -> bool:
+def decide(kind: Kind, item_id: str, status: Status, text: str | None = None) -> None:
     """A decision by the team. Rejected items stay visible in the quest desk."""
-    record = _get(kind, item_id)
-    if record is None:
-        return False
-    old_text = record.get("text" if kind == "compliment" else "title", "")
+    submission = _find(kind, item_id)
+    if submission is None:
+        raise NotFound("Not found")
     # marked before the change, so a running AI check cannot override it
-    client().hset(
-        key("review", kind, item_id),
-        mapping={"decided_by": "team", "decided_at": now_ms(), "checking": "0"},
-    )
+    reviews.team_decided(kind, item_id, now_ms())
     _set_status(kind, item_id, status, text)
-    edited = text is not None and text != old_text
+    edited = text is not None and text != submission.text
     _log(kind, item_id, "team", status, "text edited" if edited else "")
-    return True
 
 
-def recheck(kind: str, item_id: str) -> bool:
+def recheck(kind: Kind, item_id: str) -> None:
     """Asks the AI again. The advice is stored; a decision by the team stays as it is."""
-    if _get(kind, item_id) is None:
-        return False
+    if _find(kind, item_id) is None:
+        raise NotFound("Not found")
     _log(kind, item_id, "team", "asked the AI to check again")
-    _enqueue(kind, item_id)
-    return True
+    reviews.enqueue(kind, item_id)
 
 
-def forget(kind: str, item_id: str) -> None:
-    """The item was deleted for good: remove its history too."""
-    client().delete(key("review", kind, item_id), key("reviewlog", kind, item_id))
+# ---------- the AI check ----------
 
 
-def process(kind: str, item_id: str) -> None:
+def process(kind: Kind, item_id: str) -> None:
     """Runs the AI check for one item and applies the result where that is allowed."""
-    record = _get(kind, item_id)
-    if record is None:
+    submission = _find(kind, item_id)
+    if submission is None:
         return
-    text = record.get("text" if kind == "compliment" else "title", "")
-    image = None
-    verdict = None
-    if kind == "meme":
-        path = media.path_of(record.get("image", ""))
-        if path is None:
-            verdict = ai_check.Verdict(decision="unsure", category="unavailable", reason="Picture not found.")
-        else:
-            image = path.read_bytes()
-    verdict = verdict or ai_check.check(kind, text, image)
-
-    review = key("review", kind, item_id)
-    db = client()
-    if _get(kind, item_id) is None:  # deleted while the AI was looking
+    verdict = _assess(kind, submission)
+    if _find(kind, item_id) is None:  # deleted while the AI was looking
         return
-    db.hset(
-        review,
-        mapping={
-            "ai_decision": verdict.decision,
-            "ai_category": verdict.category,
-            "ai_reason": verdict.reason,
-            "ai_model": f"{settings.moderation_model} · rules {ai_check.POLICY_VERSION}",
-            "ai_checked_at": now_ms(),
-            "checking": "0",
-        },
-    )
+    reviews.ai_advised(kind, item_id, _advice(verdict))
     _log(kind, item_id, "ai", f"advised: {verdict.decision}", verdict.reason)
-
-    clear = verdict.decision in ("approve", "reject")
-    still_open = db.hget(review, "decided_by") is None and _get(kind, item_id).get("status") == "pending"
-    if clear and still_open and mode() == "auto":
-        status = "approved" if verdict.decision == "approve" else "rejected"
-        db.hset(review, mapping={"decided_by": "ai", "decided_at": now_ms()})
+    if _ai_may_decide(kind, item_id, verdict):
+        status: Status = "approved" if verdict.decision == "approve" else "rejected"
+        reviews.ai_decided(kind, item_id, now_ms())
         _set_status(kind, item_id, status)
         _log(kind, item_id, "ai", status)
 
 
+def _assess(kind: Kind, submission: _Submission) -> ai_check.Verdict:
+    if kind == "compliment":
+        return ai_check.check(kind, submission.text)
+    path = media.path_of(submission.image or "")
+    if path is None:
+        return ai_check.Verdict(decision="unsure", category="unavailable", reason="Picture not found.")
+    return ai_check.check(kind, submission.text, path.read_bytes())
+
+
+def _advice(verdict: ai_check.Verdict) -> AiAdvice:
+    return AiAdvice(
+        decision=verdict.decision,
+        category=verdict.category,
+        reason=verdict.reason,
+        model=f"{settings.moderation_model} · rules {ai_check.POLICY_VERSION}",
+        checked_at=now_ms(),
+    )
+
+
+def _ai_may_decide(kind: Kind, item_id: str, verdict: ai_check.Verdict) -> bool:
+    """Only clear cases, only in automatic mode, and never after a person has decided."""
+    submission = _find(kind, item_id)
+    clear = verdict.decision in ("approve", "reject")
+    still_open = not reviews.is_decided(kind, item_id) and submission is not None and submission.status == "pending"
+    return clear and still_open and reviews.mode() == "auto"
+
+
 def process_next() -> bool:
     """Takes one job from the queue. False if there was none."""
-    db = client()
-    source, target = key(*QUEUE), key(*PROCESSING)
-    job = db.lmove(source, target, "RIGHT", "LEFT")
+    job = reviews.take_job()
     if job is None:
         return False
     kind, item_id = job.split(":", 1)
     try:
-        process(kind, item_id)
+        process(cast(Kind, kind), item_id)
     except Exception:
         # back into the queue, so the item doesn't stay "checking" until the next restart
-        db.lrem(target, 1, job)
-        db.lpush(source, job)
+        reviews.put_job_back(job)
         raise
-    db.lrem(target, 1, job)
+    reviews.finish_job(job)
     return True
-
-
-def requeue_unfinished() -> None:
-    """After a restart: checks that were interrupted run again."""
-    while client().lmove(key(*PROCESSING), key(*QUEUE), "RIGHT", "RIGHT"):
-        pass
 
 
 def _work(stop: threading.Event, ready: threading.Event, recover: bool) -> None:
@@ -171,7 +163,7 @@ def _work(stop: threading.Event, ready: threading.Event, recover: bool) -> None:
             if recover:
                 # Only one worker does this, before any worker takes a job. Otherwise a
                 # job that another worker is busy with would be checked a second time.
-                requeue_unfinished()
+                reviews.requeue_unfinished()
                 recover = False
                 ready.set()
             if not ready.wait(1):
@@ -192,36 +184,30 @@ def start_workers(count: int = 2) -> threading.Event:
     return stop
 
 
-def _item(kind: str, record: dict, text: str, image: str | None) -> dict:
-    db = client()
-    review = db.hgetall(key("review", kind, record["id"]))
-    ai = None
-    if review.get("ai_decision"):
-        ai = {
-            "decision": review["ai_decision"],
-            "category": review["ai_category"],
-            "reason": review["ai_reason"],
-            "model": review["ai_model"],
-            "checked_at": int(review["ai_checked_at"]),
-        }
-    return {
-        "kind": kind,
-        "id": record["id"],
-        "text": text,
-        "image": image,
-        "status": record["status"],
-        "created_at": record["created_at"],
-        "checking": review.get("checking") == "1",
-        "ai": ai,
-        "decided_by": review.get("decided_by"),
-        "decided_at": int(review["decided_at"]) if review.get("decided_at") else None,
-        "history": [json.loads(e) for e in db.lrange(key("reviewlog", kind, record["id"]), 0, -1)],
-    }
+# ---------- what the quest desk sees ----------
 
 
-def overview() -> dict:
-    uploads = {m["id"] for m in memes.raw_uploads()}
-    items = [_item("compliment", c, c["text"], None) for c in compliments.for_moderation()]
-    items += [_item("meme", m, m["title"], m["src"]) for m in memes.all_for_admin() if m["id"] in uploads]
-    items.sort(key=lambda i: -i["created_at"])
-    return {"ai": ai_status(), "items": items}
+def overview() -> ReviewOverview:
+    """Everything submitted, newest first, with the AI's advice and the history of each item."""
+    items = [
+        _reviewed("compliment", compliment.id, compliment.text, None, compliment.status, compliment.created_at)
+        for compliment in compliments.for_moderation()
+    ]
+    items += [
+        _reviewed("meme", meme.id, meme.title, meme.image, meme.status, meme.created_at) for meme in memes.uploads()
+    ]
+    items.sort(key=lambda item: -item.created_at)
+    return ReviewOverview(ai=ai_status(), items=items)
+
+
+def _reviewed(kind: Kind, item_id: str, text: str, image: str | None, status: Status, created_at: int) -> ReviewedItem:
+    return ReviewedItem(
+        kind=kind,
+        id=item_id,
+        text=text,
+        image=image,
+        status=status,
+        created_at=created_at,
+        review=reviews.find(kind, item_id),
+        history=reviews.history(kind, item_id),
+    )

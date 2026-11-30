@@ -1,10 +1,7 @@
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.models.challenge import Slug
 from app.schemas.common import MAX_TITLE
-
-Slug = Literal["memes", "coffee", "compliments"]
 
 
 class Challenge(BaseModel):
