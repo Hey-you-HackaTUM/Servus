@@ -1,7 +1,7 @@
 import { distance } from '../domain/geo'
 import type { LatLng } from '../domain/geo'
 import type { StickerSpot } from '../domain/quest'
-import type { OpenPoint } from './useOpenData'
+import type { OpenPoint } from './openData'
 
 /** What a place is called while it is just a pin on the map. An address lookup may replace this name. */
 export const PINNED_PLACE = 'Pinned place'

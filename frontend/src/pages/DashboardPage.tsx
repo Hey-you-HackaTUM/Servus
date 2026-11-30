@@ -4,7 +4,7 @@ import { useChallenges } from '../hooks/useChallenges'
 import { useDesk } from '../hooks/useDesk'
 import { useDeskMode } from '../hooks/useDeskMode'
 import { useDeskSimulation } from '../hooks/useDeskSimulation'
-import { useOpenData } from '../lib/useOpenData'
+import { useOpenData } from '../hooks/useOpenData'
 import './dashboard.css'
 
 /** The quest desk of the city: the working tool for staff, or the full-screen live display. */

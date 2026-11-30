@@ -1,17 +1,7 @@
-import type { FeatureCollection, MultiPolygon } from 'geojson'
 import { useEffect, useState } from 'react'
+import type { OpenData } from '../lib/openData'
 
-// Static snapshots of City of Munich open data, created by backend/scripts/fetch_open_data.py.
-
-export type DistrictProps = { id: string; name: string }
-export type OpenPoint = { name: string; lat: number; lng: number; district?: string }
-
-export type OpenData = {
-  districts: FeatureCollection<MultiPolygon, DistrictProps> | null
-  ratschbankerl: OpenPoint[]
-  fountains: OpenPoint[]
-}
-
+/** Loads the open-data snapshots once. Until they are there (or if they fail), the lists are empty. */
 export function useOpenData(): OpenData {
   const [data, setData] = useState<OpenData>({ districts: null, ratschbankerl: [], fountains: [] })
 

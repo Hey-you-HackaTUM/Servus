@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolveTag } from '../../api/generated/tags/tags'
-import { countScan } from '../../api/tags'
+import { countScan } from '../../lib/countScan'
 import { ApiError } from '../../api/http'
 import type { Quest } from '../../domain/quest'
 import { Icon } from '../../lib/icons'

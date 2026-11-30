@@ -1,6 +1,6 @@
 import type { Moment } from '../../domain/quest'
 import type { DeskSimulation } from '../../hooks/useDeskSimulation'
-import type { OpenData } from '../../lib/useOpenData'
+import type { OpenData } from '../../lib/openData'
 import { districtCompletions } from '../../mocks/dashboardData'
 import { Display } from './Display'
 import { QuestMap } from './QuestMap'

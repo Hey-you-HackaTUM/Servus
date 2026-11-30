@@ -2,36 +2,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { addMeme, useDeleteMeme, useListMemes, useUpdateMeme } from '../../api/generated/admin/admin'
-import type { AdminMeme } from '../../api/generated/model'
 import { ApiError, DESK_HEADERS } from '../../api/http'
 import { POLL_MEDIUM_MS } from '../../api/polling'
+import { droppedFiles } from '../../lib/droppedFiles'
 import { PICTURE_TYPES, shrinkImage } from '../../lib/image'
 import { Icon } from '../../lib/icons'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../lib/messages'
+import { MemeRow } from './MemeRow'
 
 const PICTURE = /\.(jpe?g|png|webp|gif)$/i
-
-
-/** All files inside dropped folders (and dropped files). Must start inside the drop event. */
-async function droppedFiles(items: DataTransferItemList): Promise<File[]> {
-  const entries = [...items].map((item) => item.webkitGetAsEntry()).filter((e): e is FileSystemEntry => e !== null)
-  const files: File[] = []
-  const walk = async (entry: FileSystemEntry): Promise<void> => {
-    if (entry.isFile) {
-      files.push(await new Promise<File>((ok, fail) => (entry as FileSystemFileEntry).file(ok, fail)))
-    } else if (entry.isDirectory) {
-      const reader = (entry as FileSystemDirectoryEntry).createReader()
-      // a folder is read in batches (about 100 entries each) until an empty batch comes back
-      for (;;) {
-        const batch = await new Promise<FileSystemEntry[]>((ok, fail) => reader.readEntries(ok, fail))
-        if (batch.length === 0) break
-        for (const child of batch) await walk(child)
-      }
-    }
-  }
-  for (const entry of entries) await walk(entry)
-  return files
-}
 
 /** All memes of the battle: add new ones at any time (single pictures or whole folders), approve or remove them. */
 export function MemeManager() {
@@ -138,37 +117,5 @@ export function MemeManager() {
         ))}
       </ul>
     </section>
-  )
-}
-
-type RowProps = { meme: AdminMeme; onApprove: () => void; onDelete: () => void }
-
-/** One meme. No title for now: titles could carry names, so they are neither shown nor asked for. */
-function MemeRow({ meme, onApprove, onDelete }: RowProps) {
-  return (
-    <li className={meme.status === 'pending' ? 'is-pending' : ''}>
-      <a href={meme.src} target="_blank" rel="noreferrer">
-        <img src={meme.src} alt="" loading="lazy" />
-      </a>
-      <div>
-        <small>
-          {meme.status === 'pending'
-            ? 'Waiting for your OK'
-            : meme.status === 'rejected'
-              ? 'Rejected, not public (details in Moderation)'
-              : `${meme.duels} duels · ${meme.wins} won · score ${Math.round(meme.rating)}`}
-        </small>
-        <span>
-          {meme.status !== 'approved' && (
-            <button type="button" className="btn btn-primary btn-small" onClick={onApprove}>
-              Approve
-            </button>
-          )}
-          <button type="button" className="btn btn-quiet btn-small" onClick={onDelete}>
-            Delete
-          </button>
-        </span>
-      </div>
-    </li>
   )
 }

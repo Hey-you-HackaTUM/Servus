@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import '../pages/dashboard.css'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { PhoneOverview } from '../pages/PhoneOverview'
 import { ScreenPage } from '../pages/ScreenPage'
 
@@ -7,12 +7,6 @@ import { ScreenPage } from '../pages/ScreenPage'
 const PHONE = '(max-width: 820px), (orientation: portrait)'
 
 export default function ScreenRoute() {
-  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches)
-  useEffect(() => {
-    const query = window.matchMedia(PHONE)
-    const update = () => setPhone(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
+  const phone = useMediaQuery(PHONE)
   return phone ? <PhoneOverview /> : <ScreenPage />
 }

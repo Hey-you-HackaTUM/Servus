@@ -1,21 +1,19 @@
-import L from 'leaflet'
 import type { Feature, MultiPolygon } from 'geojson'
 import type { Layer, LeafletEvent, LeafletMouseEvent, Marker as LeafletMarker, Path } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { maplibreGL } from '@maplibre/maplibre-gl-leaflet'
-import { setWorkerUrl } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { useEffect, useRef } from 'react'
-import { Circle, GeoJSON, MapContainer, Marker, Pane, Popup, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { Circle, GeoJSON, MapContainer, Marker, Pane, Tooltip, ZoomControl } from 'react-leaflet'
 import { MUNICH_CENTER } from '../../domain/geo'
 import type { LatLng } from '../../domain/geo'
 import type { Moment, Quest, StickerSpot } from '../../domain/quest'
 import { formatFull } from '../../lib/format'
-import { Icon } from '../../lib/icons'
-import type { DistrictProps, OpenData, OpenPoint } from '../../lib/useOpenData'
+import type { DistrictProps, OpenData } from '../../lib/openData'
 import { blindSpots } from '../../mocks/dashboardData'
-import { MAP_ATTRIBUTION, MAP_STYLE } from './mapStyle'
+import { FitCity } from './map/FitCity'
+import { FlyTo } from './map/FlyTo'
+import { OpenDataPopup } from './map/OpenDataPopup'
+import { PickHandler } from './map/PickHandler'
+import { VectorBasemap } from './map/VectorBasemap'
 import { blindSpotIcon, bubbleIcon, openDataIcon, questIcon, rippleIcon, spotIcon } from './mapMarkers'
 import type { PinState } from './mapMarkers'
 
@@ -45,83 +43,6 @@ type Props = {
   onPlace: (place: PlaceDraft) => void
   onPick: (position: LatLng) => void
   onDrag: (position: LatLng) => void
-}
-
-function FlyTo({ focus }: { focus: MapFocus | null }) {
-  const map = useMap()
-  const latest = useRef(focus)
-  useEffect(() => {
-    latest.current = focus
-  })
-  const focusKey = focus?.key
-  // Fly only when a new focus is requested, not on every render.
-  useEffect(() => {
-    const target = latest.current
-    if (focusKey === undefined || !target) return
-    map.flyTo(target.position, Math.max(map.getZoom(), 14), { duration: 0.7 })
-  }, [focusKey, map])
-  return null
-}
-
-/** Turning the zones on shows the whole city. */
-function FitCity({ active, data }: { active: boolean; data: OpenData['districts'] }) {
-  const map = useMap()
-  useEffect(() => {
-    if (active && data) map.flyToBounds(L.geoJSON(data).getBounds(), { padding: [24, 24], duration: 0.7 })
-  }, [active, data, map])
-  return null
-}
-
-// MapLibre 6 ships its worker as a separate module; Vite bundles it and gives us the URL.
-setWorkerUrl(maplibreWorkerUrl)
-
-const DATA_ATTRIBUTION = 'Open data: Landeshauptstadt München (dl-de/by-2.0)'
-
-/** Vector basemap rendered by MapLibre inside Leaflet, so all Leaflet markers keep working. */
-function VectorBasemap() {
-  const map = useMap()
-  useEffect(() => {
-    const layer = maplibreGL({ style: MAP_STYLE, attributionControl: false })
-    layer.addTo(map)
-    map.attributionControl?.addAttribution(MAP_ATTRIBUTION)
-    map.attributionControl?.addAttribution(DATA_ATTRIBUTION)
-    return () => {
-      layer.remove()
-      map.attributionControl?.removeAttribution(MAP_ATTRIBUTION)
-      map.attributionControl?.removeAttribution(DATA_ATTRIBUTION)
-    }
-  }, [map])
-  return null
-}
-
-function PickHandler({ active, onPick }: { active: boolean; onPick: (p: LatLng) => void }) {
-  useMapEvents({
-    click(e) {
-      if (active) onPick([e.latlng.lat, e.latlng.lng])
-    },
-  })
-  return null
-}
-
-function OpenDataPopup({ point, kind, label, onPlace }: { point: OpenPoint; kind: string; label: string; onPlace: Props['onPlace'] }) {
-  const map = useMap()
-  return (
-    <Popup closeButton={false} className="od-popup">
-      <div className="od-popup-kind">{kind} · open data</div>
-      <div className="od-popup-name">{point.name}</div>
-      {point.district && <div className="od-popup-meta">{point.district}</div>}
-      <button
-        type="button"
-        className="btn btn-primary btn-small"
-        onClick={() => {
-          map.closePopup()
-          onPlace({ name: point.name, position: [point.lat, point.lng], source: `${kind} · open data` })
-        }}
-      >
-        <Icon name={label === 'Use this place' ? 'check' : 'plus'} size={14} /> {label}
-      </button>
-    </Popup>
-  )
 }
 
 export function QuestMap(props: Props) {

@@ -1,7 +1,7 @@
 // QR tags: every printed sticker carries <host>/<code> (e.g. /coffee). The backend knows which
 // quest a code opens, so what a sticker shows can change without reprinting it.
 
-import { countTagScan, getGetTagQrUrl } from './generated/tags/tags'
+import { countTagScan } from '../api/generated/tags/tags'
 
 /** Count a scan once per browser session (reloading the page does not count again). */
 export function countScan(code: string) {
@@ -14,6 +14,3 @@ export function countScan(code: string) {
   }
   countTagScan(code, { keepalive: true }).catch(() => {})
 }
-
-export const qrSvgUrl = (code: string, download = false) =>
-  getGetTagQrUrl(encodeURIComponent(code), download ? { download: true } : undefined)

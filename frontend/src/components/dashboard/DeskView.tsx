@@ -1,14 +1,16 @@
 import type { Desk } from '../../hooks/useDesk'
 import type { DeskSimulation } from '../../hooks/useDeskSimulation'
 import { BACKEND_UNREACHABLE } from '../../lib/messages'
-import type { OpenData } from '../../lib/useOpenData'
+import type { OpenData } from '../../lib/openData'
 import { districtCompletions } from '../../mocks/dashboardData'
+import { DeskControls } from './DeskControls'
 import { DeskEditor } from './DeskEditor'
 import { ModerationPanel } from './ModerationPanel'
-import { DeskControls, Sheet, TopBar } from './Overlay'
 import { QuestMap } from './QuestMap'
 import { QuestPanel } from './QuestPanel'
+import { Sheet } from './Sheet'
 import { Toast } from './Toast'
+import { TopBar } from './TopBar'
 
 type Props = {
   desk: Desk
