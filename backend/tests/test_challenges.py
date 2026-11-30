@@ -8,7 +8,7 @@ from PIL import Image
 from app.admin import app as admin_app
 from app.api import rate_limit
 from app.public import app as public_app
-from app.services import media, memes
+from app.services import media, memes, voting
 
 public = TestClient(public_app)
 admin = TestClient(admin_app)
@@ -113,7 +113,7 @@ def test_invalid_votes(winner, loser):
 def test_votes_at_the_same_time_are_not_lost():
     public.get("/api/memes")
     with ThreadPoolExecutor(8) as pool:
-        results = list(pool.map(lambda i: memes.vote("seed-hack-demo", "seed-hack-wifi", f"voter-{i:04}"), range(40)))
+        results = list(pool.map(lambda i: voting.vote("seed-hack-demo", "seed-hack-wifi", f"voter-{i:04}"), range(40)))
     assert results == [True] * 40
     board = {m["id"]: m for m in public.get("/api/memes").json()["memes"]}
     assert board["seed-hack-demo"]["wins"] == 40 and board["seed-hack-wifi"]["duels"] == 40

@@ -10,7 +10,7 @@ from app.config import settings
 from app.public import app as public_app
 from app.repositories import reviews
 from app.repositories.db import client
-from app.services import ai_check, moderation
+from app.services import ai_check, ai_review
 
 from .test_challenges import DESK, upload
 
@@ -56,7 +56,7 @@ def item():
 
 
 def run_checks():
-    while moderation.process_next():
+    while ai_review.process_next():
         pass
 
 
@@ -85,7 +85,7 @@ def test_the_three_outcomes(claude, decision, category, status, decided_by, visi
 
 def test_without_a_key_people_review_everything():
     send()
-    assert moderation.process_next() is False
+    assert ai_review.process_next() is False
     result = item()
     assert (result["status"], result["checking"], result["ai"]) == ("pending", False, None)
     assert admin.get("/api/admin/moderation").json()["ai"]["enabled"] is False
@@ -181,15 +181,15 @@ def test_delete_for_good_removes_the_history(claude):
 def test_a_failed_job_goes_back_into_the_queue(claude, monkeypatch):
     claude()
     send()
-    real = moderation.process
+    real = ai_review.process
 
     def broken(*_):
         raise RuntimeError("database away")
 
-    monkeypatch.setattr(moderation, "process", broken)
+    monkeypatch.setattr(ai_review, "process", broken)
     with pytest.raises(RuntimeError):
-        moderation.process_next()
-    monkeypatch.setattr(moderation, "process", real)
+        ai_review.process_next()
+    monkeypatch.setattr(ai_review, "process", real)
     run_checks()
     assert item()["status"] == "approved" and not item()["checking"]
 
@@ -198,7 +198,7 @@ def test_background_workers_handle_the_queue(claude):
     claude()
     for number in range(6):
         send(f"Nice work number {number}")
-    stop = moderation.start_workers()
+    stop = ai_review.start_workers()
     try:
         for _ in range(100):
             if public_total() == 6:
@@ -221,7 +221,7 @@ def test_starting_workers_recovers_interrupted_jobs_only_once(claude, monkeypatc
         real()
 
     monkeypatch.setattr(reviews, "requeue_unfinished", counted)
-    stop = moderation.start_workers(4)
+    stop = ai_review.start_workers(4)
     time.sleep(0.3)
     stop.set()
     assert len(calls) == 1

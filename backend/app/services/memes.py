@@ -1,6 +1,5 @@
-"""Meme battle: people tap the funnier of two memes, an Elo score ranks them."""
+"""The memes of the meme battle: starter memes, uploads, the board. Votes are counted in voting.py."""
 
-from functools import partial
 from pathlib import Path
 
 from app.errors import NotFound
@@ -9,10 +8,9 @@ from app.models.common import Status
 from app.models.meme import MemeRecord, Scoreboard
 from app.models.review import Submission
 from app.repositories import memes as memes_repo
-from app.services import challenges, elo, media
+from app.services import media
 
 MAX_PENDING = 100
-VOTE_MEMORY_SECONDS = 3 * 24 * 3600
 
 # Starter memes shipped with the frontend (frontend/public/memes), added once.
 SEEDS = [
@@ -52,11 +50,15 @@ def _all() -> list[MemeRecord]:
     return memes_repo.find_all()
 
 
+def approved() -> list[MemeRecord]:
+    """The memes that are public and take part in the battle."""
+    return [meme for meme in _all() if meme.status == "approved"]
+
+
 def board() -> Scoreboard:
     """Approved memes, best first."""
-    approved = [meme for meme in _all() if meme.status == "approved"]
-    approved.sort(key=lambda meme: (-round(meme.rating, 1), meme.created_at))
-    return Scoreboard(memes=approved, votes=memes_repo.votes(), last_duel=memes_repo.last_duel())
+    best_first = sorted(approved(), key=lambda meme: (-round(meme.rating, 1), meme.created_at))
+    return Scoreboard(memes=best_first, votes=memes_repo.votes(), last_duel=memes_repo.last_duel())
 
 
 def all_for_admin() -> list[MemeRecord]:
@@ -127,26 +129,3 @@ def set_status(meme_id: str, status: Status, title: str | None = None) -> bool:
         return False
     memes_repo.update(meme_id, title, status)
     return True
-
-
-# ---------- voting ----------
-
-
-def vote(winner_id: str, loser_id: str, voter_id: str) -> bool:
-    """Counts a vote. False: this device already voted on this pair."""
-    challenges.ensure_active("memes")
-    standings = _standings(winner_id, loser_id)
-    if not memes_repo.remember_vote(voter_id, winner_id, loser_id, VOTE_MEMORY_SECONDS):
-        return False
-    duel = memes_repo.record_duel(winner_id, loser_id, partial(elo.settle, winner_id, loser_id, standings=standings))
-    if duel is None:  # deleted in the meantime
-        raise NotFound("Meme not found")
-    return True
-
-
-def _standings(winner_id: str, loser_id: str) -> dict[str, float]:
-    """The ratings of all approved memes. Both memes of the duel must be among them."""
-    ratings = {meme.id: meme.rating for meme in _all() if meme.status == "approved"}
-    if winner_id == loser_id or winner_id not in ratings or loser_id not in ratings:
-        raise NotFound("Meme not found")
-    return ratings

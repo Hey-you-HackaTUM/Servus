@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from app.repositories import compliments as compliments_repo
-from app.services import coffee, compliments, memes, tags
+from app.services import coffee, compliments, memes, tags, voting
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -11,7 +11,7 @@ from reset_live import reset
 
 def test_fresh_start_keeps_uploads_and_stickers() -> None:
     mine = memes.add("From Discord", "a" * 32 + ".jpg", "approved")
-    memes.vote(mine.id, "seed-hack-3am", "device-0001")
+    voting.vote(mine.id, "seed-hack-3am", "device-0001")
     coffee.add()
     compliments.add("Nice work")
     tags.add_scan("COFFEE")
@@ -27,7 +27,7 @@ def test_fresh_start_keeps_uploads_and_stickers() -> None:
 
 
 def test_voting_works_again_after_a_fresh_start() -> None:
-    assert memes.vote("seed-hack-demo", "seed-hack-3am", "device-0001")
+    assert voting.vote("seed-hack-demo", "seed-hack-3am", "device-0001")
     reset()
-    assert memes.vote("seed-hack-demo", "seed-hack-3am", "device-0001")
+    assert voting.vote("seed-hack-demo", "seed-hack-3am", "device-0001")
     assert memes.board().votes == 1

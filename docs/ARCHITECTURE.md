@@ -78,7 +78,8 @@ backend/app/
   api/routes/           HTTP routes, all under /api: one module per domain with a public and/or admin router
   api/errors.py         turns service errors into HTTP answers
   schemas/              Pydantic models of the API; routes with JSON answers declare a response model
-  services/             rules and use cases: challenges, memes, submissions, moderation, AI check, media
+  services/             rules and use cases, one module per feature: challenges, memes, voting, compliments,
+                        coffee, tags, submissions, moderation, AI review
   repositories/         storage: the only modules that know Valkey keys and field encoding
   models/               typed records that the layers pass around
   errors.py             what a service can raise (not found, paused, queue full, ...)

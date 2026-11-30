@@ -10,7 +10,7 @@ from app.api.uploads import store_upload
 from app.helpers import one_line
 from app.schemas.common import MAX_TITLE, Accepted, Done
 from app.schemas.memes import AdminMeme, MemeBoard, MemeUpdate, Vote, VoteResult
-from app.services import media, memes, submissions
+from app.services import media, memes, submissions, voting
 
 public = APIRouter(tags=["challenges"])
 admin = APIRouter(prefix="/admin", tags=["admin"])
@@ -37,7 +37,7 @@ def upload_meme(
 
 @public.post("/memes/vote", response_model=VoteResult, dependencies=[Depends(limit("vote", 600))])
 def vote_meme(vote: Vote) -> VoteResult:
-    return VoteResult(counted=memes.vote(vote.winner_id, vote.loser_id, vote.voter_id))
+    return VoteResult(counted=voting.vote(vote.winner_id, vote.loser_id, vote.voter_id))
 
 
 @public.get("/media/{name}", response_class=FileResponse)

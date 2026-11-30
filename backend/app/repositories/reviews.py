@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict
 from typing import cast
 
+from app.helpers import now_ms
 from app.models.review import Actor, AiAdvice, AiDecision, Category, HistoryEntry, Kind, Mode, ReviewRecord
 from app.repositories.db import client, key
 
@@ -88,7 +89,9 @@ def forget(kind: Kind, item_id: str) -> None:
 # ---------- history ----------
 
 
-def log(kind: Kind, item_id: str, entry: HistoryEntry) -> None:
+def log(kind: Kind, item_id: str, by: Actor, action: str, note: str = "") -> None:
+    """Adds a line to the item's history: who did what, and when."""
+    entry = HistoryEntry(at=now_ms(), by=by, action=action, note=note)
     client().rpush(_history(kind, item_id), json.dumps(asdict(entry)))
 
 
