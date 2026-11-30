@@ -15,7 +15,8 @@ import { useGetChallenges, useGetCoffee, useGetMemeBoard } from '../api/generate
 import type { AdminCompliment, ChallengeUpdate } from '../api/generated/model'
 import type { LatLng } from '../domain/geo'
 import type { Moment, Quest } from '../domain/quest'
-import { LIVE_QUESTS, isChallenge } from '../lib/challenges'
+import { CHALLENGES, isChallenge } from '../lib/challenges'
+import type { LiveQuestId } from '../lib/challenges'
 import { needsPerson } from '../lib/moderation'
 
 // The challenges have no place on the map: their moments are pinned to the campus in Garching.
@@ -56,7 +57,7 @@ export function useChallenges() {
   const reviewCount = (moderation.data?.items ?? []).filter(needsPerson).length
 
   const change = (questId: string, data: ChallengeUpdate) =>
-    isChallenge(questId) ? updateChallenge.mutateAsync({ slug: LIVE_QUESTS[questId], data }) : Promise.resolve()
+    isChallenge(questId) ? updateChallenge.mutateAsync({ slug: CHALLENGES[questId].slug, data }) : Promise.resolve()
 
   const approvedCompliments = (compliments.data ?? []).filter((c) => c.status === 'approved').length
   const votes = board.data?.votes ?? 0
@@ -67,14 +68,14 @@ export function useChallenges() {
   const withLiveData = useCallback(
     (quest: Quest): Quest => {
       if (!isChallenge(quest.id)) return quest
-      const challenge = challenges.data?.[LIVE_QUESTS[quest.id]]
-      const done = { 'hack-memes': votes, 'hack-coffee': cups, 'hack-kind': approvedCompliments }[quest.id]
+      const challenge = challenges.data?.[CHALLENGES[quest.id].slug]
+      const done: Record<LiveQuestId, number> = { 'hack-memes': votes, 'hack-coffee': cups, 'hack-kind': approvedCompliments }
       return {
         ...quest,
         title: challenge?.title ?? quest.title,
         instruction: challenge?.instruction ?? quest.instruction,
         status: challenge ? (challenge.paused ? 'paused' : 'live') : quest.status,
-        completions: done,
+        completions: done[quest.id],
         scans: (tags.data ?? []).filter((t) => t.quest === quest.id).reduce((sum, t) => sum + t.scans, 0),
         trend: quest.id === 'hack-coffee' && hours ? hours.slice(-12) : [],
       }

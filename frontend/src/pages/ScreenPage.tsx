@@ -5,6 +5,7 @@ import { CoffeeCounter } from '../components/screen/CoffeeCounter'
 import { ComplimentWall } from '../components/screen/ComplimentWall'
 import { MemeBoard } from '../components/screen/MemeBoard'
 import { useEventLive } from '../components/screen/useEventLive'
+import { CHALLENGE_LIST } from '../lib/challenges'
 import { Icon } from '../lib/icons'
 import './screen.css'
 
@@ -12,12 +13,6 @@ import './screen.css'
 // /screen rotates; /screen?scene=coffee pins one scene (e.g. a tablet next to the coffee machine).
 // The QR codes are the stickers /meme, /coffee, /compliment (see api/tags.ts).
 // Keys: ← → or 1 2 3 switch, space pauses, f goes full screen.
-
-const SCENES = [
-  { id: 'memes', label: 'Meme battle', icon: 'meme', join: 'Vote for the funniest meme', sticker: 'meme' },
-  { id: 'coffee', label: 'Coffee counter', icon: 'coffee', join: 'Got a coffee? Count it', sticker: 'coffee' },
-  { id: 'kind', label: 'Compliment board', icon: 'heart', join: 'Write a compliment', sticker: 'compliment' },
-] as const
 
 const ROTATE_MS = 20_000
 const STAGE = { w: 1920, h: 1080 }
@@ -53,23 +48,24 @@ function StickerQr({ code }: { code: string }) {
 }
 
 export function ScreenPage() {
-  const [pinned] = useState(() => SCENES.findIndex((s) => s.id === new URLSearchParams(window.location.search).get('scene')))
+  const [pinned] = useState(() => CHALLENGE_LIST.findIndex((s) => s.scene === new URLSearchParams(window.location.search).get('scene')))
   const [index, setIndex] = useState(Math.max(pinned, 0))
   const [paused, setPaused] = useState(pinned >= 0)
   const scale = useStageScale()
   const live = useEventLive()
-  const scene = SCENES[index]
+  const challenge = CHALLENGE_LIST[index]
+  const scene = challenge.scene
 
   useEffect(() => {
     if (paused) return
-    const t = setTimeout(() => setIndex((i) => (i + 1) % SCENES.length), ROTATE_MS)
+    const t = setTimeout(() => setIndex((i) => (i + 1) % CHALLENGE_LIST.length), ROTATE_MS)
     return () => clearTimeout(t)
   }, [index, paused])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') setIndex((i) => (i + 1) % SCENES.length)
-      else if (e.key === 'ArrowLeft') setIndex((i) => (i + SCENES.length - 1) % SCENES.length)
+      if (e.key === 'ArrowRight') setIndex((i) => (i + 1) % CHALLENGE_LIST.length)
+      else if (e.key === 'ArrowLeft') setIndex((i) => (i + CHALLENGE_LIST.length - 1) % CHALLENGE_LIST.length)
       else if (['1', '2', '3'].includes(e.key)) setIndex(Number(e.key) - 1)
       else if (e.key === ' ') setPaused((p) => !p)
       else if (e.key === 'f') document.documentElement.requestFullscreen?.().catch(() => undefined)
@@ -81,7 +77,7 @@ export function ScreenPage() {
   }, [])
 
   return (
-    <div className={`screen screen--${scene.id}`}>
+    <div className={`screen screen--${scene}`}>
       <div className="stage" style={{ width: STAGE.w, height: STAGE.h, transform: `translate(-50%, -50%) scale(${scale})` }}>
         <header className="sc-head">
           <div className="sc-brand">
@@ -95,28 +91,28 @@ export function ScreenPage() {
           </div>
 
           <nav className="sc-tabs" aria-label="Challenges">
-            {SCENES.map((s, i) => (
-              <button key={s.id} type="button" className={i === index ? 'is-active' : ''} aria-current={i === index} onClick={() => setIndex(i)}>
+            {CHALLENGE_LIST.map((s, i) => (
+              <button key={s.scene} type="button" className={i === index ? 'is-active' : ''} aria-current={i === index} onClick={() => setIndex(i)}>
                 <Icon name={s.icon} size={22} strokeWidth={2.2} />
-                {s.label}
+                {s.screen.label}
                 {i === index && !paused && <i key={index} className="sc-progress" style={{ animationDuration: `${ROTATE_MS}ms` }} />}
               </button>
             ))}
           </nav>
 
           <div className="sc-join">
-            <StickerQr key={scene.sticker} code={scene.sticker} />
+            <StickerQr key={challenge.sticker} code={challenge.sticker} />
             <div>
-              <strong>{scene.join}</strong>
+              <strong>{challenge.screen.join}</strong>
               <span>Scan with your phone</span>
             </div>
           </div>
         </header>
 
-        <main key={scene.id} className="sc-body">
-          {scene.id === 'memes' && <MemeBoard memes={live.memes} duel={live.duel} votes={live.votes} />}
-          {scene.id === 'coffee' && <CoffeeCounter hours={live.hours} />}
-          {scene.id === 'kind' && <ComplimentWall wall={live.wall} total={live.compliments} />}
+        <main key={scene} className="sc-body">
+          {scene === 'memes' && <MemeBoard memes={live.memes} duel={live.duel} votes={live.votes} />}
+          {scene === 'coffee' && <CoffeeCounter hours={live.hours} />}
+          {scene === 'kind' && <ComplimentWall wall={live.wall} total={live.compliments} />}
         </main>
       </div>
     </div>

@@ -4,25 +4,20 @@ import { useGetCoffee, useGetCompliments, useGetMemeBoard } from '../api/generat
 import { HEART, ROOMY_PATHS } from '../components/screen/wallShapes'
 import { StackFigure } from '../components/screen/CoffeeCounter'
 import { BATHTUB_LITRES, CUP_LITRES, MINUTES_PER_CUP, cupStack } from '../domain/hackatum'
+import { CHALLENGE_LIST } from '../lib/challenges'
+import type { Scene } from '../lib/challenges'
 import { formatFull } from '../lib/format'
 import { duelRecord, memeScore, rankMemes } from '../lib/memeScore'
-import type { Scene } from '../lib/overview'
 import './phone.css'
 
 // /screen on a phone: the same live data as the big screen, as a page you can scroll.
-
-const TABS: { scene: Scene; label: string; join: string; path: string }[] = [
-  { scene: 'memes', label: 'Memes', join: 'Vote or upload a meme', path: '/meme' },
-  { scene: 'coffee', label: 'Coffee', join: 'Count a coffee', path: '/coffee' },
-  { scene: 'kind', label: 'Compliments', join: 'Write a compliment', path: '/compliment' },
-]
 
 const live = { query: { refetchInterval: 3000 } }
 
 export function PhoneOverview() {
   const [params] = useState(() => new URLSearchParams(window.location.search))
-  const [scene, setScene] = useState<Scene>(() => TABS.find((t) => t.scene === params.get('scene'))?.scene ?? 'memes')
-  const tab = TABS.find((t) => t.scene === scene)!
+  const [scene, setScene] = useState<Scene>(() => CHALLENGE_LIST.find((t) => t.scene === params.get('scene'))?.scene ?? 'memes')
+  const tab = CHALLENGE_LIST.find((t) => t.scene === scene)!
   // came here right after sending something that is reviewed first
   const waiting = params.get('sent') === '1' && params.get('scene') === scene
 
@@ -33,9 +28,9 @@ export function PhoneOverview() {
         <strong>hackaTUM 2026</strong>
       </header>
       <nav aria-label="Challenges">
-        {TABS.map((t) => (
+        {CHALLENGE_LIST.map((t) => (
           <button key={t.scene} type="button" className={t.scene === scene ? 'is-active' : ''} aria-pressed={t.scene === scene} onClick={() => setScene(t.scene)}>
-            {t.label}
+            {t.phone.label}
           </button>
         ))}
       </nav>
@@ -44,8 +39,8 @@ export function PhoneOverview() {
         {scene === 'memes' && <Memes />}
         {scene === 'coffee' && <Coffee />}
         {scene === 'kind' && <Compliments />}
-        <a className="po-join" href={tab.path}>
-          {tab.join}
+        <a className="po-join" href={`/${tab.sticker}`}>
+          {tab.phone.join}
         </a>
       </main>
     </div>

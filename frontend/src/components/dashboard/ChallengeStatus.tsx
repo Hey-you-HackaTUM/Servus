@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useRemoveLatestCoffee } from '../../api/generated/admin/admin'
 import { useGetCoffee, useGetMemeBoard } from '../../api/generated/challenges/challenges'
+import { CHALLENGES } from '../../lib/challenges'
 import type { LiveQuestId } from '../../lib/challenges'
 import { formatFull } from '../../lib/format'
 
@@ -12,7 +13,7 @@ export function ChallengeStatus({ questId, done, scans, onReview }: Props) {
   const coffee = useGetCoffee({ query: { enabled: questId === 'hack-coffee' } })
   const board = useGetMemeBoard({ query: { enabled: questId === 'hack-memes' } })
   const undo = useRemoveLatestCoffee({ mutation: { onSettled: () => client.invalidateQueries() } })
-  const unit = { 'hack-memes': 'votes', 'hack-coffee': 'coffees', 'hack-kind': 'compliments shown' }[questId]
+  const { unit } = CHALLENGES[questId]
 
   return (
     <div className="challenge-status">
