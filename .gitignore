@@ -1,15 +1,8 @@
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-.pytest_cache/
-*.egg-info/
-
 # Node
 node_modules/
 dist/
 
-# Env & Editor
+# Settings with secrets, and editors
 .env
 .env.local
 .vscode/*
@@ -17,9 +10,8 @@ dist/
 .idea/
 .DS_Store
 
-# Runtime data (SQLite)
-/data/
+# Uploaded pictures of a backend that runs outside a container
 backend/data/
 
-# Generated QR codes
-/qr/
+# Python tools in deploy/
+__pycache__/

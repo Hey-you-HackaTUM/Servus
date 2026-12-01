@@ -33,7 +33,11 @@ unpack to the folders). It contains what visitors submitted: keep it private, ne
 
 ## Steps
 
-1. Start the new system on an **empty** database, so it creates its tables.
+The commands are for a system started with [`../compose.yml`](../compose.yml), run on the server in
+the folder that holds `compose.yml` and `.env`, with the two scripts and the snapshot next to them.
+
+1. Start the new system on an **empty** database, so it creates its tables
+   ([`../README.md`](../README.md), "Releasing").
 2. Make the SQL. The script checks the snapshot first (the votes of the write log must add up to
    every meme's record) and writes nothing if something does not fit:
 
@@ -45,14 +49,20 @@ unpack to the folders). It contains what visitors submitted: keep it private, ne
    A second run refuses, because the database is no longer empty.
 
    ```
-   psql --set ON_ERROR_STOP=1 --quiet "$DATABASE_URL" < import.sql
+   docker compose --env-file .env exec -T db psql --username=naduda --dbname=naduda --set ON_ERROR_STOP=1 --quiet < import.sql
    ```
 
-4. Copy the pictures into the new system's data folder: `snapshot/uploads/*.jpg` to `<data-dir>/uploads/`.
-5. Compare the new system with the old data through the admin app's API:
+4. Copy the pictures into the new system's picture volume, readable for the backend's user:
 
    ```
-   python3 verify_import.py snapshot http://localhost:8081
+   docker run --rm --volume naduda_pictures:/data --volume "$PWD/snapshot/uploads":/in:ro alpine \
+     sh -c 'mkdir -p /data/uploads && cp /in/*.jpg /data/uploads/ && chown -R 10001 /data/uploads'
+   ```
+
+5. Compare the new system with the old data through the quest desk's address:
+
+   ```
+   python3 verify_import.py snapshot http://127.0.0.1:8201
    ```
 
    Every line must say `ok`. It compares cups per hour, the compliments and their order, every
@@ -60,3 +70,18 @@ unpack to the folders). It contains what visitors submitted: keep it private, ne
    stickers and the reviews.
 
 `import.sql` contains submissions too. Delete it after the import.
+
+## Switching a server over
+
+The old system can keep running while the new one is set up next to it; only the last step is
+visible to visitors, and it is undone by pointing the front proxy back.
+
+1. Freeze the old system (pause its challenges, close uploads), so nothing changes any more.
+   Sticker scans still count, which is why the snapshot is taken as late as possible.
+2. Release the new system. It listens on its own ports and is not public yet.
+3. Take a fresh snapshot of the old system and import it (steps above).
+4. Point the front proxy's public address at the new `web` port and the private one at the new
+   `desk` port. Keep the old system reachable under an address of its own for as long as you want
+   to look things up in it.
+5. From outside the server, open the printed addresses `/meme`, `/coffee`, `/compliment` and
+   `/screen`, and run `deploy/check.sh` against the public address and the desk's.
