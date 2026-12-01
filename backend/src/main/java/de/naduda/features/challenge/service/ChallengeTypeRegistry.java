@@ -49,6 +49,10 @@ public class ChallengeTypeRegistry {
         return results(handlerOf(challenge), challenge);
     }
 
+    public void deleting(Challenge challenge) {
+        deleting(handlerOf(challenge), challenge);
+    }
+
     private ChallengeTypeHandler<?, ?> handlerOf(Challenge challenge) {
         return handlers.get(challenge.getType());
     }
@@ -64,6 +68,10 @@ public class ChallengeTypeRegistry {
             throw new InvalidRequestException("These settings belong to another challenge type");
         }
         handler.applySettings(handler.challengeClass().cast(challenge), handler.settingsClass().cast(settings));
+    }
+
+    private static <C extends Challenge> void deleting(ChallengeTypeHandler<C, ?> handler, Challenge challenge) {
+        handler.deleting(handler.challengeClass().cast(challenge));
     }
 
     private static <C extends Challenge> ChallengeSettings settings(ChallengeTypeHandler<C, ?> handler, Challenge challenge) {

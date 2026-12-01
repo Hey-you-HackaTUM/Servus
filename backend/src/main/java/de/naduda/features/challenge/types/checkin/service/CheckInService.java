@@ -13,21 +13,17 @@ import de.naduda.features.challenge.types.checkin.model.CheckInChallenge;
 import de.naduda.features.challenge.types.checkin.repository.CheckInChallengeRepository;
 import de.naduda.features.challenge.types.checkin.repository.CheckInRepository;
 import de.naduda.shared.error.NotFoundException;
+import lombok.RequiredArgsConstructor;
 
 /** Check-in challenges: one tap is counted, the result is a total and a chart per hour. */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class CheckInService {
 
     private final CheckInChallengeRepository challenges;
     private final CheckInRepository checkIns;
     private final Clock clock;
-
-    public CheckInService(CheckInChallengeRepository challenges, CheckInRepository checkIns, Clock clock) {
-        this.challenges = challenges;
-        this.checkIns = checkIns;
-        this.clock = clock;
-    }
 
     @Transactional
     public CheckInResults checkIn(String slug) {

@@ -34,4 +34,11 @@ public interface ChallengeTypeHandler<C extends Challenge, S extends ChallengeSe
 
     /** What a challenge of this type has to show right now. */
     ChallengeResults resultsOf(C challenge);
+
+    /**
+     * Called before a challenge is deleted. Its rows in the type's own tables go with it by themselves
+     * (foreign keys); a type overrides this for what the database cannot reach, such as stored files.
+     */
+    default void deleting(C challenge) {
+    }
 }

@@ -12,17 +12,15 @@ import de.naduda.features.challenge.types.checkin.service.CheckInService;
 import de.naduda.infrastructure.web.RateLimit;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/challenges/{slug}/check-ins")
 @Tag(name = "check-in")
+@RequiredArgsConstructor
 public class CheckInController {
 
     private final CheckInService checkInService;
-
-    public CheckInController(CheckInService checkInService) {
-        this.checkInService = checkInService;
-    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

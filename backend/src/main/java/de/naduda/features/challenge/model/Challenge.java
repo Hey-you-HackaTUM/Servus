@@ -15,15 +15,22 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
- * What every challenge has in common: an address, texts, a status and a design. Each challenge type
- * extends this class and adds its own settings; the "type" column says which subclass a row is.
+ * What every challenge has, whatever its type: an address, texts, a status, a design and a period.
+ * Each challenge type is a subclass with its own settings; all of them live in one table and are
+ * told apart by the column "type".
  */
 @Entity
 @Table(name = "challenge")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING, length = 32)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class Challenge {
 
     public static final String DEFAULT_DESIGN = "default";
@@ -32,37 +39,32 @@ public abstract class Challenge {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** The address: /challenges/&lt;slug&gt;. Never changes, because it may be printed as a QR code. */
-    @Column(nullable = false, unique = true, updatable = false)
+    /** The address: /challenges/{slug}. Never changes, because it may be printed on stickers. */
+    @Column(updatable = false)
     private String slug;
 
-    @Column(nullable = false)
+    @Setter
     private String title;
 
-    @Column(nullable = false)
+    @Setter
     private String instruction;
 
+    @Setter
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private ChallengeStatus status;
 
-    /** Which look the pages and the display use: "default" for the type's standard look, or a named design. */
-    @Column(nullable = false)
+    /** Which look the pages of this challenge use; "default" is the plain look of its type. */
+    @Setter
     private String design;
 
-    /** Optional: the period the challenge belongs to, e.g. an event. Displays chart activity over it. */
-    @Column(name = "starts_at")
+    @Setter
     private Instant startsAt;
 
-    @Column(name = "ends_at")
+    @Setter
     private Instant endsAt;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(updatable = false)
     private Instant createdAt;
-
-    protected Challenge() {
-        // for JPA
-    }
 
     protected Challenge(String slug, String title, String instruction, Instant createdAt) {
         this.slug = slug;
@@ -73,73 +75,12 @@ public abstract class Challenge {
         this.createdAt = createdAt;
     }
 
-    /** The type's name, as it appears in the API and in the "type" column, e.g. "check-in". */
+    /** The name of the challenge type, e.g. "check-in". The same value is stored in the column "type". */
     public abstract String getType();
 
-    /** Taking part needs a live challenge: a paused one only shows its results. */
     public void ensureLive() {
         if (status == ChallengeStatus.PAUSED) {
             throw new ChallengePausedException("This challenge is taking a break.");
         }
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getSlug() {
-        return slug;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getInstruction() {
-        return instruction;
-    }
-
-    public void setInstruction(String instruction) {
-        this.instruction = instruction;
-    }
-
-    public ChallengeStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(ChallengeStatus status) {
-        this.status = status;
-    }
-
-    public String getDesign() {
-        return design;
-    }
-
-    public void setDesign(String design) {
-        this.design = design;
-    }
-
-    public Instant getStartsAt() {
-        return startsAt;
-    }
-
-    public void setStartsAt(Instant startsAt) {
-        this.startsAt = startsAt;
-    }
-
-    public Instant getEndsAt() {
-        return endsAt;
-    }
-
-    public void setEndsAt(Instant endsAt) {
-        this.endsAt = endsAt;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 }

@@ -12,18 +12,16 @@ import de.naduda.features.challenge.service.ChallengeService;
 import de.naduda.features.challenge.spi.ChallengeResults;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
 
 /** The generic API: the same three calls work for a challenge of any type. */
 @RestController
 @RequestMapping("/api/challenges")
 @Tag(name = "challenges")
+@RequiredArgsConstructor
 public class ChallengeController {
 
     private final ChallengeService challengeService;
-
-    public ChallengeController(ChallengeService challengeService) {
-        this.challengeService = challengeService;
-    }
 
     @GetMapping
     @Operation(summary = "All challenges")

@@ -9,16 +9,14 @@ import de.naduda.features.challenge.spi.ChallengeTypeHandler;
 import de.naduda.features.challenge.types.checkin.dto.CheckInResults;
 import de.naduda.features.challenge.types.checkin.dto.CheckInSettings;
 import de.naduda.features.challenge.types.checkin.model.CheckInChallenge;
+import lombok.RequiredArgsConstructor;
 
 /** Makes "check-in" a challenge type of the engine. */
 @Component
+@RequiredArgsConstructor
 public class CheckInType implements ChallengeTypeHandler<CheckInChallenge, CheckInSettings> {
 
     private final CheckInService checkInService;
-
-    public CheckInType(CheckInService checkInService) {
-        this.checkInService = checkInService;
-    }
 
     @Override
     public String type() {

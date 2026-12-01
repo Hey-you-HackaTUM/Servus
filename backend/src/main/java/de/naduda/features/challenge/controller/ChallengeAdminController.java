@@ -18,18 +18,16 @@ import de.naduda.infrastructure.web.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @AdminOnly
 @RestController
 @RequestMapping("/api/admin/challenges")
 @Tag(name = "admin")
+@RequiredArgsConstructor
 public class ChallengeAdminController {
 
     private final ChallengeService challengeService;
-
-    public ChallengeAdminController(ChallengeService challengeService) {
-        this.challengeService = challengeService;
-    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

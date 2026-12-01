@@ -13,7 +13,7 @@ import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.challenge.repository.ChallengeRepository;
 import de.naduda.features.challenge.spi.ChallengeResults;
 import de.naduda.shared.error.CodeTakenException;
-import de.naduda.shared.error.NotFoundException;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The engine: creates, changes, describes and shows challenges of any type. What is specific to a
@@ -21,28 +21,24 @@ import de.naduda.shared.error.NotFoundException;
  */
 @Service
 @Transactional(readOnly = true)
+@RequiredArgsConstructor
 public class ChallengeService {
 
     private final ChallengeRepository challenges;
+    private final ChallengeLookup lookup;
     private final ChallengeTypeRegistry types;
     private final Clock clock;
-
-    public ChallengeService(ChallengeRepository challenges, ChallengeTypeRegistry types, Clock clock) {
-        this.challenges = challenges;
-        this.types = types;
-        this.clock = clock;
-    }
 
     public List<ChallengeResponse> findAll() {
         return challenges.findAllByOrderByCreatedAtAscIdAsc().stream().map(this::describe).toList();
     }
 
     public ChallengeResponse find(String slug) {
-        return describe(require(slug));
+        return describe(lookup.require(slug));
     }
 
     public ChallengeResults results(String slug) {
-        return types.resultsOf(require(slug));
+        return types.resultsOf(lookup.require(slug));
     }
 
     @Transactional
@@ -64,7 +60,7 @@ public class ChallengeService {
 
     @Transactional
     public ChallengeResponse update(String slug, UpdateChallengeRequest changes) {
-        Challenge challenge = require(slug);
+        Challenge challenge = lookup.require(slug);
         if (changes.title() != null) {
             challenge.setTitle(changes.title());
         }
@@ -92,11 +88,9 @@ public class ChallengeService {
     /** Removes the challenge with everything people did in it. */
     @Transactional
     public void delete(String slug) {
-        challenges.delete(require(slug));
-    }
-
-    private Challenge require(String slug) {
-        return challenges.findBySlug(slug).orElseThrow(() -> new NotFoundException("Challenge not found"));
+        Challenge challenge = lookup.require(slug);
+        types.deleting(challenge);
+        challenges.delete(challenge);
     }
 
     private ChallengeResponse describe(Challenge challenge) {

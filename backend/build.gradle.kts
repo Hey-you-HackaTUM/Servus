@@ -28,6 +28,9 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
     runtimeOnly("org.postgresql:postgresql")
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
+    // generated getters and constructors
+    compileOnly("org.projectlombok:lombok")
+    annotationProcessor("org.projectlombok:lombok")
 
     // pictures: re-encode uploads (Thumbnailator), read WebP (TwelveMonkeys)
     implementation("net.coobird:thumbnailator:0.4.21")
@@ -47,6 +50,8 @@ dependencies {
     testImplementation("org.testcontainers:testcontainers-postgresql")
     // architecture rules as tests
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
+    testCompileOnly("org.projectlombok:lombok")
+    testAnnotationProcessor("org.projectlombok:lombok")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -57,4 +62,9 @@ tasks.withType<Test> {
         showStackTraces = true
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+}
+
+tasks.withType<JavaCompile> {
+    // name what is deprecated or unchecked instead of only saying that something is
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
 }
