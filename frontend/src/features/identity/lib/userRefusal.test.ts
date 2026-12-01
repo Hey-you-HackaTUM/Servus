@@ -18,8 +18,11 @@ describe('userRefusal', () => {
     expect(userRefusal(new ApiError(400, 'password: size must be between 10 and 200'))).toBe('password: size must be between 10 and 200')
   })
 
+  it('passes on what the server says about a role that is not enough', () => {
+    expect(userRefusal(new ApiError(403, 'Your role does not allow this'))).toBe('Your role does not allow this')
+  })
+
   it('has words of its own where the server has none', () => {
-    expect(userRefusal(new ApiError(403, ''))).toBe('Only admins manage who may sign in.')
     expect(userRefusal(new ApiError(0, ''))).toContain('try again')
     expect(userRefusal(new ApiError(500, ''))).toBe('That didn’t work. Please try again.')
   })

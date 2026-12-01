@@ -38,7 +38,8 @@ export function ModerationCard({ item, now, onDecide, onRecheck, onDelete }: Pro
   const [text, setText] = useState<string | null>(null) // only set while editing
   const { ai, status } = item
   const flagged = ai && ai.decision !== 'APPROVE'
-  const decidedBy = item.decidedBy ? ACTOR[item.decidedBy] : null
+  // the person of the team where the server knows who it was, otherwise the kind: AI, Team, Visitor
+  const decidedBy = item.decidedBy ? (item.decidedByName ?? ACTOR[item.decidedBy]) : null
 
   return (
     <li className={`review-item ${flagged && status === 'PENDING' ? 'is-flagged' : ''}`}>
