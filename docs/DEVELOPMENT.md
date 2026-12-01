@@ -80,8 +80,13 @@ http://localhost:8200, the quest desk at http://localhost:8200/desk. More in [ru
 
 ## Adding a challenge type
 
-A type is one package in the backend. Take `features/challenge/types/poll` as the example and
-create `features/challenge/types/<yourtype>` with the same sub-packages:
+A type is one package in the backend and one folder in the frontend. Nothing is registered in
+either: both find a type by where it lies.
+
+### In the backend
+
+Take `features/challenge/types/poll` as the example and create
+`features/challenge/types/<yourtype>` with the same sub-packages:
 
 1. **`model/`**: an entity that extends `Challenge`, annotated `@Entity` and
    `@DiscriminatorValue("your-type")`. That text is the type's name everywhere. Add entities for
@@ -110,6 +115,32 @@ If the type takes texts or pictures from people, let them be reviewed: implement
 `moderation/spi/Reviewable` for them and call `SubmissionIntakeService.submitted(...)` when one
 arrives. `types/textanswer` shows it for texts, `types/photoranking` for pictures. The challenge's
 moderation rules, the AI check, the desk's review and the history then work for it without more code.
+
+### In the frontend
+
+Take `frontend/src/challenge-types/poll` as the example and create
+`frontend/src/challenge-types/<your-type>` (the folder's name is the type's name in the API):
+
+| File | What it says |
+|---|---|
+| `type.ts` | Label, icon and one line about the type, for lists and the "new challenge" form |
+| `desk.ts` | What the quest desk needs: the settings a new challenge starts with, its results in one line, and optionally a field for the settings, tools, and how a submission is deleted |
+| `designs/default/Page.tsx` | What people do on the phone |
+| `designs/default/Screen.tsx` | The scene on a big screen |
+| `designs/default/Results.tsx` | The results in a narrow column, for phones and for the tiles of `/screen` |
+| `components/`, `hooks/`, `lib/` | Whatever the views share |
+
+The pages, the big screens and the desk pick all of this up through `import.meta.glob`;
+`src/architecture.test.ts` checks the layout and that nothing imports a type by name.
+
+## Adding a design
+
+A design gives challenges of one type their own look. Add
+`frontend/src/challenge-types/<type>/designs/<design>/` with any of `Page.tsx`, `Screen.tsx` and
+`Results.tsx`; a view the design does not bring comes from the type's `default` design. The desk's
+design picker lists the new design by itself, and a challenge uses it once its `design` says so.
+`designs/coffee` (a check-in), `designs/compliment` (a text answer) and `designs/meme` (a photo
+ranking) are the three challenges of hackaTUM 2026.
 
 ## Commits
 
