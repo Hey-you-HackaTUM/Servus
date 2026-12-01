@@ -15,10 +15,12 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    # On all addresses of the machine, unless LISTEN_ADDRESS names one. Name the public address if
+    # something else already uses port 80 or 443 on another one (a VPN's own HTTPS, for example).
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${LISTEN_ADDRESS:-0.0.0.0}:80:80"
+      - "${LISTEN_ADDRESS:-0.0.0.0}:443:443"
+      - "${LISTEN_ADDRESS:-0.0.0.0}:443:443/udp"
     volumes:
       # certificates and the account at Let's Encrypt; keep it, or every restart asks for new ones
       - certificates:/data
