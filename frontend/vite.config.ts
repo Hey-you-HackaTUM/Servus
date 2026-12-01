@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
+import { BRAND } from './src/shared/lib/brand.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -8,7 +9,11 @@ export default defineConfig(({ mode }) => {
   const proxy = { '/api': backend }
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      // the product's name is written once, in src/shared/lib/brand.ts; the titles of the two HTML pages take it from there
+      { name: 'brand-in-titles', transformIndexHtml: (html: string) => html.replaceAll('%BRAND%', BRAND) },
+    ],
     // Two entries: the public pages (index.html) and the quest desk (admin.html, dev: /admin.html)
     build: {
       rollupOptions: {
