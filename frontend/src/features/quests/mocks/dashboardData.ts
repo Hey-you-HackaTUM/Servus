@@ -260,7 +260,7 @@ export const districtCompletions: Record<string, number> = {
 // ----- Citizen side (after scanning) -----
 
 /** Which quest a sticker leads to. RATHAUS is the QR code on the city hall display. */
-/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/services/tags.py seeds the same). */
+/** Offline fallback only: the backend's tags decide what a sticker opens (backend/app/features/tags/services/tag_service.py seeds the same). */
 export const STICKER_QUEST: Record<string, string> = {
   // hackaTUM posters (design/hackatum): <host>/meme, /coffee, /compliment
   MEME: 'hack-memes',

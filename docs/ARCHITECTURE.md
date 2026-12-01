@@ -86,12 +86,15 @@ backend/app/
   infrastructure/         database client, picture files, rate limit, error answers, health check, frontend
   shared/                 errors, helpers and common shapes that several features use
 frontend/src/
-  api/generated/          generated client, never edited by hand
-  domain/                 quest model and the fixed facts of the event (no mock data)
-  mocks/                  demo data and the live simulation of the quest desk
-  components/citizen/     quest pages on the phone
-  components/screen/      event screen
-  components/dashboard/   quest desk and live display
+  main.tsx, admin.tsx     the two entry points (public pages, quest desk)
+  app/                    puts the features together: the public router
+  api/                    request function and the generated client (never edited by hand)
+  features/               one folder per feature, each with components/, hooks/, lib/
+    challenges/ memes/ compliments/ coffee/ tags/ moderation/     the same features as the backend
+    quests/               quest desk, quest editor, map, demo quests and their mock data
+    screen/               event screen and phone overview
+  shared/                 ui/, hooks/, lib/ that several features use
+  styles/                 the four stylesheets
 deploy/                   release, rollback and recovery
 ```
 
@@ -126,6 +129,22 @@ features/memes/
 - **Infrastructure** holds what every feature shares technically and knows no feature. Only repositories use its database client.
 - These rules are tests: `backend/tests/test_architecture.py` reads the folders and import statements and fails when a feature lacks a sub-folder, a file holds two classes, or code reaches where it should not.
 - The maintenance scripts in `backend/scripts/` (backup, fresh start) work on stored data directly.
+
+### Frontend structure
+
+The frontend is cut the same way. Every feature has the same sub-folders, and a file holds one thing and is named after it:
+
+| Sub-folder | Holds |
+|---|---|
+| `components/` | React components, one per file (`MemeBoard.tsx` holds `MemeBoard`) |
+| `hooks/` | State and data hooks, one per file (`useEventLive.ts`) |
+| `lib/` | Pure functions, types and constants, with their unit tests next to them |
+| `mocks/` | Demo data, only in `features/quests/` |
+
+- Components put things together, hooks hold state and its transitions, calculations are pure functions in `lib/`.
+- `shared/` and `api/` know no feature; features do not import from `app/`.
+- No `index.ts` that re-exports a folder: the public pages are loaded in separate chunks, and such a file would pull quest desk code into them.
+- `frontend/src/architecture.test.ts` enforces these rules. One exception is listed there: the sticker page finds a sticker's quest in the demo quests and uses them as the offline fallback.
 
 ## From sticker to quest
 
