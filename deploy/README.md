@@ -12,10 +12,18 @@ browser ──▶ proxy that faces the internet (HTTPS) ──▶ web ──▶ 
 | `backend` | The API. Everything under `/api/admin` needs someone who signed in. |
 | `db` | PostgreSQL. Data in the volume `naduda_database`, uploaded pictures in `naduda_pictures`. |
 
-`web` listens on this machine only (port 8200 unless `.env` says otherwise). What faces the
-internet is up to you: any proxy or tunnel that provides HTTPS, pointed at that port. It must add
-the visitor's address as the last entry of `X-Forwarded-For`; the backend limits requests per
-address by it, sign-in attempts included.
+`web` listens on this machine only (port 8200 unless `.env` says otherwise). Two ways to put it on
+the internet:
+
+- **This setup does HTTPS itself.** Set `DOMAIN` and `COMPOSE_FILE` in `.env` as shown in
+  [`.env.example`](.env.example). [`compose.https.yml`](compose.https.yml) then adds a small proxy
+  (Caddy) that takes ports 80 and 443, gets a certificate from Let's Encrypt for the domain and
+  renews it by itself. The domain's DNS record has to point to the server, and a firewall has to
+  let 80 and 443 through.
+- **Something else in front provides HTTPS** (a proxy you already run, a tunnel): point it at port
+  8200. It must add the visitor's address as the last entry of `X-Forwarded-For`.
+
+Either way the backend limits requests per address by that entry, sign-in attempts included.
 
 ## Try it on your own machine
 
@@ -35,7 +43,7 @@ Once, as root on the server (Ubuntu or Debian): copy [`setup-server.sh`](setup-s
 run `./setup-server.sh USER` with the account that will deploy. It installs Docker and creates
 `~USER/naduda/.env` with random passwords for the database and the first admin. Set `PUBLIC_URL`
 and `ADMIN_EMAIL` in that file (and `ANTHROPIC_API_KEY` if an AI should review submissions; without
-it people review everything). Then point your front proxy at port 8200.
+it people review everything), and `DOMAIN` and `COMPOSE_FILE` if this setup should do HTTPS itself.
 
 The first start creates that admin. Sign in at `<PUBLIC_URL>/desk`, change the password, and add
 the other people there. Once someone exists, the two settings are ignored.

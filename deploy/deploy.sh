@@ -17,7 +17,7 @@ VERSION=$(git rev-parse --short HEAD)
 docker build --tag "naduda-backend:$VERSION" backend
 docker build --tag "naduda-frontend:$VERSION" frontend
 docker save "naduda-backend:$VERSION" "naduda-frontend:$VERSION" | gzip | ssh "$HOST" 'gunzip | docker load'
-scp -q deploy/compose.yml deploy/check.sh deploy/backup.sh "$HOST":naduda/
+scp -q deploy/compose.yml deploy/compose.https.yml deploy/check.sh deploy/backup.sh "$HOST":naduda/
 
 # The server remembers the release before this one, for deploy/rollback.sh.
 ssh "$HOST" "cd naduda && { [ ! -f release.env ] || cp release.env previous.env; } && echo VERSION=$VERSION > release.env \

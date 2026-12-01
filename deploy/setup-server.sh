@@ -20,6 +20,9 @@ ADMIN_EMAIL=
 ADMIN_PASSWORD=$(head --bytes 15 /dev/urandom | base64 | tr -d '/+=')
 ANTHROPIC_API_KEY=
 PORT=8200
+# HTTPS with an automatic certificate from Let's Encrypt (needs ports 80 and 443 and a DNS record):
+#DOMAIN=example.org
+#COMPOSE_FILE=compose.yml:compose.https.yml
 SETTINGS
   chown "$USER_NAME:$USER_NAME" "$HOME_DIR/naduda/.env" && chmod 600 "$HOME_DIR/naduda/.env"
 fi
