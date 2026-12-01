@@ -19,7 +19,9 @@ the internet:
   [`.env.example`](.env.example). [`compose.https.yml`](compose.https.yml) then adds a small proxy
   (Caddy) that takes ports 80 and 443, gets a certificate from Let's Encrypt for the domain and
   renews it by itself. The domain's DNS record has to point to the server, and a firewall has to
-  let 80 and 443 through.
+  let 80 and 443 through. If another program already holds port 80 or 443 on one of the machine's
+  addresses (a VPN that serves HTTPS on its own address, for example), set `LISTEN_ADDRESS` to the
+  public address, and the proxy takes the ports there only.
 - **Something else in front provides HTTPS** (a proxy you already run, a tunnel): point it at port
   8200. It must add the visitor's address as the last entry of `X-Forwarded-For`.
 

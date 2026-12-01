@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run once on a new server (Ubuntu or Debian) as root: installs Docker and prepares the folder
+# Run once on a new server (Ubuntu or Debian) as root: installs Docker and rsync and prepares the folder
 # the releases go to. Afterwards fill in PUBLIC_URL and ADMIN_EMAIL in ~USER/naduda/.env.
 #
 # Usage: ./setup-server.sh USER      USER is the account that deploys and runs the containers
@@ -7,7 +7,7 @@ set -euo pipefail
 USER_NAME="${1:?Usage: $0 USER}"
 
 apt-get update
-apt-get install --yes docker.io docker-compose-v2
+apt-get install --yes docker.io docker-compose-v2 rsync
 usermod --append --groups docker "$USER_NAME"
 
 HOME_DIR=$(getent passwd "$USER_NAME" | cut -d: -f6)
