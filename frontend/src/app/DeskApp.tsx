@@ -12,8 +12,8 @@ import { UsersPage } from '../features/identity/components/UsersPage'
 //   #/                               the list, nothing open
 //   #/new                            the form for a new challenge
 //   #/challenges/<slug>/<section>    one challenge: overview, review, stickers or settings
-//   #/account                        one's own account and password
-//   #/people                         who may sign in (admins only)
+//   #/account                        one's own account settings
+//   #/team                           who may sign in (admins only)
 
 export function DeskApp() {
   return (
@@ -25,7 +25,7 @@ export function DeskApp() {
             <Route path="new" element={<NewChallenge />} />
             <Route path="challenges/:slug/:section?" element={<ChallengeWorkspace />} />
             <Route path="account" element={<AccountPage />} />
-            <Route path="people" element={<UsersPage />} />
+            <Route path="team" element={<UsersPage />} />
           </Route>
         </Routes>
       </HashRouter>

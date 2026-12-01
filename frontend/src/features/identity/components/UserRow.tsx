@@ -9,10 +9,11 @@ type Props = {
   isMe: boolean
   onlyAdmin: boolean // the last active admin: the server would refuse to take the role or the access away
   onChange: (changes: UpdateUserRequest) => void
+  onDelete: () => void
 }
 
 /** One person who may sign in: their name and role, whether they have access, and a new password if they forgot theirs. */
-export function UserRow({ user, isMe, onlyAdmin, onChange }: Props) {
+export function UserRow({ user, isMe, onlyAdmin, onChange, onDelete }: Props) {
   const [name, setName] = useState<string | null>(null) // only set while typing
   const [password, setPassword] = useState<string | null>(null) // only set while a new password is being typed
 
@@ -73,9 +74,24 @@ export function UserRow({ user, isMe, onlyAdmin, onChange }: Props) {
       </label>
 
       {password === null ? (
-        <button type="button" className="btn btn-quiet btn-small" onClick={() => setPassword('')}>
-          New password…
-        </button>
+        <span className="person-actions">
+          <button type="button" className="btn btn-quiet btn-small" onClick={() => setPassword('')}>
+            New password…
+          </button>
+          {/* nobody deletes their own account: the server refuses it, so the desk does not offer it */}
+          {!isMe && (
+            <button
+              type="button"
+              className="btn btn-quiet btn-small"
+              onClick={() => {
+                const asked = `Delete ${user.name}’s account for good?\n\nThey can no longer sign in. What they decided stays in the review histories under their name.\n\nTo keep the account and only stop them from signing in, take their access away instead.`
+                if (window.confirm(asked)) onDelete()
+              }}
+            >
+              Delete…
+            </button>
+          )}
+        </span>
       ) : (
         <form className="person-password" onSubmit={setNewPassword}>
           <input

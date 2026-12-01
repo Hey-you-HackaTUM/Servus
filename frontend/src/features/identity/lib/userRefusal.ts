@@ -1,7 +1,7 @@
 import type { ApiError } from '../../../api/http'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../../shared/lib/messages'
 
-/** Why adding or changing someone did not work, in words an admin can act on. */
+/** Why adding, changing or deleting someone did not work, in words an admin can act on. */
 export function userRefusal(error: ApiError): string {
   // "Someone with this e-mail address exists already"
   if (error.status === 409) return `${error.detail}. They are in the list above: if they lost their access, give it back there instead of adding them again.`

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { getListUsersQueryKey, useListUsers, useUpdateUser } from '../../../api/generated/admin/admin'
+import { getListUsersQueryKey, useDeleteUser, useListUsers, useUpdateUser } from '../../../api/generated/admin/admin'
 import { BACKEND_UNREACHABLE } from '../../../shared/lib/messages'
 import { Icon } from '../../../shared/ui/Icon'
 import { useSignedInUser } from '../hooks/useSignedInUser'
@@ -9,7 +9,7 @@ import { userRefusal } from '../lib/userRefusal'
 import { NewUserForm } from './NewUserForm'
 import { UserRow } from './UserRow'
 
-/** Who may sign in to the quest desk. Only admins see and change this. */
+/** The team: who may sign in to the quest desk. Only admins see and change this. */
 export function UsersPage() {
   const client = useQueryClient()
   const me = useSignedInUser()
@@ -25,6 +25,8 @@ export function UsersPage() {
       },
     },
   })
+  const remove = useDeleteUser({ mutation: { onSuccess: () => client.invalidateQueries({ queryKey: getListUsersQueryKey() }) } })
+  const refused = update.error ?? remove.error
   const activeAdmins = users?.filter((user) => user.role === 'ADMIN' && user.active).length
 
   return (
@@ -32,19 +34,19 @@ export function UsersPage() {
       <header className="work-head">
         <div>
           <Link className="back" to="/">
-            <Icon name="back" size={16} /> All challenges
+            <Icon name="back" size={16} /> Back to the desk
           </Link>
           <h1>
-            Who may <em>sign in</em>
+            The <em>team</em>
           </h1>
         </div>
       </header>
       {admin ? (
         <div className="work-body">
           {isError && <p className="form-error">{BACKEND_UNREACHABLE}</p>}
-          {update.isError && (
+          {refused && (
             <p className="form-error" role="alert">
-              {userRefusal(update.error)}
+              {userRefusal(refused)}
             </p>
           )}
           <ul className="people">
@@ -55,6 +57,7 @@ export function UsersPage() {
                 isMe={user.id === me.id}
                 onlyAdmin={user.role === 'ADMIN' && user.active && activeAdmins === 1}
                 onChange={(data) => update.mutate({ id: user.id, data })}
+                onDelete={() => remove.mutate({ id: user.id })}
               />
             ))}
           </ul>

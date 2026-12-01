@@ -1,16 +1,37 @@
-import { Outlet } from 'react-router'
+import { NavLink, Outlet } from 'react-router'
+import { WhoIsSignedIn } from '../../identity/components/WhoIsSignedIn'
+import { useSignedInUser } from '../../identity/hooks/useSignedInUser'
+import { Icon } from '../../../shared/ui/Icon'
 import { ChallengeList } from './ChallengeList'
 import { TopBar } from './TopBar'
 import '../../../styles/desk.css'
 
-/** The quest desk: the list of challenges on the left, the open challenge (or the form for a new one) on the right. */
+/**
+ * The quest desk. The panel on the left is its navigation: the challenges, below them the team (for admins)
+ * and, as the last entry, who is signed in. What is open shows on the right.
+ */
 export function DeskPage() {
+  const user = useSignedInUser()
   return (
     <div className="desk">
       <TopBar />
-      <aside className="panel">
+      <nav className="panel" aria-label="Desk">
         <ChallengeList />
-      </aside>
+        <div className="panel-foot">
+          {user.role === 'ADMIN' && (
+            <NavLink className="nav-entry" to="/team">
+              <span className="row-icon">
+                <Icon name="people" size={17} strokeWidth={2.3} />
+              </span>
+              <span className="quest-text">
+                <strong>Team</strong>
+                <span>Who may sign in</span>
+              </span>
+            </NavLink>
+          )}
+          <WhoIsSignedIn />
+        </div>
+      </nav>
       <main className="workzone">
         <Outlet />
       </main>
