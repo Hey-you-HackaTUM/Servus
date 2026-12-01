@@ -29,6 +29,7 @@ Either way the backend limits requests per address by that entry, sign-in attemp
 
 ```
 cp deploy/.env.example deploy/.env      # set POSTGRES_PASSWORD, PUBLIC_URL=http://localhost:8200, ADMIN_EMAIL and ADMIN_PASSWORD
+backend/gradle-in-docker bootJar        # the backend's image packs the jar this builds
 docker compose -f deploy/compose.yml up --build --detach --wait
 deploy/check.sh http://localhost:8200
 ```
@@ -54,7 +55,7 @@ the other people there. Once someone exists, the two settings are ignored.
 deploy/deploy.sh user@host
 ```
 
-builds both images from the current commit, sends them through the SSH connection (no registry),
+builds the backend and both images from the current commit, sends them through the SSH connection (no registry),
 starts them, waits until every container is healthy and runs `check.sh`. The database tables are
 created and updated by the backend when it starts.
 

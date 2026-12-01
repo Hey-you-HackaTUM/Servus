@@ -1,5 +1,3 @@
-build
-.gradle
-data
-openapi.json
-gradle-in-docker
+# Only the built jar goes into the image (see Dockerfile).
+*
+!build/libs/naduda-backend.jar

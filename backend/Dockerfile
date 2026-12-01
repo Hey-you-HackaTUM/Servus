@@ -1,24 +1,24 @@
-# The backend as a container image: built with the Gradle wrapper, run as a normal user.
+# The backend as a container image. It packs the jar that Gradle built before:
+#
+#   ./gradlew bootJar        (without a JDK on the machine: ./gradle-in-docker bootJar)
+#   docker build --tag naduda-backend .
+#
+# The jar is not built in here on purpose: Gradle on the machine or in CI keeps the libraries it
+# downloaded, while a build inside this file would fetch all of them again every time.
 
-FROM eclipse-temurin:25-jdk AS build
-WORKDIR /src
-# the build files first, so the downloaded libraries are reused while only the sources change
-COPY gradlew settings.gradle.kts build.gradle.kts lombok.config ./
-COPY gradle gradle
-RUN ./gradlew --no-daemon --quiet dependencies > /dev/null
-COPY src src
-RUN ./gradlew --no-daemon --quiet bootJar
+FROM eclipse-temurin:25-jre-alpine AS layers
+COPY build/libs/naduda-backend.jar /naduda-backend.jar
 # split the jar into layers (libraries, the app's own classes), so an update only ships what changed
-RUN java -Djarmode=tools -jar build/libs/naduda-backend.jar extract --layers --destination /layers
+RUN java -Djarmode=tools -jar /naduda-backend.jar extract --layers --destination /layers
 
 FROM eclipse-temurin:25-jre-alpine
 RUN adduser -S -u 10001 naduda && mkdir /data && chown naduda /data
 USER naduda
 WORKDIR /app
-COPY --from=build /layers/dependencies/ ./
-COPY --from=build /layers/spring-boot-loader/ ./
-COPY --from=build /layers/snapshot-dependencies/ ./
-COPY --from=build /layers/application/ ./
+COPY --from=layers /layers/dependencies/ ./
+COPY --from=layers /layers/spring-boot-loader/ ./
+COPY --from=layers /layers/snapshot-dependencies/ ./
+COPY --from=layers /layers/application/ ./
 # uploaded pictures; mount a volume here
 ENV NADUDA_DATA_DIR=/data
 VOLUME /data

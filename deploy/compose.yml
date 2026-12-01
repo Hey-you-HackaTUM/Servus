@@ -6,7 +6,8 @@
 # everything under /api to the backend. The quest desk needs a sign-in; the backend decides who
 # may do what.
 #
-# Settings come from the file .env next to this one (see .env.example).
+# Settings come from the file .env next to this one (see .env.example). Before "up --build", build
+# the backend's jar (backend/gradle-in-docker bootJar): its image packs that jar.
 name: naduda
 
 services:

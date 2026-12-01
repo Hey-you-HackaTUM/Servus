@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the two images from the current commit, brings them to the server and starts them.
+# Builds the backend and the two images from the current commit, brings them to the server and starts them.
 # No registry is needed: the images travel through the SSH connection.
 #
 # Usage: deploy/deploy.sh user@host
@@ -14,6 +14,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 VERSION=$(git rev-parse --short HEAD)
 
+backend/gradle-in-docker --quiet bootJar
 docker build --tag "naduda-backend:$VERSION" backend
 docker build --tag "naduda-frontend:$VERSION" frontend
 docker save "naduda-backend:$VERSION" "naduda-frontend:$VERSION" | gzip | ssh "$HOST" 'gunzip | docker load'

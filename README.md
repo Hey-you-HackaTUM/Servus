@@ -64,6 +64,7 @@ Needs Docker, nothing else.
 
 ```bash
 cp deploy/.env.example deploy/.env    # set POSTGRES_PASSWORD, PUBLIC_URL=http://localhost:8200, ADMIN_EMAIL and ADMIN_PASSWORD
+backend/gradle-in-docker bootJar      # builds the backend in a container; with a JDK 25: (cd backend && ./gradlew bootJar)
 docker compose -f deploy/compose.yml up --build --detach --wait
 ```
 

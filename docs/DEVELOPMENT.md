@@ -56,6 +56,7 @@ Every setting of `backend/src/main/resources/application.yml` can be given as an
 
 ```bash
 # database and backend on port 8080 (BACKEND_PORT in deploy/.env changes it; tell the dev server with NADUDA_BACKEND)
+backend/gradle-in-docker bootJar
 docker compose -f deploy/compose.yml -f deploy/compose.dev.yml up --build --detach --wait db backend
 
 cd frontend
@@ -71,6 +72,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 ## The whole system
 
 ```bash
+backend/gradle-in-docker bootJar
 docker compose -f deploy/compose.yml up --build --detach --wait
 deploy/check.sh http://localhost:8200
 ```
