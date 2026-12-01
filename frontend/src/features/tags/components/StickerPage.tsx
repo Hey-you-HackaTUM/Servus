@@ -10,7 +10,7 @@ import { CitizenPage } from '../../quests/components/CitizenPage'
 import { CitizenShell } from '../../../shared/ui/CitizenShell'
 import '../../../styles/citizen.css'
 
-// A scanned sticker: <host>/<code>. The backend says which quest the code opens (see api/tags.ts);
+// A scanned sticker: <host>/<code>. The backend says which quest the code opens (see lib/countScan.ts);
 // the quest's building block is the template the page shows.
 
 type State =

@@ -1,7 +1,7 @@
 // Speech bubbles in a hand-painted style: very different bodies, each with a long pointed tail.
 // CSS flips them (see .is-flip in phone.css), which adds more directions.
 // They are roomy enough to hold a compliment, a heart or the dots. The order matters: the small wall on
-// phones (pages/PhoneOverview.tsx) picks a shape by its position here.
+// phones (components/PhoneCompliments.tsx) picks a shape by its position here.
 // The wall on the big screen draws its own outlines (wallLayout.ts, made by scripts/pack-wall.py).
 export const ROOMY_PATHS = [
   'M39.8 147.8C24.9 134.5 13 109.9 10 92C7 74 13.7 53.7 22 40C30.3 26.3 45 15.3 60 10C75 4.7 91.3 6.7 112 8C132.7 9.3 165.7 6.3 184 18C202.3 29.7 217.7 58.7 222 78C226.3 97.3 217.7 119.3 210 134C202.3 148.7 187.3 163.3 176 166C164.7 168.7 154.7 149 142 150C129.3 151 117 172.3 100 172C92.6 171.9 83 169.8 73.4 166.4C48.3 167.1 31.6 179.6 24.5 193.8C25.7 176.3 34.7 159.5 39.8 147.8Z', // big round, spike down left

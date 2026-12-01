@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { WallItem } from '../../screen/hooks/useEventLive'
+import type { WallItem } from '../lib/wallItem'
 import type { Bubble } from '../lib/wallLayout'
 
 /** One bubble of the wall. It is drawn empty and shows a compliment once one has taken its place. */

@@ -1,6 +1,6 @@
 import { formatFull } from '../../../shared/lib/format'
 import { SpeechBubble } from './SpeechBubble'
-import type { WallItem } from '../../screen/hooks/useEventLive'
+import type { WallItem } from '../lib/wallItem'
 import { WALL_H, WALL_W, wallLayout } from '../lib/wallLayout'
 
 /** Compliment board: a wall of speech bubbles, the newest compliments pop in. */

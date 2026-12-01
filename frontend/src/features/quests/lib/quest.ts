@@ -1,5 +1,5 @@
 // The quest model: what a quest is, the building blocks it can use and the labels the desk and the
-// citizen view share. No data lives here; the sample quests are in src/mocks/dashboardData.ts.
+// citizen view share. No data lives here; the sample quests are in ../mocks/dashboardData.ts.
 
 import type { LatLng } from '../../../shared/lib/geo'
 

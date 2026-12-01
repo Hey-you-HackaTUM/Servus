@@ -1,6 +1,6 @@
 import { formatFull } from '../../../shared/lib/format'
 import { duelRecord, memeScore, rankMemes } from '../lib/memeScore'
-import type { Duel, ScreenMeme } from '../../screen/hooks/useEventLive'
+import type { Duel, Meme } from '../../../api/generated/model'
 
 const PODIUM = 3 // places on the podium
 const ROW_H = 108 // one row of the list next to it
@@ -52,13 +52,13 @@ const PODIUM_PATH = (() => {
 
 
 /** Meme leaderboard for the big screen: the top 3 on a podium, the rest chasing it in a list that re-sorts live. */
-export function MemeBoard({ memes, duel, votes }: { memes: ScreenMeme[]; duel: Duel | null; votes: number }) {
+export function MemeBoard({ memes, duel, votes }: { memes: Meme[]; duel: Duel | null; votes: number }) {
   const ranked = rankMemes(memes) // the same order everywhere, by the score people see
   const rankOf = new Map(ranked.map((m, i) => [m.id, i]))
   // by id: rows keep their DOM position when the ranking changes, so they glide instead of jumping
   const rows = [...memes].sort((a, b) => a.id.localeCompare(b.id))
   // the meme that just won a duel gets a short mark
-  const justWon = (m: ScreenMeme) => (duel && duel.winner === m.id ? duel : null)
+  const justWon = (m: Meme) => (duel && duel.winner === m.id ? duel : null)
 
   if (ranked.length === 0)
     return (
