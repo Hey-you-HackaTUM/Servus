@@ -2,6 +2,8 @@ package de.naduda.features.sticker.dto;
 
 import java.time.Instant;
 
+import jakarta.annotation.Nullable;
+
 /** A sticker as the quest desk sees it. */
 public record StickerResponse(
         String code,
@@ -10,6 +12,6 @@ public record StickerResponse(
         String url,
         boolean active,
         int scans,
-        Instant lastScanAt,
+        @Nullable Instant lastScanAt,
         Instant createdAt) {
 }

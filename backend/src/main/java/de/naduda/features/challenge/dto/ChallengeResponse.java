@@ -2,6 +2,8 @@ package de.naduda.features.challenge.dto;
 
 import java.time.Instant;
 
+import jakarta.annotation.Nullable;
+
 import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.challenge.model.ChallengeStatus;
 import de.naduda.features.challenge.spi.ChallengeSettings;
@@ -19,8 +21,8 @@ public record ChallengeResponse(
         String instruction,
         ChallengeStatus status,
         String design,
-        Instant startsAt,
-        Instant endsAt,
+        @Nullable Instant startsAt,
+        @Nullable Instant endsAt,
         ChallengeSettings settings) {
 
     public static ChallengeResponse of(Challenge challenge, ChallengeSettings settings) {

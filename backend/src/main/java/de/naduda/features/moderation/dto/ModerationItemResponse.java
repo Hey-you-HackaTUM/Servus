@@ -3,6 +3,8 @@ package de.naduda.features.moderation.dto;
 import java.time.Instant;
 import java.util.List;
 
+import jakarta.annotation.Nullable;
+
 import de.naduda.features.moderation.model.Actor;
 import de.naduda.shared.model.SubmissionStatus;
 
@@ -18,12 +20,12 @@ public record ModerationItemResponse(
         String kind,
         Long id,
         String text,
-        String image,
+        @Nullable String image,
         SubmissionStatus status,
         Instant createdAt,
         boolean checking,
-        AiAdviceResponse ai,
-        Actor decidedBy,
-        Instant decidedAt,
+        @Nullable AiAdviceResponse ai,
+        @Nullable Actor decidedBy,
+        @Nullable Instant decidedAt,
         List<HistoryEntryResponse> history) {
 }

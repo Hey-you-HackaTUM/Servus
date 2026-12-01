@@ -66,6 +66,8 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // -PupdateOpenApi rewrites openapi.json from the running API instead of comparing with it
+    systemProperty("openapi.update", project.hasProperty("updateOpenApi"))
     testLogging {
         events("failed")
         showStackTraces = true

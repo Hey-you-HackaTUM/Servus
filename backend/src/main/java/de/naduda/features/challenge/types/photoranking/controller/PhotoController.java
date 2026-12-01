@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import de.naduda.features.challenge.types.photoranking.dto.VoteRequest;
-import de.naduda.features.challenge.types.photoranking.dto.VoteResponse;
+import de.naduda.features.challenge.types.photoranking.dto.PhotoVoteRequest;
+import de.naduda.features.challenge.types.photoranking.dto.PhotoVoteResponse;
 import de.naduda.features.challenge.types.photoranking.service.PhotoService;
 import de.naduda.features.challenge.types.photoranking.service.PhotoVotingService;
 import de.naduda.infrastructure.web.RateLimit;
@@ -46,7 +46,7 @@ public class PhotoController {
     @PostMapping("/votes")
     @RateLimit(action = "photo-vote", perMinute = 600)
     @Operation(summary = "Vote for the better of two photos; each device counts once per pair")
-    public VoteResponse votePhoto(@PathVariable String slug, @Valid @RequestBody VoteRequest vote) {
-        return new VoteResponse(votingService.vote(slug, vote.winnerId(), vote.loserId(), vote.voterId()));
+    public PhotoVoteResponse votePhoto(@PathVariable String slug, @Valid @RequestBody PhotoVoteRequest vote) {
+        return new PhotoVoteResponse(votingService.vote(slug, vote.winnerId(), vote.loserId(), vote.voterId()));
     }
 }

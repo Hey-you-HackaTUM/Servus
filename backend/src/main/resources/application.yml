@@ -42,6 +42,9 @@ db-scheduler:
 springdoc:
   api-docs:
     path: /api/openapi.json
+  default-produces-media-type: application/json
+  # same order on every run, so the exported openapi.json only changes when the API does
+  writer-with-order-by-keys: true
   swagger-ui:
     path: /api/docs
 
