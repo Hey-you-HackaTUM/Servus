@@ -16,7 +16,7 @@ Someone spots a yellow QR code while waiting for a train, standing in a queue or
 | 💛 | **Take part** | The challenge opens in the browser. Most take a few seconds. |
 | ✨ | **See it together** | Every contribution becomes part of one shared picture on the challenge's screen. |
 
-An organizer signs in to the **quest desk** and sets a challenge up: chooses its type, writes its texts, describes what belongs on the screen and what does not, and prints stickers for it.
+An organizer signs in to the **quest desk** and sets a challenge up: chooses its type, writes its texts, describes what belongs on the screen and what does not, and prints stickers for it. A map in the desk shows where the stickers hang and how often each was scanned.
 
 ## Challenge types
 
@@ -54,6 +54,7 @@ A person can overrule every decision at any time, every step is logged, and with
 
 - People who take part need no account, and there are no rankings of people. Only organizers sign in.
 - A scan counts a number and a time per sticker, nothing about who scanned.
+- The pages people open after scanning load nothing from other sites. Only the quest desk's map does: its tiles come from OpenFreeMap and its address search asks Photon (see [Requests to other services](docs/ARCHITECTURE.md#requests-to-other-services)).
 - A vote stores a random ID the browser made, so a device counts once per pair or poll.
 - Uploaded pictures are decoded and stored as new files, which removes metadata such as GPS positions.
 - With the AI check switched on for a challenge, its submissions are sent to Anthropic's API. Real use needs a data protection review first.

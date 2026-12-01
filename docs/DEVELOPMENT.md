@@ -129,10 +129,10 @@ Take `frontend/src/challenge-types/poll` as the example and create
 | `desk.ts` | What the quest desk needs: the settings a new challenge starts with, its results in one line, and optionally a field for the settings, tools, and how a submission is deleted |
 | `designs/default/Page.tsx` | What people do on the phone |
 | `designs/default/Screen.tsx` | The scene on a big screen |
-| `designs/default/Results.tsx` | The results in a narrow column, for phones and for the tiles of `/screen` |
+| `designs/default/Results.tsx` | The results in a narrow column, for phones |
 | `components/`, `hooks/`, `lib/` | Whatever the views share |
 
-The pages, the big screens and the desk pick all of this up through `import.meta.glob`;
+The pages, the big screen and the desk pick all of this up through `import.meta.glob`;
 `src/architecture.test.ts` checks the layout and that nothing imports a type by name.
 
 ## Adding a design
