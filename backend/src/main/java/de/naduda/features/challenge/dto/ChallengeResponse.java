@@ -4,21 +4,26 @@ import java.time.Instant;
 
 import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.challenge.model.ChallengeStatus;
-import de.naduda.features.challenge.model.ChallengeType;
+import de.naduda.features.challenge.spi.ChallengeSettings;
 
-/** What everyone may know about a challenge. */
+/**
+ * What everyone may know about a challenge.
+ *
+ * @param type     the challenge type, e.g. "check-in"; decides which page and which actions apply
+ * @param settings the settings only this type has
+ */
 public record ChallengeResponse(
         String slug,
-        ChallengeType type,
+        String type,
         String title,
         String instruction,
         ChallengeStatus status,
         String design,
-        boolean visitorUploads,
         Instant startsAt,
-        Instant endsAt) {
+        Instant endsAt,
+        ChallengeSettings settings) {
 
-    public static ChallengeResponse of(Challenge challenge) {
+    public static ChallengeResponse of(Challenge challenge, ChallengeSettings settings) {
         return new ChallengeResponse(
                 challenge.getSlug(),
                 challenge.getType(),
@@ -26,8 +31,8 @@ public record ChallengeResponse(
                 challenge.getInstruction(),
                 challenge.getStatus(),
                 challenge.getDesign(),
-                challenge.isVisitorUploads(),
                 challenge.getStartsAt(),
-                challenge.getEndsAt());
+                challenge.getEndsAt(),
+                settings);
     }
 }

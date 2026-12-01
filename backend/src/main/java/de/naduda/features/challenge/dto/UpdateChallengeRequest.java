@@ -3,6 +3,8 @@ package de.naduda.features.challenge.dto;
 import java.time.Instant;
 
 import de.naduda.features.challenge.model.ChallengeStatus;
+import de.naduda.features.challenge.spi.ChallengeSettings;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -12,9 +14,9 @@ public record UpdateChallengeRequest(
         @Size(max = 160) String instruction,
         ChallengeStatus status,
         @Pattern(regexp = CreateChallengeRequest.DESIGN) String design,
-        Boolean visitorUploads,
         Instant startsAt,
-        Instant endsAt) {
+        Instant endsAt,
+        @Valid ChallengeSettings settings) {
 
     public UpdateChallengeRequest {
         title = title == null ? null : title.strip();

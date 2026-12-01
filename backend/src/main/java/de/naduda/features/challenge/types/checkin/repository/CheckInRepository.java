@@ -1,4 +1,4 @@
-package de.naduda.features.checkin.repository;
+package de.naduda.features.challenge.types.checkin.repository;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import de.naduda.features.checkin.model.CheckIn;
+import de.naduda.features.challenge.types.checkin.model.CheckIn;
 
 public interface CheckInRepository extends JpaRepository<CheckIn, Long> {
 

@@ -57,10 +57,14 @@ public abstract class IntegrationTest {
     }
 
     /** Creates a challenge through the quest desk's API, as an organizer would. */
-    protected void createChallenge(String slug, String type) {
+    protected void createChallenge(String slug, String settings) {
         String body = """
-                {"slug": "%s", "type": "%s", "title": "A challenge", "instruction": "Take part."}
-                """.formatted(slug, type);
+                {"slug": "%s", "title": "A challenge", "instruction": "Take part.", "settings": %s}
+                """.formatted(slug, settings);
         org.assertj.core.api.Assertions.assertThat(post("/api/admin/challenges", body)).hasStatus(201);
+    }
+
+    protected void createCheckIn(String slug) {
+        createChallenge(slug, "{\"type\": \"check-in\"}");
     }
 }

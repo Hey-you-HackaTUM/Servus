@@ -2,19 +2,29 @@ package de.naduda.features.challenge.model;
 
 import java.time.Instant;
 
+import de.naduda.shared.error.ChallengePausedException;
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.DiscriminatorType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
 import jakarta.persistence.Table;
 
-/** One challenge people can take part in. Its slug is its address: /challenges/&lt;slug&gt;. */
+/**
+ * What every challenge has in common: an address, texts, a status and a design. Each challenge type
+ * extends this class and adds its own settings; the "type" column says which subclass a row is.
+ */
 @Entity
 @Table(name = "challenge")
-public class Challenge {
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING, length = 32)
+public abstract class Challenge {
 
     public static final String DEFAULT_DESIGN = "default";
 
@@ -22,12 +32,9 @@ public class Challenge {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** The address: /challenges/&lt;slug&gt;. Never changes, because it may be printed as a QR code. */
     @Column(nullable = false, unique = true, updatable = false)
     private String slug;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, updatable = false)
-    private ChallengeType type;
 
     @Column(nullable = false)
     private String title;
@@ -43,10 +50,6 @@ public class Challenge {
     @Column(nullable = false)
     private String design;
 
-    /** Only used by photo rankings: may visitors add their own photos? */
-    @Column(name = "visitor_uploads", nullable = false)
-    private boolean visitorUploads;
-
     /** Optional: the period the challenge belongs to, e.g. an event. Displays chart activity over it. */
     @Column(name = "starts_at")
     private Instant startsAt;
@@ -61,19 +64,23 @@ public class Challenge {
         // for JPA
     }
 
-    public Challenge(String slug, ChallengeType type, String title, String instruction, Instant createdAt) {
+    protected Challenge(String slug, String title, String instruction, Instant createdAt) {
         this.slug = slug;
-        this.type = type;
         this.title = title;
         this.instruction = instruction;
         this.status = ChallengeStatus.LIVE;
         this.design = DEFAULT_DESIGN;
-        this.visitorUploads = true;
         this.createdAt = createdAt;
     }
 
-    public boolean isPaused() {
-        return status == ChallengeStatus.PAUSED;
+    /** The type's name, as it appears in the API and in the "type" column, e.g. "check-in". */
+    public abstract String getType();
+
+    /** Taking part needs a live challenge: a paused one only shows its results. */
+    public void ensureLive() {
+        if (status == ChallengeStatus.PAUSED) {
+            throw new ChallengePausedException("This challenge is taking a break.");
+        }
     }
 
     public Long getId() {
@@ -82,10 +89,6 @@ public class Challenge {
 
     public String getSlug() {
         return slug;
-    }
-
-    public ChallengeType getType() {
-        return type;
     }
 
     public String getTitle() {
@@ -118,14 +121,6 @@ public class Challenge {
 
     public void setDesign(String design) {
         this.design = design;
-    }
-
-    public boolean isVisitorUploads() {
-        return visitorUploads;
-    }
-
-    public void setVisitorUploads(boolean visitorUploads) {
-        this.visitorUploads = visitorUploads;
     }
 
     public Instant getStartsAt() {

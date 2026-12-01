@@ -1,4 +1,4 @@
-package de.naduda.features.checkin;
+package de.naduda.features.challenge.types.checkin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,20 +10,21 @@ class CheckInApiTest extends IntegrationTest {
 
     @Test
     void everyTapIsCounted() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
 
         assertThat(post("/api/challenges/coffee/check-ins")).hasStatus(201)
                 .bodyJson().extractingPath("$.total").isEqualTo(1);
         post("/api/challenges/coffee/check-ins");
 
-        assertThat(get("/api/challenges/coffee/check-ins")).hasStatusOk()
+        assertThat(get("/api/challenges/coffee/results")).hasStatusOk()
                 .bodyJson().extractingPath("$.total").isEqualTo(2);
-        assertThat(get("/api/challenges/coffee/check-ins")).bodyJson().extractingPath("$.hours[0]").isEqualTo(2);
+        assertThat(get("/api/challenges/coffee/results")).bodyJson().extractingPath("$.type").isEqualTo("check-in");
+        assertThat(get("/api/challenges/coffee/results")).bodyJson().extractingPath("$.hours[0]").isEqualTo(2);
     }
 
     @Test
     void theDeskTakesTheLatestTapBack() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
         post("/api/challenges/coffee/check-ins");
         post("/api/challenges/coffee/check-ins");
 
@@ -36,27 +37,23 @@ class CheckInApiTest extends IntegrationTest {
 
     @Test
     void aPausedChallengeTakesNoTapsButShowsItsResult() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
         post("/api/challenges/coffee/check-ins");
         patch("/api/admin/challenges/coffee", "{\"status\": \"PAUSED\"}");
 
         assertThat(post("/api/challenges/coffee/check-ins")).hasStatus(409)
                 .bodyJson().extractingPath("$.detail").isEqualTo("This challenge is taking a break.");
-        assertThat(get("/api/challenges/coffee/check-ins")).bodyJson().extractingPath("$.total").isEqualTo(1);
+        assertThat(get("/api/challenges/coffee/results")).bodyJson().extractingPath("$.total").isEqualTo(1);
     }
 
     @Test
-    void onlyCheckInChallengesHaveCheckIns() {
-        createChallenge("favourite", "POLL");
-
-        assertThat(post("/api/challenges/favourite/check-ins")).hasStatus(404);
-        assertThat(get("/api/challenges/favourite/check-ins")).hasStatus(404);
+    void anUnknownChallengeHasNoCheckIns() {
         assertThat(post("/api/challenges/nope/check-ins")).hasStatus(404);
     }
 
     @Test
     void oneAddressCannotTapWithoutEnd() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
         for (int tap = 0; tap < 40; tap++) {
             assertThat(post("/api/challenges/coffee/check-ins")).hasStatus(201);
         }

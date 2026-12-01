@@ -11,22 +11,38 @@ class ChallengeApiTest extends IntegrationTest {
     @Test
     void aCreatedChallengeIsReachableUnderItsSlug() {
         String body = """
-                {"slug": "morning-coffee", "type": "CHECK_IN", "title": "  Coffee counter ", "instruction": "Tap for every cup."}
+                {"slug": "morning-coffee", "title": "  Coffee counter ", "instruction": "Tap for every cup.",
+                 "settings": {"type": "check-in"}}
                 """;
         assertThat(post("/api/admin/challenges", body)).hasStatus(201);
 
         assertThat(get("/api/challenges/morning-coffee")).hasStatusOk().bodyJson()
                 .extractingPath("$.title").isEqualTo("Coffee counter");
+        assertThat(get("/api/challenges/morning-coffee")).bodyJson().extractingPath("$.type").isEqualTo("check-in");
+        assertThat(get("/api/challenges/morning-coffee")).bodyJson().extractingPath("$.settings.type").isEqualTo("check-in");
         assertThat(get("/api/challenges/morning-coffee")).bodyJson().extractingPath("$.status").isEqualTo("LIVE");
         assertThat(get("/api/challenges/morning-coffee")).bodyJson().extractingPath("$.design").isEqualTo("default");
         assertThat(get("/api/challenges")).bodyJson().extractingPath("$.length()").isEqualTo(1);
     }
 
     @Test
+    void theTypeOfAChallengeFollowsFromItsSettings() {
+        String noSettings = """
+                {"slug": "coffee", "title": "Coffee", "instruction": ""}
+                """;
+        String unknownType = """
+                {"slug": "coffee", "title": "Coffee", "instruction": "", "settings": {"type": "time-travel"}}
+                """;
+
+        assertThat(post("/api/admin/challenges", noSettings)).hasStatus(400);
+        assertThat(post("/api/admin/challenges", unknownType)).hasStatus(400);
+    }
+
+    @Test
     void anAddressCanOnlyBeUsedOnce() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
         String again = """
-                {"slug": "coffee", "type": "POLL", "title": "Another one", "instruction": ""}
+                {"slug": "coffee", "title": "Another one", "instruction": "", "settings": {"type": "check-in"}}
                 """;
         assertThat(post("/api/admin/challenges", again)).hasStatus(409)
                 .bodyJson().extractingPath("$.detail").isEqualTo("This address is taken");
@@ -36,7 +52,7 @@ class ChallengeApiTest extends IntegrationTest {
     void slugsAreLowerCaseWordsWithDashes() {
         for (String slug : new String[] { "Coffee", "coffee break", "-coffee", "co" }) {
             String body = """
-                    {"slug": "%s", "type": "CHECK_IN", "title": "Coffee", "instruction": ""}
+                    {"slug": "%s", "title": "Coffee", "instruction": "", "settings": {"type": "check-in"}}
                     """.formatted(slug);
             assertThat(post("/api/admin/challenges", body)).as(slug).hasStatus(400);
         }
@@ -44,7 +60,7 @@ class ChallengeApiTest extends IntegrationTest {
 
     @Test
     void theDeskChangesTextsStatusAndDesign() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
         String changes = """
                 {"title": "Coffee counter", "status": "PAUSED", "design": "coffee"}
                 """;
@@ -60,12 +76,13 @@ class ChallengeApiTest extends IntegrationTest {
     void anUnknownChallengeIsNotFound() {
         assertThat(get("/api/challenges/nope")).hasStatus(404)
                 .bodyJson().extractingPath("$.detail").isEqualTo("Challenge not found");
+        assertThat(get("/api/challenges/nope/results")).hasStatus(404);
         assertThat(patch("/api/admin/challenges/nope", "{}")).hasStatus(404);
     }
 
     @Test
     void deletingAChallengeRemovesWhatPeopleDidInIt() {
-        createChallenge("coffee", "CHECK_IN");
+        createCheckIn("coffee");
         assertThat(post("/api/challenges/coffee/check-ins")).hasStatus(201);
 
         assertThat(delete("/api/admin/challenges/coffee")).hasStatus(204);

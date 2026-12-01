@@ -34,6 +34,8 @@ dependencies {
     runtimeOnly("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
     // QR codes for stickers
     implementation("com.google.zxing:core:3.5.4")
+    // AI check of submissions
+    implementation("com.anthropic:anthropic-java:3.15.0")
 
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

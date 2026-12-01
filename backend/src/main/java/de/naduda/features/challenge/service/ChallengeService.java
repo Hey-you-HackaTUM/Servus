@@ -6,74 +6,64 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.naduda.features.challenge.dto.ChallengeResponse;
 import de.naduda.features.challenge.dto.CreateChallengeRequest;
 import de.naduda.features.challenge.dto.UpdateChallengeRequest;
 import de.naduda.features.challenge.model.Challenge;
-import de.naduda.features.challenge.model.ChallengeType;
 import de.naduda.features.challenge.repository.ChallengeRepository;
-import de.naduda.shared.error.ChallengePausedException;
+import de.naduda.features.challenge.spi.ChallengeResults;
 import de.naduda.shared.error.CodeTakenException;
 import de.naduda.shared.error.NotFoundException;
 
-/** The challenges themselves: which exist, of which type, and whether they take input right now. */
+/**
+ * The engine: creates, changes, describes and shows challenges of any type. What is specific to a
+ * type (its settings, its results) comes from that type's handler through the registry.
+ */
 @Service
 @Transactional(readOnly = true)
 public class ChallengeService {
 
     private final ChallengeRepository challenges;
+    private final ChallengeTypeRegistry types;
     private final Clock clock;
 
-    public ChallengeService(ChallengeRepository challenges, Clock clock) {
+    public ChallengeService(ChallengeRepository challenges, ChallengeTypeRegistry types, Clock clock) {
         this.challenges = challenges;
+        this.types = types;
         this.clock = clock;
     }
 
-    public List<Challenge> findAll() {
-        return challenges.findAllByOrderByCreatedAtAscIdAsc();
+    public List<ChallengeResponse> findAll() {
+        return challenges.findAllByOrderByCreatedAtAscIdAsc().stream().map(this::describe).toList();
     }
 
-    public Challenge require(String slug) {
-        return challenges.findBySlug(slug).orElseThrow(() -> new NotFoundException("Challenge not found"));
+    public ChallengeResponse find(String slug) {
+        return describe(require(slug));
     }
 
-    /** The challenge with this slug, if it is of this type: a poll has no check-ins to ask for. */
-    public Challenge require(String slug, ChallengeType type) {
-        Challenge challenge = require(slug);
-        if (challenge.getType() != type) {
-            throw new NotFoundException("Challenge not found");
-        }
-        return challenge;
-    }
-
-    /** Like {@link #require(String, ChallengeType)}, for taking part: a paused challenge takes no input. */
-    public Challenge requireLive(String slug, ChallengeType type) {
-        Challenge challenge = require(slug, type);
-        if (challenge.isPaused()) {
-            throw new ChallengePausedException("This challenge is taking a break.");
-        }
-        return challenge;
+    public ChallengeResults results(String slug) {
+        return types.resultsOf(require(slug));
     }
 
     @Transactional
-    public Challenge create(CreateChallengeRequest request) {
+    public ChallengeResponse create(CreateChallengeRequest request) {
         if (challenges.existsBySlug(request.slug())) {
             throw new CodeTakenException("This address is taken");
         }
-        Challenge challenge = new Challenge(
-                request.slug(), request.type(), request.title(), request.instruction(), clock.instant());
+        Challenge challenge = types.newChallenge(
+                request.settings(), request.slug(), request.title(), request.instruction(), clock.instant());
         if (request.design() != null) {
             challenge.setDesign(request.design());
         }
-        if (request.visitorUploads() != null) {
-            challenge.setVisitorUploads(request.visitorUploads());
-        }
         challenge.setStartsAt(request.startsAt());
         challenge.setEndsAt(request.endsAt());
-        return challenges.save(challenge);
+        Challenge saved = challenges.save(challenge);
+        types.applySettings(saved, request.settings());
+        return describe(saved);
     }
 
     @Transactional
-    public Challenge update(String slug, UpdateChallengeRequest changes) {
+    public ChallengeResponse update(String slug, UpdateChallengeRequest changes) {
         Challenge challenge = require(slug);
         if (changes.title() != null) {
             challenge.setTitle(changes.title());
@@ -87,21 +77,29 @@ public class ChallengeService {
         if (changes.design() != null) {
             challenge.setDesign(changes.design());
         }
-        if (changes.visitorUploads() != null) {
-            challenge.setVisitorUploads(changes.visitorUploads());
-        }
         if (changes.startsAt() != null) {
             challenge.setStartsAt(changes.startsAt());
         }
         if (changes.endsAt() != null) {
             challenge.setEndsAt(changes.endsAt());
         }
-        return challenge;
+        if (changes.settings() != null) {
+            types.applySettings(challenge, changes.settings());
+        }
+        return describe(challenge);
     }
 
     /** Removes the challenge with everything people did in it. */
     @Transactional
     public void delete(String slug) {
         challenges.delete(require(slug));
+    }
+
+    private Challenge require(String slug) {
+        return challenges.findBySlug(slug).orElseThrow(() -> new NotFoundException("Challenge not found"));
+    }
+
+    private ChallengeResponse describe(Challenge challenge) {
+        return ChallengeResponse.of(challenge, types.settingsOf(challenge));
     }
 }
