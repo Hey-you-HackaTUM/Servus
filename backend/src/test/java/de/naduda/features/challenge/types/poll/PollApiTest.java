@@ -2,6 +2,13 @@ package de.naduda.features.challenge.types.poll;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
 import org.junit.jupiter.api.Test;
 
 import de.naduda.IntegrationTest;
@@ -52,6 +59,26 @@ class PollApiTest extends IntegrationTest {
 
         assertThat(post(VOTES, vote(2, "device-0001"))).bodyJson().extractingPath("$.total").isEqualTo(3);
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.options[*].votes").asArray().containsExactly(1, 1, 1);
+    }
+
+    @Test
+    void aDeviceThatVotesSeveralTimesAtOnceStillHasOneVote() throws Exception {
+        createLunchPoll();
+        List<Callable<Integer>> votes = new ArrayList<>();
+        for (int voter = 0; voter < 10; voter++) {
+            for (int option = 1; option <= 3; option++) {
+                String body = vote(option, "device-%04d".formatted(voter));
+                votes.add(() -> post(VOTES, body).getResponse().getStatus());
+            }
+        }
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(12)) {
+            for (Future<Integer> status : pool.invokeAll(votes)) {
+                assertThat(status.get()).isEqualTo(200);
+            }
+        }
+
+        assertThat(get(RESULTS)).bodyJson().extractingPath("$.total").isEqualTo(10);
     }
 
     @Test

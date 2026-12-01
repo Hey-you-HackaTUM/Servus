@@ -4,6 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 
@@ -77,6 +83,34 @@ class PhotoRankingApiTest extends IntegrationTest {
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.photos[1].duels").isEqualTo(2);
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.lastDuel.winnerId").isEqualTo(1);
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.lastDuel.loserId").isEqualTo(2);
+    }
+
+    @Test
+    void votesAtTheSameMomentAreAllCountedAndNoneTwice() throws Exception {
+        memesWithPhotos(2);
+        int voters = 24;
+        List<Callable<String>> votes = new ArrayList<>();
+        for (int voter = 0; voter < voters; voter++) {
+            String body = vote(1, 2, "device-%04d".formatted(voter));
+            // every device sends its vote three times at once, as a double tap or a retry would
+            for (int copy = 0; copy < 3; copy++) {
+                votes.add(() -> post(VOTES, body).getResponse().getContentAsString());
+            }
+        }
+
+        List<String> answers = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(12)) {
+            for (Future<String> answer : pool.invokeAll(votes)) {
+                answers.add(answer.get());
+            }
+        }
+
+        assertThat(answers).filteredOn(answer -> answer.contains("\"counted\":true")).hasSize(voters);
+        assertThat(answers).filteredOn(answer -> answer.contains("\"counted\":false")).hasSize(2 * voters);
+        assertThat(get(RESULTS)).bodyJson().extractingPath("$.votes").isEqualTo(voters);
+        assertThat(get(RESULTS)).bodyJson().extractingPath("$.photos[0].wins").isEqualTo(voters);
+        assertThat(get(RESULTS)).bodyJson().extractingPath("$.photos[0].duels").isEqualTo(voters);
+        assertThat(get(RESULTS)).bodyJson().extractingPath("$.photos[1].duels").isEqualTo(voters);
     }
 
     @Test
