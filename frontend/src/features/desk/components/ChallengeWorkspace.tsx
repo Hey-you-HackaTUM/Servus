@@ -23,7 +23,7 @@ export function ChallengeWorkspace() {
   })
 
   if (!challenge) {
-    return <p className="work-note">{error?.status === 404 ? 'This challenge does not exist (any more).' : error ? BACKEND_UNREACHABLE : 'Loading…'}</p>
+    return <p className="work-note">{error?.refused ? 'This challenge does not exist (any more).' : error ? BACKEND_UNREACHABLE : 'Loading…'}</p>
   }
   const type = typeInfo(challenge.type)
   const to = (name: string) => `/challenges/${slug}/${name}`

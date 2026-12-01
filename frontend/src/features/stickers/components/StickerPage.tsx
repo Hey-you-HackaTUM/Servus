@@ -23,8 +23,8 @@ export function StickerPage({ code }: { code: string }) {
 
   if (sticker) return <ChallengePage slug={sticker.challengeSlug} place={sticker.label} />
 
-  // 404: no such sticker, or it is paused. Anything else: the backend did not answer properly.
-  const unknown = error !== null && error.status >= 400 && error.status < 500
+  // Refused: no such sticker, or it is paused. Anything else: the backend did not answer properly.
+  const unknown = error?.refused ?? false
   return (
     <CitizenShell>
       {unknown ? (

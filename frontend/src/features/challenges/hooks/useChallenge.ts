@@ -13,7 +13,7 @@ export function useChallenge(slug: string, { everyMs, inBackground }: Watching) 
   return {
     challenge: challenge.data,
     results: results.data,
-    missing: challenge.error?.status === 404,
+    missing: challenge.error?.refused ?? false, // no such challenge, or an address the backend does not even take
     failed: challenge.isError || results.isError,
   }
 }

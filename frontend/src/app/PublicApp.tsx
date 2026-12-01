@@ -15,14 +15,17 @@ import { StickerPage } from '../features/stickers/components/StickerPage'
 // (lib/paths.ts of the challenges builds these addresses.) Each challenge's own page is loaded on demand,
 // by its type and design.
 
+// What stands in the address goes into the address of an API request as it is: encoded again, so that
+// "/a%3Fb" asks for the sticker "a?b" (which does not exist) and not for the sticker "a".
+
 /** A page that is about the challenge named in the address. */
 function ForChallenge({ page: Page }: { page: ComponentType<{ slug: string }> }) {
-  const { slug = '' } = useParams()
+  const slug = encodeURIComponent(useParams().slug ?? '')
   return <Page key={slug} slug={slug} />
 }
 
 function ForSticker() {
-  const { code = '' } = useParams()
+  const code = encodeURIComponent(useParams().code ?? '')
   return <StickerPage key={code} code={code} />
 }
 

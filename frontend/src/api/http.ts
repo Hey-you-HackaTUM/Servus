@@ -11,6 +11,14 @@ export class ApiError extends Error {
     this.status = status
     this.detail = detail
   }
+
+  /**
+   * A clear "no" (4xx): asking again will not help. Anything else may pass: a hiccup of the network or
+   * the server, or "too many requests" (429), which means "not now".
+   */
+  get refused(): boolean {
+    return this.status >= 400 && this.status < 500 && this.status !== 429
+  }
 }
 
 /**
