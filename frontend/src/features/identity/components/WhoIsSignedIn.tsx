@@ -1,18 +1,16 @@
 import { NavLink } from 'react-router'
-import { useSignOut } from '../../../api/generated/identity/identity'
+import { useMutation } from '@tanstack/react-query'
 import { useSignedInUser } from '../hooks/useSignedInUser'
+import { endSignIn } from '../lib/endSignIn'
 import { ROLES } from '../lib/roles'
-import { session } from '../lib/session'
 
 /** For the desk's frame: who is signed in, the way to their password, and the way out. */
 export function WhoIsSignedIn() {
   const user = useSignedInUser()
-  const signOut = useSignOut({
-    mutation: {
-      onSuccess: () => session.setState({ status: 'signed-out' }, true),
-      // the server still holds this sign-in, so the desk does not pretend it is over
-      onError: () => window.alert('Signing out did not work: the server did not answer. You are still signed in.'),
-    },
+  const signOut = useMutation({
+    mutationFn: endSignIn,
+    // the server still holds this sign-in, so the desk does not pretend it is over
+    onError: () => window.alert('Signing out did not work: the server did not answer. You are still signed in.'),
   })
 
   return (
