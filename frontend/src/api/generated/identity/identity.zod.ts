@@ -22,8 +22,11 @@ export const GetSignedInUserResponse = zod.object({
 }).describe('Someone who may sign in. The password is never part of an answer.')
 
 /**
- * Change one's own password; every other device of this person is signed out.
- * @summary Change one's own password; every other device of this person is signed out.
+ * Change one's own password.
+ *
+ *  Every other device of this person is signed out. This one gets a new access token and a new
+ *  cookie with the answer, so it stays signed in.
+ * @summary Change one's own password.
  */
 export const changeOwnPasswordBodyCurrentPasswordMin = 1;
 
@@ -37,7 +40,19 @@ export const ChangeOwnPasswordBody = zod.object({
   "newPassword": zod.string().min(changeOwnPasswordBodyNewPasswordMin).max(changeOwnPasswordBodyNewPasswordMax)
 })
 
-export const ChangeOwnPasswordResponse = zod.void()
+export const ChangeOwnPasswordResponse = zod.object({
+  "accessToken": zod.string().describe('send it with every request to the quest desk\'s API: "Authorization: Bearer ..."'),
+  "expiresAt": zod.iso.datetime({"offset":true}).describe('when the access token stops being valid, by the server\'s clock'),
+  "expiresInSeconds": zod.int().describe('how long it is valid from now; renew the sign-in shortly before, by your own clock'),
+  "user": zod.object({
+  "active": zod.boolean(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "email": zod.string(),
+  "id": zod.int(),
+  "name": zod.string(),
+  "role": zod.enum(['ORGANIZER', 'ADMIN'])
+}).describe('who signed in')
+})
 
 /**
  * Get a new access token; the cookie from signing in says who asks, and is replaced by a new one.
@@ -45,7 +60,8 @@ export const ChangeOwnPasswordResponse = zod.void()
  */
 export const RenewSignInResponse = zod.object({
   "accessToken": zod.string().describe('send it with every request to the quest desk\'s API: "Authorization: Bearer ..."'),
-  "expiresAt": zod.iso.datetime({"offset":true}).describe('when the access token stops being valid; renew the sign-in shortly before'),
+  "expiresAt": zod.iso.datetime({"offset":true}).describe('when the access token stops being valid, by the server\'s clock'),
+  "expiresInSeconds": zod.int().describe('how long it is valid from now; renew the sign-in shortly before, by your own clock'),
   "user": zod.object({
   "active": zod.boolean(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -76,7 +92,8 @@ export const SignInBody = zod.object({
 
 export const SignInResponse = zod.object({
   "accessToken": zod.string().describe('send it with every request to the quest desk\'s API: "Authorization: Bearer ..."'),
-  "expiresAt": zod.iso.datetime({"offset":true}).describe('when the access token stops being valid; renew the sign-in shortly before'),
+  "expiresAt": zod.iso.datetime({"offset":true}).describe('when the access token stops being valid, by the server\'s clock'),
+  "expiresInSeconds": zod.int().describe('how long it is valid from now; renew the sign-in shortly before, by your own clock'),
   "user": zod.object({
   "active": zod.boolean(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -91,5 +108,5 @@ export const SignInResponse = zod.object({
  * Sign out on this device.
  * @summary Sign out on this device.
  */
-export const SignOutResponse = zod.unknown()
+export const SignOutResponse = zod.void()
 

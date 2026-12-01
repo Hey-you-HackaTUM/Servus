@@ -14,16 +14,15 @@ function withToken(options: RequestInit | undefined, token: string | null): Requ
 /**
  * Sends a request for the quest desk. This is the one place where the access token is added.
  *
- * If the server refuses the token (it ran out, or the server restarted with a new key), the sign-in is
- * renewed once and the request is sent again. The server marks such a refusal with WWW-Authenticate;
- * a 401 without it is an answer of its own, such as "the current password is wrong", and is passed on.
+ * A 401 on these requests means that the server did not take the token (it ran out, or the server
+ * restarted with a new key). The sign-in is then renewed once and the request is sent again.
  */
 export async function sendSigned(url: string, options?: RequestInit): Promise<Response> {
   if (!NEEDS_TOKEN.some((start) => url.startsWith(start))) return fetch(url, options)
 
   const sentWith = accessToken()
   const response = await fetch(url, withToken(options, sentWith))
-  if (response.status !== 401 || !response.headers.has('WWW-Authenticate')) return response
+  if (response.status !== 401) return response
 
   // another request may have renewed the sign-in while this one was on its way: then the new token is there already
   const newer = accessToken()

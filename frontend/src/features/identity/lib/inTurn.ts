@@ -1,5 +1,5 @@
 /**
- * Lets everything that uses up the refresh cookie take turns: a renewal, and signing out.
+ * Lets everything that replaces or ends the refresh cookie take turns: a renewal, a new password, signing out.
  *
  * The tabs of a browser share that cookie, and it works once. If two tabs renewed at the same moment, the
  * slower one would be refused and show the sign-in page. And signing out while a renewal is on its way

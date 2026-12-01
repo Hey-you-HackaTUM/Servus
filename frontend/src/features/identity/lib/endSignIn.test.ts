@@ -7,6 +7,7 @@ import { accessToken, session } from './session'
 const signIn = (accessToken: string): SignInResponse => ({
   accessToken,
   expiresAt: '2026-12-01T10:15:00Z',
+  expiresInSeconds: 900,
   user: { id: 1, email: 'ada@example.org', name: 'Ada', role: 'ADMIN', active: true, createdAt: '2026-12-01T09:00:00Z' },
 })
 

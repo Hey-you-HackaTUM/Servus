@@ -14,7 +14,7 @@ export interface CreateUserRequest {
      */
   email: string;
   /**
-     * @minLength 0
+     * @minLength 1
      * @maxLength 80
      */
   name: string;

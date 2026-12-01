@@ -1,30 +1,25 @@
-import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { changeOwnPassword, signIn } from '../../../api/generated/identity/identity'
+import { useMutation } from '@tanstack/react-query'
+import { changeOwnPassword } from '../../../api/generated/identity/identity'
 import { changeOwnPasswordBodyNewPasswordMax, changeOwnPasswordBodyNewPasswordMin } from '../../../api/generated/identity/identity.zod'
+import type { ChangePasswordRequest, SignInResponse } from '../../../api/generated/model'
 import type { ApiError } from '../../../api/http'
 import { TRY_AGAIN } from '../../../shared/lib/messages'
-import { useSignedInUser } from '../hooks/useSignedInUser'
+import { inTurn } from '../lib/inTurn'
 import { session } from '../lib/session'
-
-type Passwords = { current: string; fresh: string }
 
 /** Change one's own password: the current one, and the new one twice so a typo does not lock anyone out. */
 export function PasswordForm() {
-  const user = useSignedInUser()
   const [current, setCurrent] = useState('')
   const [fresh, setFresh] = useState('')
   const [again, setAgain] = useState('')
-  const change = useMutation<void, ApiError, Passwords>({
-    mutationFn: async (passwords) => {
-      await changeOwnPassword({ currentPassword: passwords.current, newPassword: passwords.fresh })
-      // A new password signs this person out everywhere, this browser included: its refresh cookie no longer
-      // works. Signing in with the new password right away keeps this browser signed in.
-      const signedIn = await signIn({ email: user.email, password: passwords.fresh }).catch(() => null)
-      session.setState(signedIn ? { status: 'signed-in', signIn: signedIn } : { status: 'signed-out' }, true)
-    },
-    onSuccess: () => {
+  const change = useMutation<SignInResponse, ApiError, ChangePasswordRequest>({
+    // the answer brings a new refresh cookie, so this waits its turn behind a renewal that is on its way
+    mutationFn: (passwords) => inTurn(() => changeOwnPassword(passwords)),
+    // every other device is signed out; this one gets a new sign-in with the answer and stays
+    onSuccess: (signIn) => {
+      session.setState({ status: 'signed-in', signIn }, true)
       setCurrent('')
       setFresh('')
       setAgain('')
@@ -34,7 +29,7 @@ export function PasswordForm() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (fresh === again) change.mutate({ current, fresh })
+    if (fresh === again) change.mutate({ currentPassword: current, newPassword: fresh })
   }
 
   return (

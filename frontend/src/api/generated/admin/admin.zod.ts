@@ -228,6 +228,7 @@ export const GetModerationResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}),
   "decidedAt": zod.iso.datetime({"offset":true}).nullable(),
   "decidedBy": zod.union([zod.literal('AI'),zod.literal('TEAM'),zod.literal('VISITOR'),zod.literal(null)]).nullable(),
+  "decidedByName": zod.string().nullable().describe('the person of the team who decided, as far as it is known'),
   "history": zod.array(zod.object({
   "action": zod.string(),
   "at": zod.iso.datetime({"offset":true}),
@@ -521,7 +522,7 @@ export const ListUsersResponse = zod.array(ListUsersResponseItem)
 export const createUserBodyEmailMin = 0;
 export const createUserBodyEmailMax = 254;
 
-export const createUserBodyNameMin = 0;
+export const createUserBodyNameMin = 1;
 export const createUserBodyNameMax = 80;
 
 export const createUserBodyPasswordMin = 10;

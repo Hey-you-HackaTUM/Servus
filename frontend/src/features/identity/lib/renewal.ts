@@ -3,12 +3,15 @@ import { ApiError } from '../../../api/http'
 import { inTurn } from './inTurn'
 import { session } from './session'
 
-const EARLY_MS = 60_000 // a new access token is fetched this long before the old one runs out
-const SOONEST_MS = 30_000 // but never sooner: a wrong clock on this computer must not make the desk renew in a loop
+const EARLY_SECONDS = 60 // a new access token is fetched this long before the old one runs out
 
-/** How long to wait before renewing an access token that runs out at `expiresAt` (a time by the server's clock). */
-export function renewalDelay(expiresAt: string, now: number): number {
-  return Math.max(Date.parse(expiresAt) - now - EARLY_MS, SOONEST_MS)
+/**
+ * How many ms to wait before renewing an access token that has just arrived and is valid for
+ * `expiresInSeconds`: until a minute before it runs out, or until half its life if it lives shorter
+ * than two minutes. Counted from now by this computer's own clock, so a wrong clock does no harm.
+ */
+export function renewalDelay(expiresInSeconds: number): number {
+  return Math.max(expiresInSeconds - EARLY_SECONDS, expiresInSeconds / 2) * 1000
 }
 
 let running: Promise<boolean> | null = null

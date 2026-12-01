@@ -23,6 +23,11 @@ export interface ModerationItemResponse {
   decidedAt: string | null;
   /** @nullable */
   decidedBy: ModerationItemResponseDecidedBy;
+  /**
+     * the person of the team who decided, as far as it is known
+     * @nullable
+     */
+  decidedByName: string | null;
   history: HistoryEntryResponse[];
   id: number;
   /**

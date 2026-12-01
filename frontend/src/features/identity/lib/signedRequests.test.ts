@@ -6,11 +6,12 @@ import { sendSigned } from './signedRequests'
 const signIn = (accessToken: string): SignInResponse => ({
   accessToken,
   expiresAt: '2026-12-01T10:15:00Z',
+  expiresInSeconds: 900,
   user: { id: 1, email: 'ada@example.org', name: 'Ada', role: 'ADMIN', active: true, createdAt: '2026-12-01T09:00:00Z' },
 })
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-/** How the server refuses an access token: no body, and the header that says "this is about your token". */
-const tokenRefused = () => new Response(null, { status: 401, headers: { 'WWW-Authenticate': 'Bearer error="invalid_token"' } })
+/** How the server refuses an access token. */
+const tokenRefused = () => json(401, { status: 401, detail: 'Sign in to use the quest desk' })
 
 type Call = { url: string; token: string | null }
 
@@ -114,11 +115,11 @@ describe('sendSigned', () => {
     expect(session.getState()).toEqual({ status: 'signed-out' })
   })
 
-  it('passes on a 401 that is not about the token, such as a wrong current password', async () => {
+  it('passes on every other refusal as it is, such as a wrong current password', async () => {
     const calls: string[] = []
     vi.stubGlobal('fetch', (url: string) => {
       calls.push(url)
-      return Promise.resolve(json(401, { status: 401, detail: 'The current password is wrong' }))
+      return Promise.resolve(json(400, { status: 400, detail: 'The current password is wrong' }))
     })
     const response = await sendSigned('/api/identity/me/password', { method: 'PUT', body: '{}' })
     expect(await response.json()).toMatchObject({ detail: 'The current password is wrong' })

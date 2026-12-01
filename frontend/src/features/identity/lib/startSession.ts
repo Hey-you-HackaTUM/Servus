@@ -15,7 +15,8 @@ export function startSession(): void {
   let timer: ReturnType<typeof setTimeout> | undefined
   session.subscribe((now, before) => {
     clearTimeout(timer)
-    if (now.status === 'signed-in') timer = setTimeout(renew, renewalDelay(now.signIn.expiresAt, Date.now()))
+    // the answer has just arrived, so its lifetime counts from now
+    if (now.status === 'signed-in') timer = setTimeout(renew, renewalDelay(now.signIn.expiresInSeconds))
     // what the desk has loaded belongs to the person who was signed in
     if (now.status === 'signed-out' && before.status === 'signed-in') queryClient.clear()
   })

@@ -6,6 +6,7 @@ import { accessToken, session } from './session'
 const signIn = (accessToken: string): SignInResponse => ({
   accessToken,
   expiresAt: '2026-12-01T10:15:00Z',
+  expiresInSeconds: 900,
   user: { id: 1, email: 'ada@example.org', name: 'Ada', role: 'ADMIN', active: true, createdAt: '2026-12-01T09:00:00Z' },
 })
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -23,15 +24,14 @@ function serverAnswers(...answers: (() => Response | Promise<Response>)[]) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('renewalDelay', () => {
-  const at = (iso: string) => Date.parse(iso)
-
   it('renews a minute before the token runs out', () => {
-    expect(renewalDelay('2026-12-01T10:15:00Z', at('2026-12-01T10:00:00Z'))).toBe(14 * 60_000)
+    expect(renewalDelay(900)).toBe(14 * 60_000)
   })
 
-  it('never renews in a hurry, even if this computer thinks the token has long run out', () => {
-    expect(renewalDelay('2026-12-01T10:15:00Z', at('2026-12-01T10:14:50Z'))).toBe(30_000)
-    expect(renewalDelay('2026-12-01T10:15:00Z', at('2026-12-01T12:00:00Z'))).toBe(30_000)
+  it('renews at half its life a token that lives shorter than two minutes, so always before it runs out', () => {
+    expect(renewalDelay(120)).toBe(60_000)
+    expect(renewalDelay(90)).toBe(45_000)
+    expect(renewalDelay(20)).toBe(10_000)
   })
 })
 

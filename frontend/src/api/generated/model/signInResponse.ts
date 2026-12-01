@@ -10,8 +10,10 @@ import type { UserResponse } from './userResponse';
 export interface SignInResponse {
   /** send it with every request to the quest desk's API: "Authorization: Bearer ..." */
   accessToken: string;
-  /** when the access token stops being valid; renew the sign-in shortly before */
+  /** when the access token stops being valid, by the server's clock */
   expiresAt: string;
+  /** how long it is valid from now; renew the sign-in shortly before, by your own clock */
+  expiresInSeconds: number;
   /** who signed in */
   user: UserResponse;
 }

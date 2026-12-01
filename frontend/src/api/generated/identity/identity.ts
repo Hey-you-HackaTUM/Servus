@@ -196,12 +196,15 @@ export const getChangeOwnPasswordUrl = () => {
 }
 
 /**
- * Change one's own password; every other device of this person is signed out.
- * @summary Change one's own password; every other device of this person is signed out.
+ * Change one's own password.
+ *
+ *  Every other device of this person is signed out. This one gets a new access token and a new
+ *  cookie with the answer, so it stays signed in.
+ * @summary Change one's own password.
  */
-export const changeOwnPassword = async (changePasswordRequest: ChangePasswordRequest, options?: Parameters<typeof http>[1]): Promise<void> => {
+export const changeOwnPassword = async (changePasswordRequest: ChangePasswordRequest, options?: Parameters<typeof http>[1]): Promise<SignInResponse> => {
 
-  return http<void>(getChangeOwnPasswordUrl(),
+  return http<SignInResponse>(getChangeOwnPasswordUrl(),
   {
     ...options,
     method: 'PUT',
@@ -249,8 +252,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeOwnPasswordMutationVariables = {data: ChangePasswordRequest}
 
     /**
- * Change one's own password; every other device of this person is signed out.
- * @summary Change one's own password; every other device of this person is signed out.
+ * Change one's own password.
+ *
+ *  Every other device of this person is signed out. This one gets a new access token and a new
+ *  cookie with the answer, so it stays signed in.
+ * @summary Change one's own password.
  */
 export const useChangeOwnPassword = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOwnPassword>>, TError,ChangeOwnPasswordMutationVariables, TContext>, request?: SecondParameter<typeof http>}
