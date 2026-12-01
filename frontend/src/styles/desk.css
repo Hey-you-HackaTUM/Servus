@@ -1020,6 +1020,11 @@
   object-fit: contain;
   background: var(--ink);
 }
+/* the place of a picture that is still being fetched */
+.review-image.is-loading {
+  height: 160px;
+  background: var(--soft-2);
+}
 .review-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1132,13 +1137,17 @@
 .memes-list li.is-pending {
   background: var(--yellow);
 }
-.memes-list img {
+.photo-thumb {
   display: block;
+  flex-shrink: 0;
   width: 96px;
   height: 96px;
   border-radius: 12px;
   object-fit: contain;
   background: var(--ink);
+}
+.photo-thumb.is-loading {
+  background: var(--soft-2);
 }
 .memes-list li > div {
   display: flex;

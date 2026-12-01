@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { updatePhotoBodyTitleMax } from '../../../api/generated/admin/admin.zod'
 import type { AdminPhotoResponse } from '../../../api/generated/model'
+import { DeskPicture } from '../../../features/identity/components/DeskPicture'
 import { duelRecord } from '../lib/duelRecord'
 
 type Props = { photo: AdminPhotoResponse; onRename: (title: string) => void; onDelete: () => void }
@@ -10,9 +11,7 @@ export function PhotoRow({ photo, onRename, onDelete }: Props) {
   const [title, setTitle] = useState<string | null>(null) // only set while typing
   return (
     <li className={photo.status === 'PENDING' ? 'is-pending' : ''}>
-      <a href={photo.src} target="_blank" rel="noreferrer">
-        <img src={photo.src} alt="" loading="lazy" />
-      </a>
+      <DeskPicture className="photo-thumb" src={photo.src} alt="" />
       <div>
         <input
           value={title ?? photo.title}

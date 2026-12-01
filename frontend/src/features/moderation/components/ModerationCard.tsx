@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { decideSubmissionBodyTextMax } from '../../../api/generated/admin/admin.zod'
 import type { AiAdviceResponseCategory, AiAdviceResponseDecision, HistoryEntryResponseBy, ModerationItemResponse } from '../../../api/generated/model'
+import { DeskPicture } from '../../identity/components/DeskPicture'
 import { timeAgo } from '../../../shared/lib/format'
 import { Icon } from '../../../shared/ui/Icon'
 
@@ -50,11 +51,7 @@ export function ModerationCard({ item, now, onDecide, onRecheck, onDelete }: Pro
           </>
         )}
       </div>
-      {item.image && (
-        <a href={item.image} target="_blank" rel="noreferrer">
-          <img className="review-image" src={item.image} alt="The submitted picture" />
-        </a>
-      )}
+      {item.image && <DeskPicture className="review-image" src={item.image} alt="The submitted picture" />}
       {text !== null ? (
         <textarea className="mod-edit" value={text} maxLength={decideSubmissionBodyTextMax} rows={3} aria-label="Corrected text" onChange={(event) => setText(event.target.value)} />
       ) : (
