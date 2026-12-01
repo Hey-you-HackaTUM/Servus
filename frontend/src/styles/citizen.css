@@ -1,18 +1,11 @@
-/* Citizen view after scanning a sticker — the bold pitch style:
-   yellow page, blue quest card, white headline, yellow fully rounded buttons, black mini chips.
+/* The pages people open on their phone, in the bold style of the brand:
+   yellow page, blue card, white headline, yellow fully rounded buttons, black mini chips.
    Mobile first; on a laptop it shows as a centred phone-width column. */
 
 a.c-btn {
   text-decoration: none;
 }
 .citizen {
-  --yellow: #f2d874;
-  --ink: #15171e;
-  --blue: #3355b3;
-  --white: #ffffff;
-  --track: #2d3140;
-  --head: 'Bricolage Grotesque Variable', 'DM Sans Variable', system-ui, sans-serif;
-  --body: 'DM Sans Variable', system-ui, sans-serif;
   height: 100vh;
   height: 100dvh; /* mobile browser bars */
   overflow-y: auto;
@@ -38,27 +31,6 @@ a.c-btn {
   justify-content: space-between;
   gap: 12px;
 }
-.c-say {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  height: 46px;
-  padding: 0 18px;
-  border-radius: 16px;
-  background: var(--ink);
-  color: var(--yellow);
-  font: 800 24px/1 var(--head);
-  letter-spacing: -0.5px;
-}
-.c-say::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  bottom: -9px;
-  border: 10px solid transparent;
-  border-top-color: var(--ink);
-  border-bottom: 0;
-}
 .c-place {
   display: inline-flex;
   align-items: center;
@@ -71,7 +43,7 @@ a.c-btn {
   white-space: nowrap;
 }
 
-/* the quest card */
+/* the card of a challenge */
 .c-card {
   display: flex;
   flex-direction: column;
@@ -186,28 +158,7 @@ a.c-btn {
   font-weight: 700;
 }
 
-/* relay note */
-.c-note {
-  margin: 0;
-  padding: 16px 18px;
-  border-radius: 24px;
-  background: var(--ink);
-}
-.c-note-label {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--yellow);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-.c-note blockquote {
-  margin: 0;
-  font: 700 18px/1.3 var(--head);
-}
-
-/* poll */
+/* a poll's options (its bars are in the poll's own stylesheet) */
 .c-options {
   display: flex;
   flex-direction: column;
@@ -238,45 +189,7 @@ a.c-btn {
   color: var(--yellow);
   font: 800 16px var(--head);
 }
-.c-results {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.c-results-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-  font-size: 15px;
-}
-.c-results-row strong {
-  color: var(--yellow);
-  font: 800 17px var(--head);
-}
-.c-results li.is-mine .c-results-row span::after {
-  content: '  · your vote';
-  color: var(--yellow);
-  font-weight: 700;
-}
-.c-bar {
-  height: 18px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
-}
-.c-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--yellow);
-  transition: width 0.6s ease-out;
-}
-
-/* meme battle */
+/* this or that: two pictures */
 .c-step {
   display: flex;
   align-items: center;
@@ -345,31 +258,11 @@ a.c-btn {
   height: 100%;
   object-fit: contain;
 }
-.c-meme-img svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 .c-meme figcaption {
   padding: 10px 10px 6px;
   color: var(--white);
   font: 800 18px/1.15 var(--head);
   text-align: left;
-}
-.c-meme--small {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  align-items: center;
-  padding: 5px;
-  border-radius: 16px;
-}
-.c-meme--small .c-meme-img {
-  height: 72px;
-  border-radius: 11px;
-}
-.c-meme--small figcaption {
-  padding: 6px 10px;
-  font-size: 13px;
 }
 /* done */
 .c-done {
@@ -404,30 +297,6 @@ a.c-btn {
   color: var(--yellow);
   font: 800 14px var(--head);
 }
-.c-top3 {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  margin-top: 4px;
-}
-.c-rank {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  align-items: center;
-  gap: 10px;
-}
-.c-rank-no {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--yellow);
-  font: 800 16px var(--head);
-}
-
 /* optional actions */
 .c-btn--ghost {
   height: 52px;
@@ -519,7 +388,7 @@ a.c-btn {
   opacity: 0.6;
 }
 
-/* footer + demo switcher */
+/* footer */
 .c-foot {
   display: flex;
   align-items: center;
@@ -527,44 +396,64 @@ a.c-btn {
   gap: 12px;
   font-size: 13px;
 }
-.c-demo {
+.c-foot a {
+  padding: 8px 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.c-loading {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* the start page: every challenge as a row to tap */
+.c-list {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.c-demo > span {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  opacity: 0.6;
-  text-transform: uppercase;
-}
-.c-demo div {
+.c-list a {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.c-demo button {
-  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  box-shadow: inset 0 0 0 2px var(--ink);
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 18px 8px 8px;
+  border-radius: 31px;
+  background: var(--yellow);
   color: var(--ink);
-  font: 700 12.5px var(--body);
-  cursor: pointer;
+  text-decoration: none;
 }
-.c-demo button.is-active {
+.c-list-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
   background: var(--ink);
   color: var(--yellow);
 }
-
+.c-list-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.c-list-text strong {
+  font: 800 18px/1.15 var(--head);
+}
+.c-list-text small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 /* wider screens: the two pictures side by side */
 @media (min-width: 480px) {
   .c-versus {
@@ -602,10 +491,6 @@ a.c-btn {
   }
   .c-question {
     font-size: 20px;
-  }
-  .c-say {
-    height: 42px;
-    font-size: 21px;
   }
 }
 

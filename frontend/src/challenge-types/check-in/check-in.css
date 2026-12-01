@@ -1,0 +1,169 @@
+/* What every design of a check-in can use: the big count and the chart per hour on the big screen,
+   the count and the small bars in a narrow column. */
+
+/* ---------------- big screen ---------------- */
+
+.cc-label {
+  margin: 22px 0 0;
+  font: 800 36px/1.1 var(--head);
+  letter-spacing: -0.5px;
+}
+.cc-number {
+  margin: 4px 0 12px;
+  font: 800 230px/0.9 var(--head);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -8px;
+}
+.cc-count {
+  position: relative;
+  align-self: flex-start;
+}
+.cc-plus {
+  position: absolute;
+  top: 18px;
+  right: -86px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--white);
+  font: 800 26px/1 var(--head);
+  animation: cc-plus 1.4s ease forwards;
+}
+@keyframes cc-plus {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+  }
+  15%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.cc-chart-box {
+  margin-top: auto;
+}
+.cc-chart-box h2 {
+  margin: 0 0 2px;
+  font: 800 26px/1 var(--head);
+}
+.cc-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.cc-chart path {
+  fill: var(--blue);
+}
+.cc-chart path.is-now {
+  fill: var(--ink);
+}
+.cc-axis {
+  stroke: rgba(21, 23, 30, 0.25);
+  stroke-width: 1.5;
+}
+.cc-tick {
+  fill: var(--muted);
+  font: 600 15px var(--body);
+}
+.cc-note {
+  fill: var(--ink);
+  font: 800 18px var(--body);
+}
+
+/* the plain look: the count on the left; what to do and the chart on the right */
+.ci {
+  display: grid;
+  grid-template-columns: minmax(560px, auto) 1fr;
+  gap: 96px;
+  height: 100%;
+  padding: 20px 56px 44px;
+}
+.ci-count,
+.ci-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ci-how {
+  margin: 22px 0 0;
+  font: 800 44px/1.15 var(--head);
+  letter-spacing: -1px;
+  text-wrap: balance;
+}
+.ci .cc-chart-box {
+  padding: 32px 36px 20px;
+  border-radius: 32px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+
+/* ---------------- narrow column ---------------- */
+
+.po-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--white);
+}
+.po-hero strong {
+  font: 800 64px/0.95 var(--head);
+  letter-spacing: -2px;
+}
+.po-hero span {
+  color: var(--muted);
+  font-size: 15px;
+}
+.po-hero small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-weight: 700;
+}
+.po-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.po-hours {
+  padding: 14px 16px 12px;
+  border-radius: 24px;
+  background: var(--white);
+}
+.po-hours .po-sub {
+  margin: 0 0 10px;
+}
+.po-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 90px;
+  border-bottom: 1.5px solid rgba(21, 23, 30, 0.2);
+}
+.po-bars i {
+  flex: 1;
+}
+.po-bars span {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--blue);
+}
+.po-bars span.is-now {
+  background: var(--ink);
+}
+.po-bars-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}

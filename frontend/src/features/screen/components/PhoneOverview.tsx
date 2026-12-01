@@ -1,42 +1,35 @@
-import { useState } from 'react'
-import { PhoneCoffee } from '../../coffee/components/PhoneCoffee'
-import { PhoneCompliments } from '../../compliments/components/PhoneCompliments'
-import { PhoneMemes } from '../../memes/components/PhoneMemes'
-import { CHALLENGE_LIST } from '../../challenges/lib/challenges'
-import type { Scene } from '../../challenges/lib/challenges'
-import '../../../styles/phone.css'
+import { Suspense } from 'react'
+import { Link } from 'react-router'
+import { useGetChallengeResults } from '../../../api/generated/challenges/challenges'
+import type { ChallengeResponse } from '../../../api/generated/model'
+import { POLL_FAST_MS } from '../../../api/polling'
+import { DesignView } from '../../challenges/components/DesignView'
+import { pagePath, screenPath } from '../../challenges/lib/paths'
+import { Headline } from '../../../shared/ui/Headline'
 
-// /screen on a phone: the same live data as the big screen, as a page you can scroll.
-
-export function PhoneOverview() {
-  const [params] = useState(() => new URLSearchParams(window.location.search))
-  const [scene, setScene] = useState<Scene>(() => CHALLENGE_LIST.find((t) => t.scene === params.get('scene'))?.scene ?? 'memes')
-  const tab = CHALLENGE_LIST.find((t) => t.scene === scene)!
-  // came here right after sending something that is reviewed first
-  const waiting = params.get('sent') === '1' && params.get('scene') === scene
-
+/** One challenge in the overview on a phone: the top of its results, and the ways on. */
+export function PhoneOverview({ challenge }: { challenge: ChallengeResponse }) {
+  const { data: results } = useGetChallengeResults(challenge.slug, { query: { refetchInterval: POLL_FAST_MS } })
   return (
-    <div className="po">
-      <header>
-        <span className="po-say">Servus!</span>
-        <strong>hackaTUM 2026</strong>
-      </header>
-      <nav aria-label="Challenges">
-        {CHALLENGE_LIST.map((t) => (
-          <button key={t.scene} type="button" className={t.scene === scene ? 'is-active' : ''} aria-pressed={t.scene === scene} onClick={() => setScene(t.scene)}>
-            {t.phone.label}
-          </button>
-        ))}
+    <section className="po-tile">
+      <h2>
+        <Headline text={challenge.title} />
+      </h2>
+      <div className="po-peek results">
+        {results && (
+          <Suspense fallback={null}>
+            <DesignView view="Results" challenge={challenge} results={results} />
+          </Suspense>
+        )}
+      </div>
+      <nav>
+        <Link className="po-join" to={pagePath(challenge.slug)}>
+          Take part
+        </Link>
+        <Link className="po-more" to={screenPath(challenge.slug)}>
+          See everything
+        </Link>
       </nav>
-      <main>
-        {waiting && <p className="po-note">Got yours! If it passes the check, it shows up here.</p>}
-        {scene === 'memes' && <PhoneMemes />}
-        {scene === 'coffee' && <PhoneCoffee />}
-        {scene === 'kind' && <PhoneCompliments />}
-        <a className="po-join" href={`/${tab.sticker}`}>
-          {tab.phone.join}
-        </a>
-      </main>
-    </div>
+    </section>
   )
 }

@@ -1,0 +1,99 @@
+/* What every page shares: the palette, the two fonts, the brand mark.
+   Soft yellow, ink and blue; white on ink or blue. Rounded, no shadows, no gradients.
+   Headings: Bricolage Grotesque 800. Text: DM Sans. */
+
+:root {
+  --yellow: #f2d874;
+  --ink: #15171e;
+  --blue: #3355b3;
+  --white: #ffffff;
+  --sky: #9fb2e6;
+  --mist: #dde4f6;
+  --track: #2d3140; /* behind progress bars on dark cards */
+  --outline: #3e2b24; /* drawn outlines in figures */
+  --muted: rgba(21, 23, 30, 0.66);
+  --head: 'Bricolage Grotesque Variable', 'DM Sans Variable', system-ui, sans-serif;
+  --body: 'DM Sans Variable', system-ui, sans-serif;
+  font-family: var(--body);
+  line-height: 1.5;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden; /* every page brings its own scrolling area */
+  background: var(--white);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--head);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.5px;
+}
+h1 em,
+h2 em,
+h3 em {
+  color: var(--blue);
+  font-style: normal;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* The brand mark: the name in a speech bubble. A drawn logo will take its place. */
+.brand-mark {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  height: var(--mark, 46px);
+  padding: 0 calc(var(--mark, 46px) * 0.39);
+  border-radius: calc(var(--mark, 46px) * 0.35);
+  background: var(--bubble);
+  color: var(--letters);
+  font: 800 calc(var(--mark, 46px) * 0.52) / 1 var(--head);
+  letter-spacing: -0.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--mark, 46px) * 0.35);
+  bottom: calc(var(--mark, 46px) * -0.19);
+  border: calc(var(--mark, 46px) * 0.21) solid transparent;
+  border-top-color: var(--bubble);
+  border-bottom: 0;
+}
+.brand-mark--ink {
+  --bubble: var(--ink);
+  --letters: var(--yellow);
+}
+.brand-mark--yellow {
+  --bubble: var(--yellow);
+  --letters: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}

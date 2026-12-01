@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react'
+import { Brand } from './Brand'
 import { Icon } from './Icon'
 
 type Props = {
-  place?: string // where the sticker hangs; left out while that is not known
+  place?: string // where the scanned sticker hangs; left out when nobody said
   children?: ReactNode
 }
 
-/** The phone page behind every sticker: the Servus mark on top, the place next to it, the content below. */
+/** The phone page: the brand mark on top, the place next to it, the content below. */
 export function CitizenShell({ place, children }: Props) {
   return (
     <div className="citizen">
       <main className="c-phone">
         <header className="c-top">
-          <span className="c-say">Servus!</span>
-          {place !== undefined && (
+          <Brand height={46} tone="ink" />
+          {place && (
             <span className="c-place">
               <Icon name="pin" size={13} /> {place}
             </span>
