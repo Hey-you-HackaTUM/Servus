@@ -18,6 +18,10 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          # Keep the downloaded libraries between runs on every branch, not only on main. A run that
+          # fetches everything again is sometimes turned away by the download server (429).
+          cache-read-only: false
       # compiles, runs the tests (they start their own PostgreSQL in Docker) and builds the jar
       - run: ./gradlew build
 
