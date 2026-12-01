@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs the Gradle wrapper inside a JDK container, for machines that have Docker but no JDK.
+# Tests start their own PostgreSQL through Testcontainers, so the container gets the Docker socket.
+#
+# Usage: ./gradle-in-docker build        (with a JDK installed, ./gradlew build does the same)
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p "$HOME/.gradle"
+exec docker run --rm \
+  --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
+  --network host \
+  -e HOME=/tmp -e GRADLE_USER_HOME=/gradle-home -e TESTCONTAINERS_HOST_OVERRIDE=localhost \
+  -v "$HOME/.gradle":/gradle-home -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD":/work -w /work \
+  eclipse-temurin:25-jdk ./gradlew --no-daemon "$@"
