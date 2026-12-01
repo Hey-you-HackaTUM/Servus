@@ -13,5 +13,8 @@ dist/
 # Uploaded pictures of a backend that runs outside a container
 backend/data/
 
+# What deploy/backup.sh saves: the database and pictures, with what visitors submitted
+deploy/backups/
+
 # Python tools in deploy/
 __pycache__/
