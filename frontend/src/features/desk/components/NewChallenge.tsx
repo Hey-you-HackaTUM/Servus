@@ -68,7 +68,7 @@ export function NewChallenge() {
       <header className="work-head">
         <div>
           <Link className="back" to="/">
-            <Icon name="back" size={16} /> All challenges
+            <Icon name="back" size={16} /> Back to the map
           </Link>
           <h1>
             New <em>challenge</em>

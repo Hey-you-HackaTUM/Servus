@@ -13,7 +13,7 @@ export function AccountPage() {
       <header className="work-head">
         <div>
           <Link className="back" to="/">
-            <Icon name="back" size={16} /> Back to the desk
+            <Icon name="back" size={16} /> Back to the map
           </Link>
           <h1>
             Account <em>settings</em>

@@ -25,7 +25,8 @@ export function UsersPage() {
       },
     },
   })
-  const remove = useDeleteUser({ mutation: { onSuccess: () => client.invalidateQueries({ queryKey: getListUsersQueryKey() }) } })
+  // the list is fetched again after a refusal too: "User not found" means someone else deleted them meanwhile
+  const remove = useDeleteUser({ mutation: { onSettled: () => client.invalidateQueries({ queryKey: getListUsersQueryKey() }) } })
   const refused = update.error ?? remove.error
   const activeAdmins = users?.filter((user) => user.role === 'ADMIN' && user.active).length
 
@@ -34,7 +35,7 @@ export function UsersPage() {
       <header className="work-head">
         <div>
           <Link className="back" to="/">
-            <Icon name="back" size={16} /> Back to the desk
+            <Icon name="back" size={16} /> Back to the map
           </Link>
           <h1>
             The <em>team</em>
