@@ -1,3 +1,5 @@
+![Servus!](docs/assets/servus-banner.svg)
+
 # Servus 💛
 
 **Between all the bad news, who's saying Servus to the good?**

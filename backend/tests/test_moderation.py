@@ -7,8 +7,11 @@ from fastapi.testclient import TestClient
 
 from app.admin import app as admin_app
 from app.config import settings
+from app.features.moderation.models import Verdict
+from app.features.moderation.repositories import review_repository
+from app.features.moderation.services import ai_check_service, ai_review_service
+from app.infrastructure.database import client
 from app.public import app as public_app
-from app.services import ai_check, moderation
 
 from .test_challenges import DESK, upload
 
@@ -20,7 +23,7 @@ class FakeClaude:
     """Stands in for the Anthropic client and records the request."""
 
     def __init__(self, decision="approve", category="none", reason="Friendly.", stop="end_turn", error=None):
-        self.verdict = ai_check.Verdict(decision=decision, category=category, reason=reason)
+        self.verdict = Verdict(decision=decision, category=category, reason=reason)
         self.stop, self.error, self.requests = stop, error, []
         self.beta = SimpleNamespace(messages=SimpleNamespace(parse=self.parse))
 
@@ -39,7 +42,7 @@ def claude(monkeypatch):
     def install(**options):
         fake = FakeClaude(**options)
         monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
-        monkeypatch.setattr(ai_check.anthropic, "Anthropic", fake)
+        monkeypatch.setattr(ai_check_service.anthropic, "Anthropic", fake)
         return fake
 
     return install
@@ -54,7 +57,7 @@ def item():
 
 
 def run_checks():
-    while moderation.process_next():
+    while ai_review_service.process_next():
         pass
 
 
@@ -83,7 +86,7 @@ def test_the_three_outcomes(claude, decision, category, status, decided_by, visi
 
 def test_without_a_key_people_review_everything():
     send()
-    assert moderation.process_next() is False
+    assert ai_review_service.process_next() is False
     result = item()
     assert (result["status"], result["checking"], result["ai"]) == ("pending", False, None)
     assert admin.get("/api/admin/moderation").json()["ai"]["enabled"] is False
@@ -161,10 +164,8 @@ def test_team_memes_are_not_sent_to_the_ai(claude):
 def test_interrupted_checks_run_again(claude):
     claude()
     send()
-    from app.services.db import client, key
-
-    client().lmove(key(*moderation.QUEUE), key(*moderation.PROCESSING), "RIGHT", "LEFT")  # restart mid-check
-    moderation.requeue_unfinished()
+    review_repository.take_job()  # restart mid-check
+    review_repository.requeue_unfinished()
     run_checks()
     assert item()["status"] == "approved"
 
@@ -175,23 +176,21 @@ def test_delete_for_good_removes_the_history(claude):
     run_checks()
     entry = item()
     admin.delete(f"/api/admin/compliments/{entry['id']}")
-    from app.services.db import client
-
     assert not list(client().scan_iter("hy:review*"))
 
 
 def test_a_failed_job_goes_back_into_the_queue(claude, monkeypatch):
     claude()
     send()
-    real = moderation.process
+    real = ai_review_service.process
 
     def broken(*_):
         raise RuntimeError("database away")
 
-    monkeypatch.setattr(moderation, "process", broken)
+    monkeypatch.setattr(ai_review_service, "process", broken)
     with pytest.raises(RuntimeError):
-        moderation.process_next()
-    monkeypatch.setattr(moderation, "process", real)
+        ai_review_service.process_next()
+    monkeypatch.setattr(ai_review_service, "process", real)
     run_checks()
     assert item()["status"] == "approved" and not item()["checking"]
 
@@ -200,7 +199,7 @@ def test_background_workers_handle_the_queue(claude):
     claude()
     for number in range(6):
         send(f"Nice work number {number}")
-    stop = moderation.start_workers()
+    stop = ai_review_service.start_workers()
     try:
         for _ in range(100):
             if public_total() == 6:
@@ -216,14 +215,14 @@ def test_background_workers_handle_the_queue(claude):
 def test_starting_workers_recovers_interrupted_jobs_only_once(claude, monkeypatch):
     claude()
     calls = []
-    real = moderation.requeue_unfinished
+    real = review_repository.requeue_unfinished
 
     def counted():
         calls.append(1)
         real()
 
-    monkeypatch.setattr(moderation, "requeue_unfinished", counted)
-    stop = moderation.start_workers(4)
+    monkeypatch.setattr(review_repository, "requeue_unfinished", counted)
+    stop = ai_review_service.start_workers(4)
     time.sleep(0.3)
     stop.set()
     assert len(calls) == 1

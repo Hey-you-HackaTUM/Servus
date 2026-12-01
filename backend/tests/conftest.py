@@ -3,7 +3,7 @@ import os
 import pytest
 
 from app.config import settings
-from app.services import db, rate_limit
+from app.infrastructure import database, rate_limit
 
 
 @pytest.fixture(autouse=True)
@@ -14,5 +14,5 @@ def fresh_state(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
     monkeypatch.setattr(settings, "public_url", "https://example.org")
     monkeypatch.setattr(settings, "anthropic_api_key", "")  # tests never call the real service
-    db.client().flushall()
+    database.client().flushall()
     rate_limit.reset()

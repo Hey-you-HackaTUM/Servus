@@ -1,0 +1,1 @@
+MAX_TITLE = 60

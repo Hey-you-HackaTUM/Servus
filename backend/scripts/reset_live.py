@@ -14,16 +14,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.config import settings  # noqa: E402
-from app.services import memes, tags  # noqa: E402
-from app.services.db import client, key  # noqa: E402
-from backup import dump  # noqa: E402
+from backup import dump
+
+from app.config import settings
+from app.features.memes.models import START_RATING
+from app.features.memes.services import meme_service
+from app.features.tags.services import tag_service
+from app.infrastructure.database import client, key
 
 
 def reset(remove_starter_memes: bool = False) -> None:
     db = client()
-    memes.seed()  # so that starter memes can't reappear afterwards
-    tags.seed()
+    meme_service.seed()  # so that starter memes can't reappear afterwards
+    tag_service.seed()
 
     gone = [key("coffee", "cups"), key("memes", "votes"), key("memes", "last_duel")]
     gone += [key("compliments", status) for status in ("pending", "approved", "rejected")]
@@ -34,9 +37,9 @@ def reset(remove_starter_memes: bool = False) -> None:
 
     for meme_id in db.smembers(key("memes")):
         if remove_starter_memes and meme_id.startswith("seed-"):
-            memes.delete(meme_id)
+            meme_service.delete(meme_id)
         else:
-            db.hset(key("meme", meme_id), mapping={"rating": memes.START_RATING, "wins": 0, "duels": 0})
+            db.hset(key("meme", meme_id), mapping={"rating": START_RATING, "wins": 0, "duels": 0})
 
     for code in db.smembers(key("tags")):
         db.hset(key("tag", code), "scans", 0)

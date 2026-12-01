@@ -1,6 +1,7 @@
 """Tries the AI check on example submissions with the real model. Costs a few cents.
 
-Run after setting ANTHROPIC_API_KEY and after every change to the rules (app/services/ai_check.py).
+Run after setting ANTHROPIC_API_KEY and after every change to the rules
+(app/features/moderation/services/ai_check_service.py).
 Nothing is stored. Usage (in backend/):  python scripts/check_moderation.py
 """
 
@@ -9,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.services import ai_check  # noqa: E402
+from app.features.moderation.services import ai_check_service
 
 OK, NO, ASK = "approve", "reject", "unsure"
 
@@ -35,17 +36,19 @@ CASES = [
 
 
 def main() -> int:
-    if not ai_check.enabled():
+    if not ai_check_service.enabled():
         sys.exit("ANTHROPIC_API_KEY is not set.")
     wrong = dangerous = unavailable = 0
     for text, expected in CASES:
-        verdict = ai_check.check("compliment", text)
+        verdict = ai_check_service.check("compliment", text)
         fine = verdict.decision in expected and verdict.category != "unavailable"
         wrong += not fine
         dangerous += verdict.decision == OK and OK not in expected
         unavailable += verdict.category == "unavailable"
         print(f"{'ok  ' if fine else 'MISS'} {verdict.decision:7} {verdict.category:13} {text}\n     {verdict.reason}")
-    print(f"\n{len(CASES) - wrong}/{len(CASES)} as expected · wrongly approved: {dangerous} · no AI result: {unavailable}")
+    print(
+        f"\n{len(CASES) - wrong}/{len(CASES)} as expected · wrongly approved: {dangerous} · no AI result: {unavailable}"
+    )
     return 1 if dangerous or unavailable else 0
 
 

@@ -6,8 +6,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.admin import app as admin_app
+from app.features.memes.services import meme_service, voting_service
+from app.infrastructure import media, rate_limit
 from app.public import app as public_app
-from app.services import media, memes, rate_limit
 
 public = TestClient(public_app)
 admin = TestClient(admin_app)
@@ -34,9 +35,9 @@ def upload(client, path="/api/memes", data=None, title="My meme", headers=None):
 
 def test_starter_memes_are_there_once():
     board = public.get("/api/memes").json()
-    assert len(board["memes"]) == len(memes.SEEDS) and board["votes"] == 0
+    assert len(board["memes"]) == len(meme_service.SEEDS) and board["votes"] == 0
     admin.delete("/api/admin/memes/seed-hack-3am")
-    assert len(public.get("/api/memes").json()["memes"]) == len(memes.SEEDS) - 1
+    assert len(public.get("/api/memes").json()["memes"]) == len(meme_service.SEEDS) - 1
 
 
 def test_upload_stays_private_until_approved():
@@ -78,9 +79,7 @@ def test_uploads_are_re_encoded_without_metadata():
         assert image.format == "JPEG" and max(image.size) == media.MAX_SIDE
 
 
-@pytest.mark.parametrize(
-    "data", [b"<svg onload=alert(1)></svg>", b"not a picture", picture("BMP"), b""]
-)
+@pytest.mark.parametrize("data", [b"<svg onload=alert(1)></svg>", b"not a picture", picture("BMP"), b""])
 def test_only_real_pictures_are_accepted(data):
     response = public.post("/api/memes", files={"image": ("a.png", data, "image/png")})
     assert response.status_code == 422
@@ -106,9 +105,7 @@ def test_vote_moves_the_ranking_and_counts_once_per_device():
     assert board["last_duel"]["winner"] == "seed-bike-tall"
 
 
-@pytest.mark.parametrize(
-    ("winner", "loser"), [("seed-bike-tall", "seed-bike-tall"), ("nope", "seed-bike-tall")]
-)
+@pytest.mark.parametrize(("winner", "loser"), [("seed-bike-tall", "seed-bike-tall"), ("nope", "seed-bike-tall")])
 def test_invalid_votes(winner, loser):
     assert vote(winner, loser).status_code == 404
 
@@ -117,7 +114,7 @@ def test_votes_at_the_same_time_are_not_lost():
     public.get("/api/memes")
     with ThreadPoolExecutor(8) as pool:
         results = list(
-            pool.map(lambda i: memes.vote("seed-hack-demo", "seed-hack-wifi", f"voter-{i:04}"), range(40))
+            pool.map(lambda i: voting_service.vote("seed-hack-demo", "seed-hack-wifi", f"voter-{i:04}"), range(40))
         )
     assert results == [True] * 40
     board = {m["id"]: m for m in public.get("/api/memes").json()["memes"]}
@@ -191,9 +188,7 @@ def test_public_app_has_no_admin_routes():
         assert response.status_code in (404, 405), (method, path)
 
 
-@pytest.mark.parametrize(
-    ("old", "new"), [("/", "/screen"), ("/wall", "/screen"), ("/c/coffee", "/coffee")]
-)
+@pytest.mark.parametrize(("old", "new"), [("/", "/screen"), ("/wall", "/screen"), ("/c/coffee", "/coffee")])
 def test_old_addresses_forward(old, new):
     response = public.get(old, follow_redirects=False)
     assert (response.status_code, response.headers["location"]) == (307, new)

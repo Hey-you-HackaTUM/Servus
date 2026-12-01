@@ -18,6 +18,7 @@ import json
 import sys
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 WFS = "https://geoportal.muenchen.de/geoserver/{ws}/ows?service=WFS&version=1.0.0&request=GetFeature&typeName={ws}:{layer}&outputFormat=application/json&srsName=EPSG:4326"
 DISTRICTS_URL = WFS.format(ws="gsm_wfs", layer="vablock_stadtbezirk")
@@ -30,7 +31,8 @@ ATTRIBUTION = "Landeshauptstadt München, opendata.muenchen.de (dl-de/by-2.0)"
 def fetch(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "hey-you-hackathon"})
     with urllib.request.urlopen(req, timeout=60) as res:
-        return res.read()
+        data: bytes = res.read()
+    return data
 
 
 def simplify(points: list[list[float]], tolerance: float) -> list[list[float]]:
@@ -54,7 +56,7 @@ def simplify(points: list[list[float]], tolerance: float) -> list[list[float]]:
         if max_dist > tolerance:
             keep[index] = True
             stack += [(start, index), (index, end)]
-    return [p for p, k in zip(points, keep) if k]
+    return [p for p, k in zip(points, keep, strict=True) if k]
 
 
 def simplify_ring(ring: list[list[float]], tolerance: float) -> list[list[float]]:
@@ -73,9 +75,9 @@ def round_coords(points: list[list[float]]) -> list[list[float]]:
     return [[round(p[0], 5), round(p[1], 5)] for p in points]
 
 
-def districts() -> dict:
+def districts() -> dict[str, Any]:
     raw = json.loads(fetch(DISTRICTS_URL))
-    merged: dict[str, dict] = {}
+    merged: dict[str, dict[str, Any]] = {}
     for feature in raw["features"]:
         props = feature["properties"]
         number = props["sb_nummer"]
@@ -93,7 +95,7 @@ def districts() -> dict:
     return {"type": "FeatureCollection", "attribution": ATTRIBUTION, "features": features}
 
 
-def fountains() -> dict:
+def fountains() -> dict[str, Any]:
     raw = json.loads(fetch(FOUNTAINS_URL))
     points = []
     for feature in raw["features"]:
@@ -103,7 +105,7 @@ def fountains() -> dict:
     return {"attribution": ATTRIBUTION, "points": points}
 
 
-def ratschbankerl() -> dict:
+def ratschbankerl() -> dict[str, Any]:
     meta = json.loads(fetch(CKAN_PACKAGE))
     csv_url = next(r["url"] for r in meta["result"]["resources"] if r.get("format", "").upper() == "CSV")
     text = fetch(csv_url).decode("utf-8-sig")

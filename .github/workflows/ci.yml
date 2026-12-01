@@ -21,6 +21,9 @@ jobs:
         with:
           python-version: '3.14'
       - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
       - run: pytest
         env:
           TEST_VALKEY_URL: redis://127.0.0.1:6379/0
@@ -44,4 +47,5 @@ jobs:
           git status --porcelain -- src/api/generated
           test -z "$(git status --porcelain -- src/api/generated)"
       - run: npm run lint
+      - run: npm test
       - run: npm run build
