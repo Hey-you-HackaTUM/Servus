@@ -24,7 +24,7 @@ Every challenge is of one of these types. A type decides what people do and what
 
 | Type | What people do | What everyone sees | Example |
 |---|---|---|---|
-| `check-in` | Tap once | A total and a chart per hour | A coffee counter at an event |
+| `check-in` | Tap once; a tap counts 1, or whatever the challenge says (the steps of a staircase) | A total and a chart per hour | A coffee counter at an event |
 | `text-answer` | Write a short text | The approved answers | A wall of compliments |
 | `poll` | Choose one of a few options | Votes per option | "What should we cook on Friday?" |
 | `photo-ranking` | Tap the better of two photos, or upload one | A ranking of the photos | A meme battle |
