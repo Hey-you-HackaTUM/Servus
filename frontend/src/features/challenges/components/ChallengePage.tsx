@@ -15,7 +15,7 @@ type Props = {
 
 /** Where people take part in a challenge: the page its type and design make of it. */
 export function ChallengePage({ slug, place }: Props) {
-  const { challenge, results, missing, failed } = useChallenge(slug, POLL_SLOW_MS)
+  const { challenge, results, missing, failed } = useChallenge(slug, { everyMs: POLL_SLOW_MS, inBackground: false })
 
   return (
     <CitizenShell place={place}>

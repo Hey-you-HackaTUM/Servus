@@ -11,7 +11,7 @@ import '../../../styles/screen.css'
 /** One challenge for everyone to watch: its scene on a big screen, its results as a page on a phone. */
 export function ChallengeScreenPage({ slug }: { slug: string }) {
   const phone = useMediaQuery(PHONE)
-  const { challenge, results, missing, failed } = useChallenge(slug, POLL_FAST_MS)
+  const { challenge, results, missing, failed } = useChallenge(slug, { everyMs: POLL_FAST_MS, inBackground: !phone })
 
   if (!challenge || !results) {
     return <p className="screen-note">{missing ? 'This challenge is gone.' : failed ? NO_CONNECTION : 'Loading…'}</p>
