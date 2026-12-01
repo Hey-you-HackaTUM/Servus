@@ -1,7 +1,7 @@
 package de.naduda.features.challenge.types.photoranking.dto;
 
 import de.naduda.features.challenge.types.photoranking.model.Photo;
-import de.naduda.features.challenge.types.photoranking.service.WilsonScore;
+import de.naduda.features.challenge.types.photoranking.model.WilsonScore;
 
 /**
  * A photo as everyone sees it. Its title stays with the team.

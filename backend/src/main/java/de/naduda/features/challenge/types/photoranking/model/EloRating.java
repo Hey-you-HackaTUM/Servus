@@ -1,4 +1,4 @@
-package de.naduda.features.challenge.types.photoranking.service;
+package de.naduda.features.challenge.types.photoranking.model;
 
 /** Elo rating for duels. Pure calculation. */
 public final class EloRating {

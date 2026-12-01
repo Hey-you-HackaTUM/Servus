@@ -11,8 +11,5 @@ public record NadudaProperties(
         String publicUrl,
         Path dataDir,
         Path frontendDir,
-        Moderation moderation) {
-
-    public record Moderation(String apiKey, String model) {
-    }
+        ModerationProperties moderation) {
 }

@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.naduda.features.challenge.types.photoranking.model.PhotoRanking;
 import de.naduda.features.challenge.types.photoranking.dto.AdminPhotoResponse;
 import de.naduda.features.challenge.types.photoranking.dto.DuelResponse;
 import de.naduda.features.challenge.types.photoranking.dto.PhotoRankingResults;

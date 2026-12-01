@@ -1,10 +1,9 @@
-package de.naduda.features.challenge.types.photoranking.service;
+package de.naduda.features.challenge.types.photoranking.model;
 
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
-import de.naduda.features.challenge.types.photoranking.model.Photo;
 
 /** The order of the photos of a challenge. Pure calculation on what is given. */
 public final class PhotoRanking {

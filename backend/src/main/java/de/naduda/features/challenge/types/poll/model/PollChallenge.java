@@ -15,6 +15,8 @@ import lombok.NoArgsConstructor;
 public class PollChallenge extends Challenge {
 
     public static final String TYPE = "poll";
+    public static final int MIN_OPTIONS = 2;
+    public static final int MAX_OPTIONS = 8;
 
     public PollChallenge(String slug, String title, String instruction, Instant createdAt) {
         super(slug, title, instruction, createdAt);

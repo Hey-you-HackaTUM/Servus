@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.naduda.features.challenge.types.checkin.model.HourlyChart;
 import de.naduda.features.challenge.types.checkin.dto.CheckInResults;
 import de.naduda.features.challenge.types.checkin.model.CheckIn;
 import de.naduda.features.challenge.types.checkin.model.CheckInChallenge;

@@ -3,7 +3,7 @@ package de.naduda.features.challenge.types.poll.dto;
 import java.util.List;
 
 import de.naduda.features.challenge.spi.ChallengeSettings;
-import de.naduda.features.challenge.types.poll.service.PollService;
+import de.naduda.features.challenge.types.poll.model.PollChallenge;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 
@@ -13,6 +13,6 @@ import jakarta.validation.constraints.Size;
  *                options without one are added, options left out are removed with their votes.
  */
 public record PollSettings(
-        @Size(min = PollService.MIN_OPTIONS, max = PollService.MAX_OPTIONS) List<@Valid PollOptionSettings> options)
+        @Size(min = PollChallenge.MIN_OPTIONS, max = PollChallenge.MAX_OPTIONS) List<@Valid PollOptionSettings> options)
         implements ChallengeSettings {
 }

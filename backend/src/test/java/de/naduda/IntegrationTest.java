@@ -26,7 +26,8 @@ import de.naduda.infrastructure.web.RateLimiter;
  * Base of the tests that go through HTTP against the whole app and a real PostgreSQL (started by
  * Testcontainers). Runs as the admin app, so both the public and the quest desk routes exist.
  */
-@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false", "naduda.data-dir=build/test-data" })
+@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false", "naduda.data-dir=build/test-data",
+        "naduda.frontend-dir=build/test-frontend" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeAiConfiguration.class, ManualJobsConfiguration.class })
 public abstract class IntegrationTest {

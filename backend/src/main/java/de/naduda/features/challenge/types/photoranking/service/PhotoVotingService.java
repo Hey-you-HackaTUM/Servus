@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.naduda.features.challenge.types.photoranking.model.PhotoRanking;
+import de.naduda.features.challenge.types.photoranking.model.EloRating;
 import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.model.PhotoRankingChallenge;
 import de.naduda.features.challenge.types.photoranking.repository.PhotoRankingChallengeRepository;

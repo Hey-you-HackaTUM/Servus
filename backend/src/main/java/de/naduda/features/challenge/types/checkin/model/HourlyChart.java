@@ -1,4 +1,4 @@
-package de.naduda.features.challenge.types.checkin.service;
+package de.naduda.features.challenge.types.checkin.model;
 
 import java.time.Duration;
 import java.time.Instant;

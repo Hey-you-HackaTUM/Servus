@@ -3,7 +3,7 @@ package de.naduda.features.challenge.types.photoranking.dto;
 import java.time.Instant;
 
 import de.naduda.features.challenge.types.photoranking.model.Photo;
-import de.naduda.features.challenge.types.photoranking.service.WilsonScore;
+import de.naduda.features.challenge.types.photoranking.model.WilsonScore;
 import de.naduda.shared.model.SubmissionStatus;
 
 /**

@@ -29,9 +29,6 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class PollService {
 
-    public static final int MIN_OPTIONS = 2;
-    public static final int MAX_OPTIONS = 8;
-
     private final PollChallengeRepository challenges;
     private final PollOptionRepository options;
     private final PollVoteRepository votes;
@@ -70,7 +67,7 @@ public class PollService {
                 .collect(Collectors.toMap(PollOption::getId, Function.identity()));
         if (settings.options() == null) {
             if (existing.isEmpty()) {
-                throw new InvalidRequestException("A poll needs %d to %d options".formatted(MIN_OPTIONS, MAX_OPTIONS));
+                throw new InvalidRequestException("A poll needs %d to %d options".formatted(PollChallenge.MIN_OPTIONS, PollChallenge.MAX_OPTIONS));
             }
             return;
         }

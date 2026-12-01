@@ -1,4 +1,4 @@
-package de.naduda.features.challenge.types.photoranking.service;
+package de.naduda.features.challenge.types.photoranking.model;
 
 /**
  * How photos are ranked: by Wilson score, the usual way to rank by a share when some items have far

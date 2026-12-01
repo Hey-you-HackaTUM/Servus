@@ -1,4 +1,4 @@
-package de.naduda.features.challenge.types.photoranking.service;
+package de.naduda.features.challenge.types.photoranking.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

@@ -27,6 +27,7 @@ import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
 import com.anthropic.models.beta.messages.StructuredOutputConfig;
 
 import de.naduda.features.moderation.model.Verdict;
+import de.naduda.infrastructure.config.ModerationProperties;
 import de.naduda.infrastructure.config.NadudaProperties;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,7 +39,7 @@ public class ClaudeAiCheck implements AiCheck {
 
     private static final String FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-    private final NadudaProperties.Moderation settings;
+    private final ModerationProperties settings;
     private final JsonMapper json;
     /** Null without an API key. */
     private final AnthropicClient client;

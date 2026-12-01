@@ -1,4 +1,4 @@
-package de.naduda.features.challenge.types.checkin;
+package de.naduda.features.challenge.types.checkin.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -7,8 +7,6 @@ import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-
-import de.naduda.features.challenge.types.checkin.service.HourlyChart;
 
 class HourlyChartTest {
 
