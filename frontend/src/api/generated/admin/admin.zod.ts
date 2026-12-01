@@ -427,6 +427,14 @@ export const ListStickersQueryParams = zod.object({
   "challenge": zod.string().optional()
 })
 
+export const listStickersResponsePlaceOneLatitudeMin = -90;
+export const listStickersResponsePlaceOneLatitudeMax = 90;
+
+export const listStickersResponsePlaceOneLongitudeMin = -180;
+export const listStickersResponsePlaceOneLongitudeMax = 180;
+
+
+
 export const ListStickersResponseItem = zod.object({
   "active": zod.boolean(),
   "challengeSlug": zod.string(),
@@ -434,6 +442,10 @@ export const ListStickersResponseItem = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}),
   "label": zod.string(),
   "lastScanAt": zod.iso.datetime({"offset":true}).nullable(),
+  "place": zod.union([zod.object({
+  "latitude": zod.number().min(listStickersResponsePlaceOneLatitudeMin).max(listStickersResponsePlaceOneLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(listStickersResponsePlaceOneLongitudeMin).max(listStickersResponsePlaceOneLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).describe('A point on the map: where a sticker hangs.'),zod.null()]).describe('where it hangs, null while nobody has put it on the map'),
   "scans": zod.int(),
   "url": zod.string()
 }).describe('A sticker as the quest desk sees it.')
@@ -449,13 +461,31 @@ export const createStickerBodyCodeRegExp = new RegExp('^(?:[A-Za-z0-9\\-]{3,16})
 export const createStickerBodyLabelMin = 0;
 export const createStickerBodyLabelMax = 80;
 
+export const createStickerBodyPlaceLatitudeMin = -90;
+export const createStickerBodyPlaceLatitudeMax = 90;
+
+export const createStickerBodyPlaceLongitudeMin = -180;
+export const createStickerBodyPlaceLongitudeMax = 180;
+
 
 
 export const CreateStickerBody = zod.object({
   "challengeSlug": zod.string().min(createStickerBodyChallengeSlugMin).describe('the challenge the sticker opens'),
   "code": zod.string().regex(createStickerBodyCodeRegExp).optional().describe('optional own code, e.g. "coffee"; otherwise a random one'),
-  "label": zod.string().min(createStickerBodyLabelMin).max(createStickerBodyLabelMax).optional().describe('where the sticker hangs')
+  "label": zod.string().min(createStickerBodyLabelMin).max(createStickerBodyLabelMax).optional().describe('where the sticker hangs'),
+  "place": zod.object({
+  "latitude": zod.number().min(createStickerBodyPlaceLatitudeMin).max(createStickerBodyPlaceLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(createStickerBodyPlaceLongitudeMin).max(createStickerBodyPlaceLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).optional().describe('optional: where the sticker hangs, for the map')
 })
+
+export const createStickerResponsePlaceOneLatitudeMin = -90;
+export const createStickerResponsePlaceOneLatitudeMax = 90;
+
+export const createStickerResponsePlaceOneLongitudeMin = -180;
+export const createStickerResponsePlaceOneLongitudeMax = 180;
+
+
 
 export const CreateStickerResponse = zod.object({
   "active": zod.boolean(),
@@ -464,6 +494,10 @@ export const CreateStickerResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}),
   "label": zod.string(),
   "lastScanAt": zod.iso.datetime({"offset":true}).nullable(),
+  "place": zod.union([zod.object({
+  "latitude": zod.number().min(createStickerResponsePlaceOneLatitudeMin).max(createStickerResponsePlaceOneLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(createStickerResponsePlaceOneLongitudeMin).max(createStickerResponsePlaceOneLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).describe('A point on the map: where a sticker hangs.'),zod.null()]).describe('where it hangs, null while nobody has put it on the map'),
   "scans": zod.int(),
   "url": zod.string()
 }).describe('A sticker as the quest desk sees it.')
@@ -490,6 +524,14 @@ export const UpdateStickerBody = zod.object({
   "label": zod.string().min(updateStickerBodyLabelMin).max(updateStickerBodyLabelMax).optional()
 }).describe('Every field is optional: what is left out stays as it is. The code of a sticker never changes.')
 
+export const updateStickerResponsePlaceOneLatitudeMin = -90;
+export const updateStickerResponsePlaceOneLatitudeMax = 90;
+
+export const updateStickerResponsePlaceOneLongitudeMin = -180;
+export const updateStickerResponsePlaceOneLongitudeMax = 180;
+
+
+
 export const UpdateStickerResponse = zod.object({
   "active": zod.boolean(),
   "challengeSlug": zod.string(),
@@ -497,6 +539,85 @@ export const UpdateStickerResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}),
   "label": zod.string(),
   "lastScanAt": zod.iso.datetime({"offset":true}).nullable(),
+  "place": zod.union([zod.object({
+  "latitude": zod.number().min(updateStickerResponsePlaceOneLatitudeMin).max(updateStickerResponsePlaceOneLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(updateStickerResponsePlaceOneLongitudeMin).max(updateStickerResponsePlaceOneLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).describe('A point on the map: where a sticker hangs.'),zod.null()]).describe('where it hangs, null while nobody has put it on the map'),
+  "scans": zod.int(),
+  "url": zod.string()
+}).describe('A sticker as the quest desk sees it.')
+
+/**
+ * Take a sticker off the map; the sticker itself stays.
+ * @summary Take a sticker off the map; the sticker itself stays.
+ */
+export const RemoveStickerPlaceParams = zod.object({
+  "code": zod.string()
+})
+
+export const removeStickerPlaceResponsePlaceOneLatitudeMin = -90;
+export const removeStickerPlaceResponsePlaceOneLatitudeMax = 90;
+
+export const removeStickerPlaceResponsePlaceOneLongitudeMin = -180;
+export const removeStickerPlaceResponsePlaceOneLongitudeMax = 180;
+
+
+
+export const RemoveStickerPlaceResponse = zod.object({
+  "active": zod.boolean(),
+  "challengeSlug": zod.string(),
+  "code": zod.string(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "label": zod.string(),
+  "lastScanAt": zod.iso.datetime({"offset":true}).nullable(),
+  "place": zod.union([zod.object({
+  "latitude": zod.number().min(removeStickerPlaceResponsePlaceOneLatitudeMin).max(removeStickerPlaceResponsePlaceOneLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(removeStickerPlaceResponsePlaceOneLongitudeMin).max(removeStickerPlaceResponsePlaceOneLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).describe('A point on the map: where a sticker hangs.'),zod.null()]).describe('where it hangs, null while nobody has put it on the map'),
+  "scans": zod.int(),
+  "url": zod.string()
+}).describe('A sticker as the quest desk sees it.')
+
+/**
+ * Put a sticker on the map, or move it.
+ * @summary Put a sticker on the map, or move it.
+ */
+export const PlaceStickerParams = zod.object({
+  "code": zod.string()
+})
+
+export const placeStickerBodyLatitudeMin = -90;
+export const placeStickerBodyLatitudeMax = 90;
+
+export const placeStickerBodyLongitudeMin = -180;
+export const placeStickerBodyLongitudeMax = 180;
+
+
+
+export const PlaceStickerBody = zod.object({
+  "latitude": zod.number().min(placeStickerBodyLatitudeMin).max(placeStickerBodyLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(placeStickerBodyLongitudeMin).max(placeStickerBodyLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).describe('A point on the map: where a sticker hangs.')
+
+export const placeStickerResponsePlaceOneLatitudeMin = -90;
+export const placeStickerResponsePlaceOneLatitudeMax = 90;
+
+export const placeStickerResponsePlaceOneLongitudeMin = -180;
+export const placeStickerResponsePlaceOneLongitudeMax = 180;
+
+
+
+export const PlaceStickerResponse = zod.object({
+  "active": zod.boolean(),
+  "challengeSlug": zod.string(),
+  "code": zod.string(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "label": zod.string(),
+  "lastScanAt": zod.iso.datetime({"offset":true}).nullable(),
+  "place": zod.union([zod.object({
+  "latitude": zod.number().min(placeStickerResponsePlaceOneLatitudeMin).max(placeStickerResponsePlaceOneLatitudeMax).describe('degrees north of the equator, -90 to 90'),
+  "longitude": zod.number().min(placeStickerResponsePlaceOneLongitudeMin).max(placeStickerResponsePlaceOneLongitudeMax).describe('degrees east of Greenwich, -180 to 180')
+}).describe('A point on the map: where a sticker hangs.'),zod.null()]).describe('where it hangs, null while nobody has put it on the map'),
   "scans": zod.int(),
   "url": zod.string()
 }).describe('A sticker as the quest desk sees it.')
@@ -545,6 +666,16 @@ export const CreateUserResponse = zod.object({
   "name": zod.string(),
   "role": zod.enum(['ORGANIZER', 'ADMIN'])
 }).describe('Someone who may sign in. The password is never part of an answer.')
+
+/**
+ * Delete someone's account for good. Not one's own, and never the last admin's.
+ * @summary Delete someone's account for good.
+ */
+export const DeleteUserParams = zod.object({
+  "id": zod.int()
+})
+
+export const DeleteUserResponse = zod.void()
 
 /**
  * Change someone's name or role, give them a new password, or take their access away.

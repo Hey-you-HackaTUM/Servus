@@ -38,6 +38,7 @@ import type {
   ModerationOverviewResponse,
   ModerationRulesRequest,
   ModerationRulesResponse,
+  Place,
   StickerResponse,
   UpdateChallengeRequest,
   UpdatePhotoRequest,
@@ -1675,6 +1676,157 @@ export const useUpdateSticker = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getUpdateStickerMutationOptions(options), queryClient);
     }
+    export const getRemoveStickerPlaceUrl = (code: string,) => {
+
+
+
+
+  return `/api/admin/stickers/${code}/place`
+}
+
+/**
+ * Take a sticker off the map; the sticker itself stays.
+ * @summary Take a sticker off the map; the sticker itself stays.
+ */
+export const removeStickerPlace = async (code: string, options?: Parameters<typeof http>[1]): Promise<StickerResponse> => {
+
+  return http<StickerResponse>(getRemoveStickerPlaceUrl(code),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveStickerPlaceMutationKey = () => ['removeStickerPlace'] as const;
+
+export const getRemoveStickerPlaceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeStickerPlace>>, TError,RemoveStickerPlaceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeStickerPlace>>, TError,RemoveStickerPlaceMutationVariables, TContext> => {
+
+const mutationKey = getRemoveStickerPlaceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeStickerPlace>>, RemoveStickerPlaceMutationVariables> = (props) => {
+          const {code} = props ?? {};
+
+          return  removeStickerPlace(code,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveStickerPlaceMutationResult = NonNullable<Awaited<ReturnType<typeof removeStickerPlace>>>
+
+    export type RemoveStickerPlaceMutationError = ErrorType<unknown>
+    export type RemoveStickerPlaceMutationVariables = {code: string}
+
+    /**
+ * Take a sticker off the map; the sticker itself stays.
+ * @summary Take a sticker off the map; the sticker itself stays.
+ */
+export const useRemoveStickerPlace = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeStickerPlace>>, TError,RemoveStickerPlaceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeStickerPlace>>,
+        TError,
+        RemoveStickerPlaceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveStickerPlaceMutationOptions(options), queryClient);
+    }
+    export const getPlaceStickerUrl = (code: string,) => {
+
+
+
+
+  return `/api/admin/stickers/${code}/place`
+}
+
+/**
+ * Put a sticker on the map, or move it.
+ * @summary Put a sticker on the map, or move it.
+ */
+export const placeSticker = async (code: string,
+    place: Place, options?: Parameters<typeof http>[1]): Promise<StickerResponse> => {
+
+  return http<StickerResponse>(getPlaceStickerUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(place)
+  }
+);}
+
+
+
+
+
+export const getPlaceStickerMutationKey = () => ['placeSticker'] as const;
+
+export const getPlaceStickerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeSticker>>, TError,PlaceStickerMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof placeSticker>>, TError,PlaceStickerMutationVariables, TContext> => {
+
+const mutationKey = getPlaceStickerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof placeSticker>>, PlaceStickerMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  placeSticker(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlaceStickerMutationResult = NonNullable<Awaited<ReturnType<typeof placeSticker>>>
+    export type PlaceStickerMutationBody = Place
+    export type PlaceStickerMutationError = ErrorType<unknown>
+    export type PlaceStickerMutationVariables = {code: string;data: Place}
+
+    /**
+ * Put a sticker on the map, or move it.
+ * @summary Put a sticker on the map, or move it.
+ */
+export const usePlaceSticker = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placeSticker>>, TError,PlaceStickerMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof placeSticker>>,
+        TError,
+        PlaceStickerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPlaceStickerMutationOptions(options), queryClient);
+    }
     export const getListUsersUrl = () => {
 
 
@@ -1862,6 +2014,81 @@ export const useCreateUser = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCreateUserMutationOptions(options), queryClient);
+    }
+    export const getDeleteUserUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/users/${id}`
+}
+
+/**
+ * Delete someone's account for good. Not one's own, and never the last admin's.
+ * @summary Delete someone's account for good.
+ */
+export const deleteUser = async (id: number, options?: Parameters<typeof http>[1]): Promise<void> => {
+
+  return http<void>(getDeleteUserUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteUserMutationKey = () => ['deleteUser'] as const;
+
+export const getDeleteUserMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,DeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,DeleteUserMutationVariables, TContext> => {
+
+const mutationKey = getDeleteUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteUser>>, DeleteUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteUserMutationResult = NonNullable<Awaited<ReturnType<typeof deleteUser>>>
+
+    export type DeleteUserMutationError = ErrorType<unknown>
+    export type DeleteUserMutationVariables = {id: number}
+
+    /**
+ * Delete someone's account for good. Not one's own, and never the last admin's.
+ * @summary Delete someone's account for good.
+ */
+export const useDeleteUser = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,DeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteUser>>,
+        TError,
+        DeleteUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteUserMutationOptions(options), queryClient);
     }
     export const getUpdateUserUrl = (id: number,) => {
 

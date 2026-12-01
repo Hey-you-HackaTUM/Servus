@@ -5,6 +5,7 @@
  * Small public challenges that make people smile. Every challenge has a type (check-in, text-answer, poll, photo-ranking). Reading a challenge and its results works the same for every type; what people do in a challenge is an endpoint of its type. The quest desk's endpoints (/api/admin) need an access token: sign in at /api/identity/sign-in and send the token as "Authorization: Bearer <token>".
  * OpenAPI spec version: 1
  */
+import type { Place } from './place';
 
 /**
  * A sticker as the quest desk sees it.
@@ -17,6 +18,8 @@ export interface StickerResponse {
   label: string;
   /** @nullable */
   lastScanAt: string | null;
+  /** where it hangs, null while nobody has put it on the map */
+  place: Place | null;
   scans: number;
   url: string;
 }

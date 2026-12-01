@@ -28,6 +28,7 @@ import type {
   ChangePasswordRequest,
   SignInRequest,
   SignInResponse,
+  UpdateOwnAccountRequest,
   UserResponse
 } from '../model';
 
@@ -187,7 +188,82 @@ export function useGetSignedInUser<TData = Awaited<ReturnType<typeof getSignedIn
 
 
 
-export const getChangeOwnPasswordUrl = () => {
+export const getUpdateOwnAccountUrl = () => {
+
+
+
+
+  return `/api/identity/me`
+}
+
+/**
+ * Change one's own name or e-mail address. The access token carries the new name from its next renewal on.
+ * @summary Change one's own name or e-mail address.
+ */
+export const updateOwnAccount = async (updateOwnAccountRequest: UpdateOwnAccountRequest, options?: Parameters<typeof http>[1]): Promise<UserResponse> => {
+
+  return http<UserResponse>(getUpdateOwnAccountUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(updateOwnAccountRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateOwnAccountMutationKey = () => ['updateOwnAccount'] as const;
+
+export const getUpdateOwnAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOwnAccount>>, TError,UpdateOwnAccountMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOwnAccount>>, TError,UpdateOwnAccountMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOwnAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOwnAccount>>, UpdateOwnAccountMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateOwnAccount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOwnAccountMutationResult = NonNullable<Awaited<ReturnType<typeof updateOwnAccount>>>
+    export type UpdateOwnAccountMutationBody = UpdateOwnAccountRequest
+    export type UpdateOwnAccountMutationError = ErrorType<unknown>
+    export type UpdateOwnAccountMutationVariables = {data: UpdateOwnAccountRequest}
+
+    /**
+ * Change one's own name or e-mail address. The access token carries the new name from its next renewal on.
+ * @summary Change one's own name or e-mail address.
+ */
+export const useUpdateOwnAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOwnAccount>>, TError,UpdateOwnAccountMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOwnAccount>>,
+        TError,
+        UpdateOwnAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOwnAccountMutationOptions(options), queryClient);
+    }
+    export const getChangeOwnPasswordUrl = () => {
 
 
 

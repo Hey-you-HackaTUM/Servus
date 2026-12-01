@@ -22,6 +22,32 @@ export const GetSignedInUserResponse = zod.object({
 }).describe('Someone who may sign in. The password is never part of an answer.')
 
 /**
+ * Change one's own name or e-mail address. The access token carries the new name from its next renewal on.
+ * @summary Change one's own name or e-mail address.
+ */
+export const updateOwnAccountBodyEmailMin = 3;
+export const updateOwnAccountBodyEmailMax = 254;
+
+export const updateOwnAccountBodyNameMin = 1;
+export const updateOwnAccountBodyNameMax = 80;
+
+
+
+export const UpdateOwnAccountBody = zod.object({
+  "email": zod.email().min(updateOwnAccountBodyEmailMin).max(updateOwnAccountBodyEmailMax).optional().describe('what the person signs in with from now on'),
+  "name": zod.string().min(updateOwnAccountBodyNameMin).max(updateOwnAccountBodyNameMax).optional().describe('how the person appears, for example in a review\'s history')
+}).describe('Every field is optional: what is left out stays as it is.')
+
+export const UpdateOwnAccountResponse = zod.object({
+  "active": zod.boolean(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "email": zod.string(),
+  "id": zod.int(),
+  "name": zod.string(),
+  "role": zod.enum(['ORGANIZER', 'ADMIN'])
+}).describe('Someone who may sign in. The password is never part of an answer.')
+
+/**
  * Change one's own password.
  *
  *  Every other device of this person is signed out. This one gets a new access token and a new
