@@ -421,6 +421,11 @@
 .nav-entry.active .row-icon {
   background: var(--white);
 }
+/* the first entry: the map, the desk's home view */
+.nav-home {
+  flex-shrink: 0;
+  margin-bottom: 4px;
+}
 /* who is signed in: a round mark with their initials */
 .who-mark {
   display: grid;
@@ -659,25 +664,10 @@
 .work-foot .form-error {
   margin-right: auto;
 }
-.work-note,
-.work-empty {
+.work-note {
   margin: 0;
   padding: 48px 40px;
   color: var(--muted);
-}
-.work-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  max-width: 560px;
-}
-.work-empty h1 {
-  font-size: 44px;
-  letter-spacing: -1.5px;
-}
-.work-empty p {
-  margin: 0;
 }
 
 /* overview */

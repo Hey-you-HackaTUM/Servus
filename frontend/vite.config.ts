@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => {
         treeshake: { manualPureFunctions: ['zod'] },
       },
     },
+    // One copy of MapLibre GL for our code and for the layer that puts it into Leaflet (the worker address is set on it)
+    optimizeDeps: { include: ['maplibre-gl', '@maplibre/maplibre-gl-leaflet'] },
     // The backend does not serve the pages; while developing and in the preview, /api is forwarded to it.
     server: { proxy },
     preview: { proxy },

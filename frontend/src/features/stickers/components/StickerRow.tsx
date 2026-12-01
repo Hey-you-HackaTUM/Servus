@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { updateStickerBodyLabelMax } from '../../../api/generated/admin/admin.zod'
 import type { ChallengeResponse, StickerResponse, UpdateStickerRequest } from '../../../api/generated/model'
 import { getGetStickerQrCodeUrl } from '../../../api/generated/stickers/stickers'
-import { formatFull } from '../../../shared/lib/format'
 import { Icon } from '../../../shared/ui/Icon'
+import { mapPath } from '../lib/mapPath'
+import { scanCount, shortAddress } from '../lib/stickerText'
 
 type Props = {
   sticker: StickerResponse
@@ -14,7 +16,7 @@ type Props = {
 /** One sticker: its QR code and address, where it hangs, how often it was scanned, and what it opens. */
 export function StickerRow({ sticker, challenges, onChange }: Props) {
   const [place, setPlace] = useState<string | null>(null) // only set while typing
-  const address = sticker.url.replace(/^https?:\/\//, '')
+  const address = shortAddress(sticker)
   return (
     <li className={sticker.active ? '' : 'is-paused'}>
       <img src={getGetStickerQrCodeUrl(sticker.code)} alt={`QR code for ${address}`} />
@@ -34,7 +36,7 @@ export function StickerRow({ sticker, challenges, onChange }: Props) {
           onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
         />
         <small>
-          {formatFull(sticker.scans)} {sticker.scans === 1 ? 'scan' : 'scans'}
+          {scanCount(sticker.scans)}
           {!sticker.active && ' · paused: scanning it leads nowhere'}
         </small>
       </div>
@@ -54,6 +56,9 @@ export function StickerRow({ sticker, challenges, onChange }: Props) {
             ))}
           </select>
         </label>
+        <Link className="sticker-download" to={mapPath(sticker.code)}>
+          <Icon name="pin" size={14} /> {sticker.place === null ? 'Put on the map' : 'Show on the map'}
+        </Link>
         <a className="sticker-download" href={getGetStickerQrCodeUrl(sticker.code, { download: true })} download>
           <Icon name="external" size={14} /> QR code (SVG)
         </a>

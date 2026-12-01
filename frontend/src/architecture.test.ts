@@ -199,7 +199,7 @@ describe('who may import whom', () => {
     // The desk is for people who signed in. Nothing the public pages load may use it, its API or the
     // sign-in with its access token: not what main.tsx imports, and not what the pages find by its place
     // (the types and the views of their designs). So a visitor's browser never holds that code or sends a token.
-    const DESK_ONLY = ['features/desk', 'features/identity', 'api/generated/admin', 'api/generated/identity']
+    const DESK_ONLY = ['features/desk', 'features/identity', 'features/map', 'api/generated/admin', 'api/generated/identity']
     const found = files.filter((f) => isEntry(f.path) && fileName(f.path) !== 'desk.ts').map((f) => f.path)
     const loaded = new Set<string>()
     const waiting = ['main.tsx', ...found]
@@ -216,6 +216,19 @@ describe('who may import whom', () => {
       return DESK_ONLY.some((area) => path.startsWith(`${area}/`) || importsFrom(file, area))
     })
     expect(usesDesk).toEqual([])
+  })
+
+  it('lets only the desk’s map bring the map libraries', () => {
+    // Leaflet and MapLibre GL are large and fetch map tiles from another site; features/map is desk-only (see above)
+    const usesMapLibrary = violations((file) => (/['"](leaflet|react-leaflet|maplibre-gl|@maplibre\/)[^'"]*['"]/.test(file.text) && !file.path.startsWith('features/map/') ? file.path : null))
+    expect(usesMapLibrary).toEqual([])
+  })
+
+  it('names other sites in two files only: where the map’s tiles and its address search come from', () => {
+    // Everything else the pages load comes from our own site. So the public pages talk to nobody else, and what
+    // the desk's map sends elsewhere can be read in these two files.
+    const namesAnotherSite = violations((file) => (/https?:\/\//.test(file.text) && !isTest(file.path) ? file.path : null))
+    expect(namesAnotherSite.sort()).toEqual(['features/map/lib/geocode.ts', 'features/map/lib/mapStyle.ts'])
   })
 
   it('lets only the sign-in decide how requests are sent', () => {

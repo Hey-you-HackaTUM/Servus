@@ -7,8 +7,8 @@ import { TopBar } from './TopBar'
 import '../../../styles/desk.css'
 
 /**
- * The quest desk. The panel on the left is its navigation: the challenges, below them the team (for admins)
- * and, as the last entry, who is signed in. What is open shows on the right.
+ * The quest desk. The panel on the left is its navigation: the map (the home view), the challenges, below them
+ * the team (for admins) and, as the last entry, who is signed in. What is open shows on the right.
  */
 export function DeskPage() {
   const user = useSignedInUser()
@@ -16,6 +16,15 @@ export function DeskPage() {
     <div className="desk">
       <TopBar />
       <nav className="panel" aria-label="Desk">
+        <NavLink className="nav-entry nav-home" to="/" end>
+          <span className="row-icon">
+            <Icon name="map" size={17} strokeWidth={2.3} />
+          </span>
+          <span className="quest-text">
+            <strong>Map</strong>
+            <span>Where the stickers hang</span>
+          </span>
+        </NavLink>
         <ChallengeList />
         <div className="panel-foot">
           {user.role === 'ADMIN' && (
