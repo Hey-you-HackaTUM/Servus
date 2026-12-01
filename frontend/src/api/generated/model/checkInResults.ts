@@ -8,11 +8,13 @@
 import type { CheckInResultsType } from './checkInResultsType';
 
 export interface CheckInResults {
-  /** check-ins per hour from <code>since</code> until now, oldest first, never empty */
+  /** how many taps there were */
+  checkIns: number;
+  /** what was counted per hour from <code>since</code> until now, oldest first, never empty */
   hours: number[];
   /** the start of the first hour bar */
   since: string;
-  /** all check-ins of the challenge */
+  /** everything counted so far: the sum of what every tap counted */
   total: number;
   type: CheckInResultsType;
 }

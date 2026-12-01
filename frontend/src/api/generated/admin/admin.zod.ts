@@ -16,6 +16,12 @@ export const createChallengeBodyDesignRegExp = new RegExp('^(?:[a-z0-9\\-]{1,32}
 export const createChallengeBodyInstructionMin = 0;
 export const createChallengeBodyInstructionMax = 160;
 
+export const createChallengeBodySettingsOneAmountMin = 1;
+export const createChallengeBodySettingsOneAmountMax = 1000000;
+
+export const createChallengeBodySettingsOneUnitMin = 0;
+export const createChallengeBodySettingsOneUnitMax = 30;
+
 export const createChallengeBodySettingsThreeOptionsItemLabelMin = 1;
 export const createChallengeBodySettingsThreeOptionsItemLabelMax = 60;
 
@@ -37,8 +43,10 @@ export const CreateChallengeBody = zod.object({
   "endsAt": zod.iso.datetime({"offset":true}).optional(),
   "instruction": zod.string().min(createChallengeBodyInstructionMin).max(createChallengeBodyInstructionMax),
   "settings": zod.union([zod.object({
-  "type": zod.enum(['check-in'])
-}).describe('A check-in challenge has no settings of its own: {"type": "check-in"} is all there is.'),zod.object({
+  "amount": zod.int().min(createChallengeBodySettingsOneAmountMin).max(createChallengeBodySettingsOneAmountMax).optional().describe('how much one tap counts: 1 for a coffee, 24 for a staircase with 24 steps; left out\n               when creating, a tap counts 1. Taps that were counted before a change keep their amount.'),
+  "type": zod.enum(['check-in']),
+  "unit": zod.string().min(createChallengeBodySettingsOneUnitMin).max(createChallengeBodySettingsOneUnitMax).optional().describe('what is counted, in the plural ("coffees", "steps"); may be empty')
+}),zod.object({
   "type": zod.enum(['photo-ranking']),
   "uploadsOpen": zod.boolean().optional().describe('visitors may upload their own photos; left out when creating, uploads are open')
 }),zod.object({
@@ -55,6 +63,12 @@ export const CreateChallengeBody = zod.object({
   "title": zod.string().min(createChallengeBodyTitleMin).max(createChallengeBodyTitleMax)
 })
 
+export const createChallengeResponseSettingsOneAmountMin = 1;
+export const createChallengeResponseSettingsOneAmountMax = 1000000;
+
+export const createChallengeResponseSettingsOneUnitMin = 0;
+export const createChallengeResponseSettingsOneUnitMax = 30;
+
 export const createChallengeResponseSettingsThreeOptionsItemLabelMin = 1;
 export const createChallengeResponseSettingsThreeOptionsItemLabelMax = 60;
 
@@ -68,8 +82,10 @@ export const CreateChallengeResponse = zod.object({
   "endsAt": zod.iso.datetime({"offset":true}).nullable(),
   "instruction": zod.string(),
   "settings": zod.union([zod.object({
-  "type": zod.enum(['check-in'])
-}).describe('A check-in challenge has no settings of its own: {"type": "check-in"} is all there is.'),zod.object({
+  "amount": zod.int().min(createChallengeResponseSettingsOneAmountMin).max(createChallengeResponseSettingsOneAmountMax).optional().describe('how much one tap counts: 1 for a coffee, 24 for a staircase with 24 steps; left out\n               when creating, a tap counts 1. Taps that were counted before a change keep their amount.'),
+  "type": zod.enum(['check-in']),
+  "unit": zod.string().min(createChallengeResponseSettingsOneUnitMin).max(createChallengeResponseSettingsOneUnitMax).optional().describe('what is counted, in the plural ("coffees", "steps"); may be empty')
+}),zod.object({
   "type": zod.enum(['photo-ranking']),
   "uploadsOpen": zod.boolean().optional().describe('visitors may upload their own photos; left out when creating, uploads are open')
 }),zod.object({
@@ -110,6 +126,12 @@ export const updateChallengeBodyDesignRegExp = new RegExp('^(?:[a-z0-9\\-]{1,32}
 export const updateChallengeBodyInstructionMin = 0;
 export const updateChallengeBodyInstructionMax = 160;
 
+export const updateChallengeBodySettingsOneAmountMin = 1;
+export const updateChallengeBodySettingsOneAmountMax = 1000000;
+
+export const updateChallengeBodySettingsOneUnitMin = 0;
+export const updateChallengeBodySettingsOneUnitMax = 30;
+
 export const updateChallengeBodySettingsThreeOptionsItemLabelMin = 1;
 export const updateChallengeBodySettingsThreeOptionsItemLabelMax = 60;
 
@@ -126,8 +148,10 @@ export const UpdateChallengeBody = zod.object({
   "endsAt": zod.iso.datetime({"offset":true}).optional(),
   "instruction": zod.string().min(updateChallengeBodyInstructionMin).max(updateChallengeBodyInstructionMax).optional(),
   "settings": zod.union([zod.object({
-  "type": zod.enum(['check-in'])
-}).describe('A check-in challenge has no settings of its own: {"type": "check-in"} is all there is.'),zod.object({
+  "amount": zod.int().min(updateChallengeBodySettingsOneAmountMin).max(updateChallengeBodySettingsOneAmountMax).optional().describe('how much one tap counts: 1 for a coffee, 24 for a staircase with 24 steps; left out\n               when creating, a tap counts 1. Taps that were counted before a change keep their amount.'),
+  "type": zod.enum(['check-in']),
+  "unit": zod.string().min(updateChallengeBodySettingsOneUnitMin).max(updateChallengeBodySettingsOneUnitMax).optional().describe('what is counted, in the plural ("coffees", "steps"); may be empty')
+}),zod.object({
   "type": zod.enum(['photo-ranking']),
   "uploadsOpen": zod.boolean().optional().describe('visitors may upload their own photos; left out when creating, uploads are open')
 }),zod.object({
@@ -144,6 +168,12 @@ export const UpdateChallengeBody = zod.object({
   "title": zod.string().min(updateChallengeBodyTitleMin).max(updateChallengeBodyTitleMax).optional()
 }).describe('Every field is optional: what is left out stays as it is. Slug and type of a challenge never change.')
 
+export const updateChallengeResponseSettingsOneAmountMin = 1;
+export const updateChallengeResponseSettingsOneAmountMax = 1000000;
+
+export const updateChallengeResponseSettingsOneUnitMin = 0;
+export const updateChallengeResponseSettingsOneUnitMax = 30;
+
 export const updateChallengeResponseSettingsThreeOptionsItemLabelMin = 1;
 export const updateChallengeResponseSettingsThreeOptionsItemLabelMax = 60;
 
@@ -157,8 +187,10 @@ export const UpdateChallengeResponse = zod.object({
   "endsAt": zod.iso.datetime({"offset":true}).nullable(),
   "instruction": zod.string(),
   "settings": zod.union([zod.object({
-  "type": zod.enum(['check-in'])
-}).describe('A check-in challenge has no settings of its own: {"type": "check-in"} is all there is.'),zod.object({
+  "amount": zod.int().min(updateChallengeResponseSettingsOneAmountMin).max(updateChallengeResponseSettingsOneAmountMax).optional().describe('how much one tap counts: 1 for a coffee, 24 for a staircase with 24 steps; left out\n               when creating, a tap counts 1. Taps that were counted before a change keep their amount.'),
+  "type": zod.enum(['check-in']),
+  "unit": zod.string().min(updateChallengeResponseSettingsOneUnitMin).max(updateChallengeResponseSettingsOneUnitMax).optional().describe('what is counted, in the plural ("coffees", "steps"); may be empty')
+}),zod.object({
   "type": zod.enum(['photo-ranking']),
   "uploadsOpen": zod.boolean().optional().describe('visitors may upload their own photos; left out when creating, uploads are open')
 }),zod.object({
@@ -197,9 +229,10 @@ export const UndoLatestCheckInParams = zod.object({
 })
 
 export const UndoLatestCheckInResponse = zod.object({
-  "hours": zod.array(zod.int()).describe('check-ins per hour from <code>since</code> until now, oldest first, never empty'),
+  "checkIns": zod.int().describe('how many taps there were'),
+  "hours": zod.array(zod.int()).describe('what was counted per hour from <code>since</code> until now, oldest first, never empty'),
   "since": zod.iso.datetime({"offset":true}).describe('the start of the first hour bar'),
-  "total": zod.int().describe('all check-ins of the challenge'),
+  "total": zod.int().describe('everything counted so far: the sum of what every tap counted'),
   "type": zod.enum(['check-in'])
 })
 

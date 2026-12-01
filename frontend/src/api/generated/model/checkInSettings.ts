@@ -7,9 +7,19 @@
  */
 import type { CheckInSettingsType } from './checkInSettingsType';
 
-/**
- * A check-in challenge has no settings of its own: {"type": "check-in"} is all there is.
- */
 export interface CheckInSettings {
+  /**
+     * how much one tap counts: 1 for a coffee, 24 for a staircase with 24 steps; left out
+     *                when creating, a tap counts 1. Taps that were counted before a change keep their amount.
+     * @minimum 1
+     * @maximum 1000000
+     */
+  amount?: number;
   type: CheckInSettingsType;
+  /**
+     * what is counted, in the plural ("coffees", "steps"); may be empty
+     * @minLength 0
+     * @maxLength 30
+     */
+  unit?: string;
 }

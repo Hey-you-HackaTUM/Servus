@@ -17,9 +17,10 @@ export const CheckInParams = zod.object({
 })
 
 export const CheckInResponse = zod.object({
-  "hours": zod.array(zod.int()).describe('check-ins per hour from <code>since</code> until now, oldest first, never empty'),
+  "checkIns": zod.int().describe('how many taps there were'),
+  "hours": zod.array(zod.int()).describe('what was counted per hour from <code>since</code> until now, oldest first, never empty'),
   "since": zod.iso.datetime({"offset":true}).describe('the start of the first hour bar'),
-  "total": zod.int().describe('all check-ins of the challenge'),
+  "total": zod.int().describe('everything counted so far: the sum of what every tap counted'),
   "type": zod.enum(['check-in'])
 })
 
