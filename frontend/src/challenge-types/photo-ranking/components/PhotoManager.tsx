@@ -4,7 +4,7 @@ import type { ChangeEvent, DragEvent } from 'react'
 import { addPhoto, useDeletePhoto, useListPhotos, useUpdatePhoto } from '../../../api/generated/admin/admin'
 import { addPhotoQueryTitleMax } from '../../../api/generated/admin/admin.zod'
 import type { PhotoRankingSettings } from '../../../api/generated/model'
-import { ApiError, DESK_HEADERS } from '../../../api/http'
+import { ApiError } from '../../../api/http'
 import { POLL_MEDIUM_MS } from '../../../api/polling'
 import type { ChallengeOf } from '../../../features/challenges/lib/design'
 import { PICTURE_TYPES, shrinkImage } from '../../../shared/lib/image'
@@ -43,7 +43,7 @@ export function PhotoManager({ challenge }: { challenge: ChallengeOf<PhotoRankin
       try {
         // the file name becomes the label: only the team sees it, and it can be changed
         const title = file.name.replace(PICTURE, '').slice(0, addPhotoQueryTitleMax)
-        await addPhoto(slug, { image: await shrinkImage(file) }, { title }, { headers: DESK_HEADERS })
+        await addPhoto(slug, { image: await shrinkImage(file) }, { title })
       } catch (error) {
         errors.push(`${file.name}: ${error instanceof ApiError && error.detail ? error.detail : 'upload failed'}`)
       }

@@ -10,7 +10,6 @@ import { CHALLENGE_TYPES } from '../../challenges/lib/challengeTypes'
 import { DEFAULT_DESIGN } from '../../challenges/lib/designFiles'
 import { pagePath } from '../../challenges/lib/paths'
 import { RulesFields } from '../../moderation/components/RulesFields'
-import { matchesWhole } from '../../../shared/lib/matchesWhole'
 import { TRY_AGAIN } from '../../../shared/lib/messages'
 import { Icon } from '../../../shared/ui/Icon'
 import type { ChallengeDraft } from '../lib/challengeDraft'
@@ -44,7 +43,7 @@ export function NewChallenge() {
 
   const create = async (event: FormEvent) => {
     event.preventDefault()
-    const problem = matchesWhole(createChallengeBodySlugRegExp, address)
+    const problem = createChallengeBodySlugRegExp.test(address)
       ? (desk.problem?.(draft.settings) ?? null)
       : 'The address is made of lower-case letters and digits, in words joined by single hyphens.'
     if (problem) return setFailure(problem)

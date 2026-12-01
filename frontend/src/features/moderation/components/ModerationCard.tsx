@@ -105,7 +105,7 @@ export function ModerationCard({ item, now, onDecide, onRecheck, onDelete }: Pro
         <ol>
           {item.history.map((entry, i) => (
             <li key={i}>
-              {new Date(entry.at).toLocaleString('en-GB', WHEN)} · <b>{ACTOR[entry.by]}</b> {entry.action}
+              {new Date(entry.at).toLocaleString('en-GB', WHEN)} · <b>{entry.name ?? ACTOR[entry.by]}</b> {entry.action}
               {entry.note && <small>{entry.note}</small>}
             </li>
           ))}

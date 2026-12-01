@@ -1,6 +1,7 @@
 export * from './admin/admin';
 export * from './challenges/challenges';
 export * from './check-in/check-in';
+export * from './identity/identity';
 export * from './moderation/moderation';
 export * from './photo-ranking/photo-ranking';
 export * from './poll/poll';

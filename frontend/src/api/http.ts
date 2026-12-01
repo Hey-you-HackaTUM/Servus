@@ -21,12 +21,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Sent with desk requests that carry no JSON. A custom header makes browsers ask the server first
- * (CORS preflight), so no other website can make a team member's browser send such a request.
- */
-export const DESK_HEADERS = { 'X-Quest-Desk': '1' }
-
 /** JSON, text (the QR codes are SVG) or a file, as the server labels its answer. */
 function readBody(response: Response): Promise<unknown> {
   const type = response.headers.get('content-type') ?? ''

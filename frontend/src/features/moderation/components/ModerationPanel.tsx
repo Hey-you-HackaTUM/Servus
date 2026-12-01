@@ -2,11 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useDecideSubmission, useGetModeration, useRecheckSubmission } from '../../../api/generated/admin/admin'
 import type { ModerationItemResponse } from '../../../api/generated/model'
-import { ApiError, DESK_HEADERS } from '../../../api/http'
+import { ApiError } from '../../../api/http'
 import { POLL_FAST_MS } from '../../../api/polling'
 import { useNow } from '../../../shared/hooks/useNow'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../../shared/lib/messages'
-import { needsPerson } from '../lib/needsPerson'
 import { ModerationCard } from './ModerationCard'
 import { RulesEditor } from './RulesEditor'
 
@@ -30,7 +29,7 @@ export function ModerationPanel({ slug, onDelete }: Props) {
   const failed = (error: unknown) => setFailure(error instanceof ApiError && error.detail ? error.detail : TRY_AGAIN)
   const handlers = { mutation: { onSuccess: () => setFailure(null), onError: failed, onSettled: refresh } }
   const decide = useDecideSubmission(handlers)
-  const recheck = useRecheckSubmission({ ...handlers, request: { headers: DESK_HEADERS } })
+  const recheck = useRecheckSubmission(handlers)
 
   if (!data) return <p className="sheet-note">{isError ? `${BACKEND_UNREACHABLE}.` : 'Loading…'}</p>
 
@@ -49,7 +48,8 @@ export function ModerationPanel({ slug, onDelete }: Props) {
       <div className="tabs" role="tablist">
         {(
           [
-            ['open', 'Needs you', data.items.filter(needsPerson).length],
+            // what the AI is still looking at does not wait for a person yet
+            ['open', 'Needs you', lists.open.filter((item) => !item.checking).length],
             ['approved', 'Approved', lists.approved.length],
             ['rejected', 'Rejected', lists.rejected.length],
           ] as const

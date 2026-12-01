@@ -1,10 +1,9 @@
 import { NavLink, useParams } from 'react-router'
-import { useGetModeration } from '../../../api/generated/admin/admin'
+import { useGetWaitingSubmissions } from '../../../api/generated/admin/admin'
 import { useGetChallenge } from '../../../api/generated/challenges/challenges'
 import { POLL_FAST_MS, POLL_MEDIUM_MS } from '../../../api/polling'
 import { typeInfo } from '../../challenges/lib/challengeTypes'
 import { ModerationPanel } from '../../moderation/components/ModerationPanel'
-import { needsPerson } from '../../moderation/lib/needsPerson'
 import { StickerList } from '../../stickers/components/StickerList'
 import { BACKEND_UNREACHABLE } from '../../../shared/lib/messages'
 import { Icon } from '../../../shared/ui/Icon'
@@ -18,8 +17,8 @@ export function ChallengeWorkspace() {
   const { slug = '', section = 'overview' } = useParams()
   const { data: challenge, error } = useGetChallenge(slug, { query: { refetchInterval: POLL_MEDIUM_MS } })
   const deleteSubmission = challenge && DESK_TYPES[challenge.type]?.deleteSubmission
-  const waiting = useGetModeration(slug, {
-    query: { enabled: deleteSubmission !== undefined, refetchInterval: POLL_FAST_MS, select: (overview) => overview.items.filter(needsPerson).length },
+  const waiting = useGetWaitingSubmissions({
+    query: { refetchInterval: POLL_FAST_MS, select: (all) => all.find((entry) => entry.challengeSlug === slug)?.waiting ?? 0 },
   })
 
   if (!challenge) {

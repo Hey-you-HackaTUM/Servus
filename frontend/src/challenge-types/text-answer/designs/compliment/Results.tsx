@@ -35,7 +35,7 @@ export default function ComplimentResults({ results }: DesignProps<TextAnswerSet
                   <path d={ROOMY_PATHS[(i * 3) % ROOMY_PATHS.length]} />
                 </svg>
                 <p>{answer.text}</p>
-                {i === 0 && now - Date.parse(answer.createdAt) < NEW_FOR_MS && <span className="pw-new">new</span>}
+                {i === 0 && now - Date.parse(answer.approvedAt) < NEW_FOR_MS && <span className="pw-new">new</span>}
               </div>
             )
             if (i % 2 === 0) return [bubble]

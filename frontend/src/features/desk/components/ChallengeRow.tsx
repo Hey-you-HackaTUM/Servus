@@ -1,21 +1,18 @@
 import { NavLink } from 'react-router'
-import { useGetModeration } from '../../../api/generated/admin/admin'
 import type { ChallengeResponse } from '../../../api/generated/model'
-import { POLL_SLOW_MS } from '../../../api/polling'
 import { typeInfo } from '../../challenges/lib/challengeTypes'
 import { DEFAULT_DESIGN } from '../../challenges/lib/designFiles'
-import { needsPerson } from '../../moderation/lib/needsPerson'
 import { Icon } from '../../../shared/ui/Icon'
-import { DESK_TYPES } from '../lib/deskTypes'
 import { LiveSwitch } from './LiveSwitch'
 
+type Props = {
+  challenge: ChallengeResponse
+  waiting: number // submissions that wait for the team's decision
+}
+
 /** One challenge in the desk's list: what it is, whether submissions wait for the team, and its live switch. */
-export function ChallengeRow({ challenge }: { challenge: ChallengeResponse }) {
+export function ChallengeRow({ challenge, waiting }: Props) {
   const type = typeInfo(challenge.type)
-  const reviewed = DESK_TYPES[challenge.type]?.deleteSubmission !== undefined
-  const waiting = useGetModeration(challenge.slug, {
-    query: { enabled: reviewed, refetchInterval: POLL_SLOW_MS, select: (overview) => overview.items.filter(needsPerson).length },
-  })
 
   return (
     <li className="quest-row">
@@ -30,9 +27,9 @@ export function ChallengeRow({ challenge }: { challenge: ChallengeResponse }) {
             {challenge.design !== DEFAULT_DESIGN && ` · ${challenge.design} design`}
           </span>
         </span>
-        {waiting.data !== undefined && waiting.data > 0 && (
-          <span className="pill-count" title={`${waiting.data} submissions wait for a decision`}>
-            {waiting.data}
+        {waiting > 0 && (
+          <span className="pill-count" title={`${waiting} submissions wait for a decision`}>
+            {waiting}
           </span>
         )}
       </NavLink>

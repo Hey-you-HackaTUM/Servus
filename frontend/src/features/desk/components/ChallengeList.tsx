@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useGetWaitingSubmissions } from '../../../api/generated/admin/admin'
 import { useListChallenges } from '../../../api/generated/challenges/challenges'
 import type { ChallengeResponseStatus } from '../../../api/generated/model'
-import { POLL_MEDIUM_MS } from '../../../api/polling'
+import { POLL_MEDIUM_MS, POLL_SLOW_MS } from '../../../api/polling'
 import { typeInfo } from '../../challenges/lib/challengeTypes'
 import { BACKEND_UNREACHABLE } from '../../../shared/lib/messages'
 import { Icon } from '../../../shared/ui/Icon'
@@ -15,6 +16,7 @@ const FILTERS: Record<Filter, string> = { ALL: 'All', LIVE: 'Live', PAUSED: 'Pau
 /** The core of the desk: every challenge, its state, and the way into it. */
 export function ChallengeList() {
   const { data: challenges = [], isError } = useListChallenges({ query: { refetchInterval: POLL_MEDIUM_MS } })
+  const { data: waiting = [] } = useGetWaitingSubmissions({ query: { refetchInterval: POLL_SLOW_MS } })
   const [filter, setFilter] = useState<Filter>('ALL')
   const [query, setQuery] = useState('')
 
@@ -49,7 +51,7 @@ export function ChallengeList() {
 
       <ul className="quest-list">
         {visible.map((challenge) => (
-          <ChallengeRow key={challenge.slug} challenge={challenge} />
+          <ChallengeRow key={challenge.slug} challenge={challenge} waiting={waiting.find((entry) => entry.challengeSlug === challenge.slug)?.waiting ?? 0} />
         ))}
         {visible.length === 0 && <li className="list-empty">{isError ? BACKEND_UNREACHABLE : challenges.length === 0 ? 'No challenges yet.' : 'No challenges match.'}</li>}
       </ul>

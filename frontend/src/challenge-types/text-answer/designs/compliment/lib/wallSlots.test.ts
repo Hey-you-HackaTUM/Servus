@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { wallSlots } from './wallSlots'
 
-const answer = (id: number) => ({ id, text: `compliment ${id}`, createdAt: '2026-11-28T10:00:00Z' })
+const answer = (id: number) => ({ id, text: `compliment ${id}`, createdAt: '2026-11-28T10:00:00Z', approvedAt: '2026-11-28T10:01:00Z' })
 
 describe('wallSlots', () => {
   it('gives every compliment the bubble its id points to', () => {

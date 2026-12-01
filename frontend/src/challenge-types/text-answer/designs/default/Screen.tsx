@@ -4,7 +4,7 @@ import type { DesignProps } from '../../../../features/challenges/lib/design'
 import { ScreenFrame } from '../../../../features/screen/components/ScreenFrame'
 import { formatFull } from '../../../../shared/lib/format'
 import { Headline } from '../../../../shared/ui/Headline'
-import { useArrivals } from '../../hooks/useArrivals'
+import { useJustApproved } from '../../hooks/useJustApproved'
 import '../../text-answer.css'
 
 const SHOWN = 12 // three columns of four cards
@@ -13,7 +13,7 @@ const FRESH_MS = 4 * POLL_FAST_MS // how long a new answer stands out
 /** Text answers on the big screen in the plain look: the question, and the newest answers as cards. */
 export default function TextAnswerScreen({ challenge, results }: DesignProps<TextAnswerSettings, TextAnswerResults>) {
   const shown = results.answers.slice(0, SHOWN)
-  const fresh = useArrivals(shown.map((answer) => answer.id), FRESH_MS)
+  const fresh = useJustApproved(shown, FRESH_MS)
 
   return (
     <ScreenFrame challenge={challenge}>

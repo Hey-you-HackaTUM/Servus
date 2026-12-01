@@ -1,7 +1,7 @@
 import type { TextAnswerResults } from '../../../../../api/generated/model'
 import { formatFull } from '../../../../../shared/lib/format'
 import { Headline } from '../../../../../shared/ui/Headline'
-import { useArrivals } from '../../../hooks/useArrivals'
+import { useJustApproved } from '../../../hooks/useJustApproved'
 import { BUBBLES, WALL_H, WALL_W } from '../lib/wallLayout'
 import { wallSlots } from '../lib/wallSlots'
 import { SpeechBubble } from './SpeechBubble'
@@ -14,7 +14,7 @@ type Props = { title: string; instruction: string; results: TextAnswerResults }
 /** A wall of speech bubbles around the headline; new compliments pop in. */
 export function ComplimentWall({ title, instruction, results }: Props) {
   const placed = wallSlots(results.answers, BUBBLES.length)
-  const fresh = useArrivals(results.answers.map((answer) => answer.id), FRESH_MS)
+  const fresh = useJustApproved(results.answers, FRESH_MS)
 
   return (
     <div className="cw" style={{ width: WALL_W, height: WALL_H }}>

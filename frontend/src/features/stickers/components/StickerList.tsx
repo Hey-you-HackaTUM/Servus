@@ -5,7 +5,6 @@ import { getListStickersQueryKey, useCreateSticker, useListStickers, useUpdateSt
 import { createStickerBodyCodeRegExp, createStickerBodyLabelMax } from '../../../api/generated/admin/admin.zod'
 import { useListChallenges } from '../../../api/generated/challenges/challenges'
 import { POLL_SLOW_MS } from '../../../api/polling'
-import { matchesWhole } from '../../../shared/lib/matchesWhole'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../../shared/lib/messages'
 import { Icon } from '../../../shared/ui/Icon'
 import { StickerRow } from './StickerRow'
@@ -29,7 +28,7 @@ export function StickerList({ slug }: { slug: string }) {
   const [label, setLabel] = useState('')
   const [code, setCode] = useState('')
   const wanted = code.trim()
-  const badCode = wanted !== '' && !matchesWhole(createStickerBodyCodeRegExp, wanted)
+  const badCode = wanted !== '' && !createStickerBodyCodeRegExp.test(wanted)
   const failure = badCode ? 'An address of your own has 3 to 16 letters, digits or hyphens.' : (create.error ?? update.error)?.detail
 
   const add = (event: FormEvent) => {

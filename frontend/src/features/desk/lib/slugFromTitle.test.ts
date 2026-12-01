@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { createChallengeBodySlugMax, createChallengeBodySlugRegExp } from '../../../api/generated/admin/admin.zod'
-import { matchesWhole } from '../../../shared/lib/matchesWhole'
 import { slugFromTitle } from './slugFromTitle'
 
 describe('slugFromTitle', () => {
@@ -21,7 +20,7 @@ describe('slugFromTitle', () => {
   })
 
   it('makes addresses the backend accepts', () => {
-    for (const title of ['Coffee counter', 'Bestes Café?', 'a--b__c', '2026']) expect(matchesWhole(createChallengeBodySlugRegExp, slugFromTitle(title)), title).toBe(true)
+    for (const title of ['Coffee counter', 'Bestes Café?', 'a--b__c', '2026']) expect(slugFromTitle(title)).toMatch(createChallengeBodySlugRegExp)
   })
 
   it('has nothing to suggest for a title without letters or digits', () => {
