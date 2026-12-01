@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: naduda
+  datasource:
+    url: jdbc:postgresql://localhost:5432/naduda
+    username: naduda
+    password: naduda
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # the schema comes from Flyway (db/migration), Hibernate only checks it
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+  mvc:
+    problemdetails:
+      enabled: true   # errors are answered as RFC 9457 problem details: {"status": 404, "detail": "..."}
+
+naduda:
+  # true only in the admin app: the quest desk's routes do not exist in the public app at all
+  admin-api: false
+  # public address of the pages; every sticker's QR code points to <public-url>/<code>
+  public-url: http://localhost:5173
+  # uploaded pictures
+  data-dir: ./data
+  # the built frontend (npm run build), served next to the API
+  frontend-dir: ../frontend/dist
+  moderation:
+    # without a key a person reviews every submission
+    api-key: ""
+    model: claude-sonnet-5-5
+    # runs the AI checks in this process
+    worker-enabled: true
+
+springdoc:
+  api-docs:
+    path: /api/openapi.json
+  swagger-ui:
+    path: /api/docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

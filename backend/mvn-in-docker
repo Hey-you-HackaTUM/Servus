@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs the Maven wrapper inside a JDK container, for machines that have Docker but no JDK.
+# Tests start their own PostgreSQL through Testcontainers, so the container gets the Docker socket.
+#
+# Usage: ./mvn-in-docker verify
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p "$HOME/.m2"
+exec docker run --rm \
+  --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
+  --network host \
+  -e HOME=/tmp -e MAVEN_USER_HOME=/m2 -e TESTCONTAINERS_HOST_OVERRIDE=localhost \
+  -v "$HOME/.m2":/m2 -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD":/work -w /work \
+  eclipse-temurin:25-jdk ./mvnw -Dmaven.repo.local=/m2/repository "$@"
