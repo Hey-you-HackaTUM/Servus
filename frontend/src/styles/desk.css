@@ -1165,6 +1165,46 @@
   margin-top: auto;
 }
 
+/* ---------------- the door: signing in ---------------- */
+
+.desk--door {
+  display: grid;
+  grid-template-columns: none;
+  grid-template-rows: none;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+}
+.door {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 32px 28px;
+  border-radius: 28px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--hair);
+}
+.door .brand-mark {
+  align-self: flex-start;
+}
+.door h1 {
+  margin-top: 10px;
+  font-size: 40px;
+  letter-spacing: -1px;
+}
+.door p {
+  margin: 0;
+}
+.door > p:not(.form-error) {
+  color: var(--muted);
+}
+.door .btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
 @media (max-width: 1200px) {
   .desk {
     grid-template-columns: 340px minmax(0, 1fr);

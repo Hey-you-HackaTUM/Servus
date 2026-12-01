@@ -195,9 +195,11 @@ describe('who may import whom', () => {
     expect(crossing).toEqual([])
   })
 
-  it('keeps the quest desk out of the public pages', () => {
-    // The desk's routes exist only in the admin app. So nothing the public pages load may use them:
-    // not what main.tsx imports, and not what the pages find by its place (the types and the views of their designs).
+  it('keeps the quest desk and its sign-in out of the public pages', () => {
+    // The desk is for people who signed in. Nothing the public pages load may use it, its API or the
+    // sign-in with its access token: not what main.tsx imports, and not what the pages find by its place
+    // (the types and the views of their designs). So a visitor's browser never holds that code or sends a token.
+    const DESK_ONLY = ['features/desk', 'features/identity', 'api/generated/admin', 'api/generated/identity']
     const found = files.filter((f) => isEntry(f.path) && fileName(f.path) !== 'desk.ts').map((f) => f.path)
     const loaded = new Set<string>()
     const waiting = ['main.tsx', ...found]
@@ -211,9 +213,15 @@ describe('who may import whom', () => {
     expect(loaded.size).toBeGreaterThan(40)
     const usesDesk = [...loaded].filter((path) => {
       const file = files.find((f) => f.path === path)!
-      return importsFrom(file, 'features/desk') || importsFrom(file, 'api/generated/admin')
+      return DESK_ONLY.some((area) => path.startsWith(`${area}/`) || importsFrom(file, area))
     })
     expect(usesDesk).toEqual([])
+  })
+
+  it('lets only the sign-in decide how requests are sent', () => {
+    // one place adds the access token (features/identity/lib/signedRequests.ts); nobody else puts in a sender of their own
+    const senders = violations((file) => (/\bsendRequestsWith\(/.test(file.text) && !isTest(file.path) ? file.path : null))
+    expect(senders.sort()).toEqual(['api/http.ts', 'features/identity/lib/startSession.ts'])
   })
 })
 

@@ -21,6 +21,17 @@ export class ApiError extends Error {
   }
 }
 
+type Sender = (url: string, options?: RequestInit) => Promise<Response>
+
+// What sends a request. The quest desk puts its own sender here, one that adds the access token where a
+// request needs it (features/identity). The public pages keep this plain one and never load that code.
+let send: Sender = (url, options) => fetch(url, options)
+
+/** Called once by an app that has to sign its requests. */
+export function sendRequestsWith(sender: Sender): void {
+  send = sender
+}
+
 /** JSON, text (the QR codes are SVG) or a file, as the server labels its answer. */
 function readBody(response: Response): Promise<unknown> {
   const type = response.headers.get('content-type') ?? ''
@@ -29,7 +40,7 @@ function readBody(response: Response): Promise<unknown> {
 }
 
 export async function http<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, options).catch((failure: unknown) => {
+  const response = await send(url, options).catch((failure: unknown) => {
     // a request given up on purpose (a page was left) is not a failure of the server
     throw failure instanceof DOMException && failure.name === 'AbortError' ? failure : new ApiError(0, '')
   })
