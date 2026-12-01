@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -17,12 +16,13 @@ import de.naduda.features.moderation.dto.ModerationRulesRequest;
 import de.naduda.features.moderation.dto.ModerationRulesResponse;
 import de.naduda.features.moderation.service.ModerationRulesService;
 import de.naduda.features.moderation.service.ModerationService;
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
+import de.naduda.infrastructure.web.SignedInName;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /** Quest desk: the rules of a challenge, everything submitted to it, and every decision. */
-@AdminOnly
+@DeskApi
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin")
@@ -47,19 +47,16 @@ public class ModerationAdminController {
     /** Approve or reject a submission; kind is the kind of submission, such as text-answer. */
     @PostMapping("/moderation/{kind}/{id}/decision")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void decideSubmission(@PathVariable String kind, @PathVariable Long id, @Valid @RequestBody DecisionRequest decision) {
-        moderationService.decide(kind, id, decision.status(), decision.text());
+    public void decideSubmission(@PathVariable String kind, @PathVariable Long id, @Valid @RequestBody DecisionRequest decision,
+            @SignedInName String teamMember) {
+        moderationService.decide(kind, id, decision.status(), decision.text(), teamMember);
     }
 
-    /**
-     * Ask the AI to look at a submission again.
-     *
-     * The custom header makes browsers ask first, so no other website can trigger this from a team member's browser.
-     */
+    /** Ask the AI to look at a submission again. */
     @PostMapping("/moderation/{kind}/{id}/recheck")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void recheckSubmission(@PathVariable String kind, @PathVariable Long id,
-            @RequestHeader("X-Quest-Desk") String desk) {
-        moderationService.recheck(kind, id);
+            @SignedInName String teamMember) {
+        moderationService.recheck(kind, id, teamMember);
     }
 }

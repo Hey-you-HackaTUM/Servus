@@ -11,9 +11,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.github.kagkarlsson.scheduler.testhelper.ManualScheduler;
 
@@ -24,9 +27,10 @@ import de.naduda.infrastructure.web.RateLimiter;
 
 /**
  * Base of the tests that go through HTTP against the whole app and a real PostgreSQL (started by
- * Testcontainers). Runs as the admin app, so both the public and the quest desk routes exist.
+ * Testcontainers).
  */
-@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false", "naduda.data-dir=build/test-data" })
+@SpringBootTest(properties = { "db-scheduler.enabled=false", "naduda.data-dir=build/test-data",
+        "naduda.identity.first-admin-email=first@example.org", "naduda.identity.first-admin-password=the-first-password" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeAiConfiguration.class, ManualJobsConfiguration.class })
 public abstract class IntegrationTest {
@@ -39,6 +43,14 @@ public abstract class IntegrationTest {
                 execute 'truncate table ' || tables || ' restart identity cascade';
             end $$
             """;
+
+    /**
+     * Someone who signed in, for requests to the quest desk. The token is not a real one: most tests
+     * are about what the desk does, not about signing in. IdentityApiTest signs in for real.
+     */
+    public static final RequestPostProcessor SIGNED_IN_ADMIN = SecurityMockMvcRequestPostProcessors.jwt()
+            .jwt(token -> token.subject("1").claim("name", "Test Admin").claim("role", "ADMIN"))
+            .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
 
     @Autowired
     protected MockMvcTester mvc;
@@ -70,39 +82,45 @@ public abstract class IntegrationTest {
         jobs.runAnyDueExecutions();
     }
 
+    /** What the quest desk sends is sent as someone who signed in; everything else as a stranger. */
+    private static RequestPostProcessor senderOf(String uri) {
+        return uri.startsWith("/api/admin") ? SIGNED_IN_ADMIN : request -> request;
+    }
+
     protected MvcTestResult get(String uri) {
-        return mvc.get().uri(uri).exchange();
+        return mvc.get().uri(uri).with(senderOf(uri)).exchange();
     }
 
     protected MvcTestResult post(String uri) {
-        return mvc.post().uri(uri).exchange();
+        return mvc.post().uri(uri).with(senderOf(uri)).exchange();
     }
 
     protected MvcTestResult post(String uri, String json) {
-        return mvc.post().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+        return mvc.post().uri(uri).with(senderOf(uri)).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 
     protected MvcTestResult put(String uri, String json) {
-        return mvc.put().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+        return mvc.put().uri(uri).with(senderOf(uri)).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 
     protected MvcTestResult patch(String uri, String json) {
-        return mvc.patch().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
+        return mvc.patch().uri(uri).with(senderOf(uri)).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 
     /** Sends a picture as a form upload, as the pages do. */
     protected MvcTestResult upload(String uri, byte[] picture) {
-        return mvc.post().uri(uri).multipart().file(new MockMultipartFile("image", "photo.png", "image/png", picture)).exchange();
+        return mvc.post().uri(uri).multipart().file(new MockMultipartFile("image", "photo.png", "image/png", picture))
+                .with(senderOf(uri)).exchange();
     }
 
-    /** An upload from the quest desk, which also sends its header and a title. */
+    /** An upload from the quest desk, which also sends a title. */
     protected MvcTestResult uploadAsTeam(String uri, String title, byte[] picture) {
         return mvc.post().uri(uri).multipart().file(new MockMultipartFile("image", "photo.png", "image/png", picture))
-                .param("title", title).header("X-Quest-Desk", "1").exchange();
+                .param("title", title).with(senderOf(uri)).exchange();
     }
 
     protected MvcTestResult delete(String uri) {
-        return mvc.delete().uri(uri).exchange();
+        return mvc.delete().uri(uri).with(senderOf(uri)).exchange();
     }
 
     /** Creates a challenge through the quest desk's API, as an organizer would. */

@@ -37,12 +37,21 @@ public class ReviewEvent {
 
     private String note;
 
+    /** The person behind a step of the team, as far as it is known. */
+    private String actorName;
+
+    /** A step of the AI or a visitor. */
     public ReviewEvent(String kind, Long subjectId, Instant at, Actor actor, String action, String note) {
+        this(kind, subjectId, at, actor, action, note, null);
+    }
+
+    public ReviewEvent(String kind, Long subjectId, Instant at, Actor actor, String action, String note, String actorName) {
         this.kind = kind;
         this.subjectId = subjectId;
         this.at = at;
         this.actor = actor;
         this.action = action;
         this.note = note;
+        this.actorName = actorName;
     }
 }

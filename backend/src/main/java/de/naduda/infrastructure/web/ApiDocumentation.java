@@ -12,9 +12,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import jakarta.annotation.Nullable;
 
 /**
@@ -33,7 +35,10 @@ public class ApiDocumentation {
                         Small public challenges that make people smile. Every challenge has a type \
                         (check-in, text-answer, poll, photo-ranking). Reading a challenge and its results \
                         works the same for every type; what people do in a challenge is an endpoint of its type. \
-                        The quest desk's endpoints (/api/admin) exist only in the admin app."""));
+                        The quest desk's endpoints (/api/admin) need an access token: sign in at \
+                        /api/identity/sign-in and send the token as "Authorization: Bearer <token>"."""))
+                .components(new Components().addSecuritySchemes("access-token",
+                        new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")));
     }
 
     /**

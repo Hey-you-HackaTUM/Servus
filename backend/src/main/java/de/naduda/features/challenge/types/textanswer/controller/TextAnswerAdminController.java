@@ -8,10 +8,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import de.naduda.features.challenge.types.textanswer.service.TextAnswerService;
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
 import lombok.RequiredArgsConstructor;
 
-@AdminOnly
+@DeskApi
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/challenges/{slug}/answers")

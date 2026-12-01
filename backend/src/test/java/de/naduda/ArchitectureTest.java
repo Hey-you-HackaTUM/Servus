@@ -15,7 +15,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
 import jakarta.persistence.Entity;
 
 /**
@@ -25,6 +25,7 @@ import jakarta.persistence.Entity;
  * features/challenge              the engine: challenges of any type
  * features/challenge/types/x      one challenge type each; plugs into the engine, knows no other type
  * features/moderation, sticker    features that work on challenges of any type
+ * features/identity               who may sign in to the quest desk; knows no other feature
  * infrastructure, shared          technical parts and small shared types; know no feature
  * </pre>
  *
@@ -55,6 +56,14 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule stickersKnowOnlyTheEngine = noClasses().that().resideInAPackage(STICKERS)
             .should().dependOnClassesThat().resideInAnyPackage(TYPES, MODERATION);
+
+    @ArchTest
+    static final ArchRule identityKnowsNoOtherFeature = noClasses().that().resideInAPackage("de.naduda.features.identity..")
+            .should().dependOnClassesThat().resideInAnyPackage("de.naduda.features.challenge..", MODERATION, STICKERS);
+
+    @ArchTest
+    static final ArchRule nothingButIdentityKnowsIdentity = noClasses().that().resideOutsideOfPackage("de.naduda.features.identity..")
+            .should().dependOnClassesThat().resideInAPackage("de.naduda.features.identity..");
 
     @ArchTest
     static final ArchRule infrastructureAndSharedKnowNoFeature = noClasses()
@@ -115,6 +124,6 @@ class ArchitectureTest {
     static final ArchRule dependenciesComeThroughTheConstructor = noFields().should().beAnnotatedWith(Autowired.class);
 
     @ArchTest
-    static final ArchRule theDesksControllersExistOnlyInTheAdminApp = classes()
-            .that().haveSimpleNameEndingWith("AdminController").should().beAnnotatedWith(AdminOnly.class);
+    static final ArchRule theDesksControllersAreMarked = classes()
+            .that().haveSimpleNameEndingWith("AdminController").should().beAnnotatedWith(DeskApi.class);
 }

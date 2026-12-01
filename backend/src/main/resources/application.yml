@@ -18,8 +18,6 @@ spring:
       enabled: true   # errors are answered as RFC 9457 problem details: {"status": 404, "detail": "..."}
 
 naduda:
-  # true only in the admin app: the quest desk's routes do not exist in the public app at all
-  admin-api: false
   # public address of the pages; every sticker's QR code points to <public-url>/<code>
   public-url: http://localhost:5173
   # uploaded pictures
@@ -28,6 +26,16 @@ naduda:
     # without a key a person reviews every submission
     api-key: ""
     model: claude-sonnet-5-5
+  identity:
+    # Signs the access tokens. Empty: a new random key at every start; people stay signed in all the
+    # same, their access token is just renewed. Set 32 characters or more to keep tokens across restarts.
+    token-secret: ""
+    access-token-lifetime: 15m
+    # how long someone stays signed in without typing the password again
+    refresh-token-lifetime: 30d
+    # the first person who may sign in to the quest desk, created while there are no users
+    first-admin-email: ""
+    first-admin-password: ""
 
 # background jobs (the AI checks), kept in the table scheduled_tasks
 db-scheduler:

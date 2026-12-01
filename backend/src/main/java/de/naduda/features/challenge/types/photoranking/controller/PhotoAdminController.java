@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -23,12 +22,12 @@ import de.naduda.features.challenge.types.photoranking.dto.AdminPhotoResponse;
 import de.naduda.features.challenge.types.photoranking.dto.UpdatePhotoRequest;
 import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.service.PhotoService;
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
-@AdminOnly
+@DeskApi
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/challenges/{slug}/photos")
@@ -42,16 +41,11 @@ public class PhotoAdminController {
         return photoService.findAll(slug);
     }
 
-    /**
-     * Add a photo; photos added by the team take part right away.
-     *
-     * The custom header makes browsers ask first, so no other website can make a team member's browser upload something.
-     */
+    /** Add a photo; photos added by the team take part right away. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public AdminPhotoResponse addPhoto(@PathVariable String slug, @RequestParam("image") MultipartFile image,
-            @RequestParam(defaultValue = "") @Size(max = Photo.MAX_TITLE) String title,
-            @RequestHeader("X-Quest-Desk") String desk) throws IOException {
+            @RequestParam(defaultValue = "") @Size(max = Photo.MAX_TITLE) String title) throws IOException {
         return photoService.addByTeam(slug, StringUtils.normalizeSpace(title), image.getBytes());
     }
 

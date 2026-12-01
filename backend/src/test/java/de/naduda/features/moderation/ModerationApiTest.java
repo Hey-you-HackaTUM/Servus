@@ -106,7 +106,7 @@ class ModerationApiTest extends IntegrationTest {
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].checking").isEqualTo(false);
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].ai").isNull();
         assertThat(get(INFO)).bodyJson().extractingPath("$.used").isEqualTo(false);
-        assertThat(mvc.post().uri(FIRST + "/recheck").header("X-Quest-Desk", "1").exchange()).hasStatus(400)
+        assertThat(post(FIRST + "/recheck")).hasStatus(400)
                 .bodyJson().extractingPath("$.detail").isEqualTo("The AI check is switched off for this challenge");
     }
 
@@ -137,6 +137,8 @@ class ModerationApiTest extends IntegrationTest {
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].decidedBy").isEqualTo("TEAM");
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].history[2].action").isEqualTo("approved");
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].history[2].by").isEqualTo("TEAM");
+        assertThat(get(DESK)).as("the history names the person").bodyJson().extractingPath("$.items[0].history[2].name").isEqualTo("Test Admin");
+        assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].history[1].name").isNull();
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].history[2].note").isEqualTo("text edited");
     }
 
@@ -174,8 +176,7 @@ class ModerationApiTest extends IntegrationTest {
         submit("maybe funny");
         runAiChecks();
 
-        assertThat(post(FIRST + "/recheck")).hasStatus(400);
-        assertThat(mvc.post().uri(FIRST + "/recheck").header("X-Quest-Desk", "1").exchange()).hasStatus(204);
+        assertThat(post(FIRST + "/recheck")).hasStatus(204);
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].checking").isEqualTo(true);
         runAiChecks();
 

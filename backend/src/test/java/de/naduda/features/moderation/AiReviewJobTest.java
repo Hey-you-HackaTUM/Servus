@@ -22,7 +22,7 @@ import de.naduda.TestcontainersConfiguration;
  * The AI check as it runs in the real app: with the job scheduler switched on, a submission is
  * checked in the background without anyone asking for it. The other tests run jobs by hand.
  */
-@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.polling-interval=200ms" })
+@SpringBootTest(properties = "db-scheduler.polling-interval=200ms")
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeAiConfiguration.class })
 class AiReviewJobTest {
@@ -44,7 +44,8 @@ class AiReviewJobTest {
                 {"slug": "compliments", "title": "Compliments", "instruction": "Say something kind.",
                  "settings": {"type": "text-answer"}}
                 """;
-        assertThat(mvc.post().uri("/api/admin/challenges").contentType(MediaType.APPLICATION_JSON).content(challenge))
+        assertThat(mvc.post().uri("/api/admin/challenges").with(IntegrationTest.SIGNED_IN_ADMIN)
+                .contentType(MediaType.APPLICATION_JSON).content(challenge))
                 .hasStatus(201);
 
         assertThat(mvc.post().uri("/api/challenges/compliments/answers").contentType(MediaType.APPLICATION_JSON)

@@ -14,11 +14,11 @@ import de.naduda.features.challenge.dto.ChallengeResponse;
 import de.naduda.features.challenge.dto.CreateChallengeRequest;
 import de.naduda.features.challenge.dto.UpdateChallengeRequest;
 import de.naduda.features.challenge.service.ChallengeService;
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-@AdminOnly
+@DeskApi
 @RestController
 @RequestMapping("/api/admin/challenges")
 @RequiredArgsConstructor

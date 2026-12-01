@@ -53,9 +53,9 @@ public class ModerationService {
     private final NadudaProperties properties;
     private final Clock clock;
 
-    /** A decision by the team. Rejected items stay visible in the quest desk. */
+    /** A decision by someone of the team. Rejected items stay visible in the quest desk. */
     @Transactional
-    public void decide(String kind, Long id, SubmissionStatus status, String correctedText) {
+    public void decide(String kind, Long id, SubmissionStatus status, String correctedText, String teamMember) {
         if (status == SubmissionStatus.PENDING) {
             throw new InvalidRequestException("A decision is APPROVED or REJECTED");
         }
@@ -68,18 +68,18 @@ public class ModerationService {
         reviewable.setStatus(id, status, correctedText);
         boolean edited = correctedText != null && !correctedText.equals(submission.text());
         events.save(new ReviewEvent(kind, id, clock.instant(), Actor.TEAM, status.name().toLowerCase(Locale.ROOT),
-                edited ? "text edited" : ""));
+                edited ? "text edited" : "", teamMember));
     }
 
     /** Asks the AI again. Its advice is stored; a decision by the team stays as it is. */
     @Transactional
-    public void recheck(String kind, Long id) {
+    public void recheck(String kind, Long id, String teamMember) {
         Submission submission = reviewables.of(kind).findSubmission(id)
                 .orElseThrow(() -> new NotFoundException("Not found"));
         if (!rulesService.usesAi(submission.challengeId())) {
             throw new InvalidRequestException("The AI check is switched off for this challenge");
         }
-        events.save(new ReviewEvent(kind, id, clock.instant(), Actor.TEAM, "asked the AI to check again", ""));
+        events.save(new ReviewEvent(kind, id, clock.instant(), Actor.TEAM, "asked the AI to check again", "", teamMember));
         intake.queueCheck(kind, id);
     }
 

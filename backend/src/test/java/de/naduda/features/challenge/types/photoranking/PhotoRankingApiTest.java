@@ -181,7 +181,6 @@ class PhotoRankingApiTest extends IntegrationTest {
                 .bodyJson().extractingPath("$.detail").isEqualTo("This file is not a readable picture");
         assertThat(mvc.post().uri(PHOTOS).multipart().exchange()).hasStatus(400);
         assertThat(uploadAsTeam(DESK, "x".repeat(61), PICTURE)).hasStatus(400);
-        assertThat(upload(DESK, PICTURE)).as("without the desk's header").hasStatus(400);
         assertThat(jdbc.queryForObject("select count(*) from photo", Long.class)).isZero();
     }
 

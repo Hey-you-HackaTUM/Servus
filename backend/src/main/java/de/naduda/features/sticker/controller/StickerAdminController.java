@@ -17,11 +17,11 @@ import de.naduda.features.sticker.dto.CreateStickerRequest;
 import de.naduda.features.sticker.dto.StickerResponse;
 import de.naduda.features.sticker.dto.UpdateStickerRequest;
 import de.naduda.features.sticker.service.StickerService;
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-@AdminOnly
+@DeskApi
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/stickers")

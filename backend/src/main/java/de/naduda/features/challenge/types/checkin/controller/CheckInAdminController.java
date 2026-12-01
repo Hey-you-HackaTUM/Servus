@@ -7,10 +7,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import de.naduda.features.challenge.types.checkin.dto.CheckInResults;
 import de.naduda.features.challenge.types.checkin.service.CheckInService;
-import de.naduda.infrastructure.web.AdminOnly;
+import de.naduda.infrastructure.web.DeskApi;
 import lombok.RequiredArgsConstructor;
 
-@AdminOnly
+@DeskApi
 @RestController
 @RequestMapping("/api/admin/challenges/{slug}/check-ins")
 @RequiredArgsConstructor
