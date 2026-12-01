@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.moderation.model.Submission;
+import de.naduda.features.moderation.model.Waiting;
 import de.naduda.shared.model.SubmissionStatus;
 
 /**
@@ -23,6 +24,9 @@ public interface Reviewable {
 
     /** What the quest desk reviews in one challenge, in any order. */
     List<Submission> findSubmissions(Long challengeId);
+
+    /** How many submissions wait for their review, for every challenge that has some waiting. */
+    List<Waiting> countWaiting();
 
     /** Moves a submission to a status, optionally with a corrected text. Does nothing if it is gone. */
     void setStatus(Long id, SubmissionStatus status, String correctedText);

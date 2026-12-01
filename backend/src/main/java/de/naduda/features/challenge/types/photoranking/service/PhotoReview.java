@@ -12,6 +12,7 @@ import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.model.PhotoRankingChallenge;
 import de.naduda.features.challenge.types.photoranking.repository.PhotoRepository;
 import de.naduda.features.moderation.model.Submission;
+import de.naduda.features.moderation.model.Waiting;
 import de.naduda.features.moderation.spi.Reviewable;
 import de.naduda.shared.error.InvalidRequestException;
 import de.naduda.shared.model.SubmissionStatus;
@@ -43,6 +44,11 @@ public class PhotoReview implements Reviewable {
     @Override
     public List<Submission> findSubmissions(Long challengeId) {
         return photos.findByChallengeId(challengeId).stream().map(PhotoReview::submission).toList();
+    }
+
+    @Override
+    public List<Waiting> countWaiting() {
+        return photos.countWaiting();
     }
 
     /** The corrected text of a photo is its title. */

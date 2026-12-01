@@ -59,6 +59,20 @@ class ChallengeApiTest extends IntegrationTest {
     }
 
     @Test
+    void anInvalidRequestIsToldWhichFieldsAreWrong() {
+        String body = """
+                {"slug": "Not A Slug", "title": "ab", "instruction": "", "settings": {"type": "check-in"}}
+                """;
+
+        assertThat(post("/api/admin/challenges", body)).hasStatus(400).bodyJson().extractingPath("$.fields.title")
+                .isEqualTo("size must be between 3 and 60");
+        assertThat(post("/api/admin/challenges", body)).bodyJson().extractingPath("$.fields.slug")
+                .isEqualTo("use lower-case letters, digits and dashes");
+        assertThat(post("/api/admin/challenges", body)).bodyJson().extractingPath("$.detail").asString()
+                .contains("slug: use lower-case letters, digits and dashes").contains("title: size must be between 3 and 60");
+    }
+
+    @Test
     void theDeskChangesTextsStatusAndDesign() {
         createCheckIn("coffee");
         String changes = """

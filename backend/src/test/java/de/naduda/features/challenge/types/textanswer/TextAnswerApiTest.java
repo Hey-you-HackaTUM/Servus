@@ -33,6 +33,7 @@ class TextAnswerApiTest extends IntegrationTest {
         assertThat(get(RESULTS)).hasStatusOk().bodyJson().extractingPath("$.total").isEqualTo(1);
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.type").isEqualTo("text-answer");
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.answers[0].text").isEqualTo("You are great");
+        assertThat(get(RESULTS)).bodyJson().extractingPath("$.answers[0].approvedAt").isNotNull();
         assertThat(get("/api/challenges/compliments")).bodyJson().extractingPath("$.settings.type").isEqualTo("text-answer");
     }
 

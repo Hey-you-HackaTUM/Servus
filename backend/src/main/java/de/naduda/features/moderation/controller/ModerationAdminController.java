@@ -1,5 +1,7 @@
 package de.naduda.features.moderation.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +16,7 @@ import de.naduda.features.moderation.dto.DecisionRequest;
 import de.naduda.features.moderation.dto.ModerationOverviewResponse;
 import de.naduda.features.moderation.dto.ModerationRulesRequest;
 import de.naduda.features.moderation.dto.ModerationRulesResponse;
+import de.naduda.features.moderation.dto.WaitingResponse;
 import de.naduda.features.moderation.service.ModerationRulesService;
 import de.naduda.features.moderation.service.ModerationService;
 import de.naduda.infrastructure.web.DeskApi;
@@ -35,6 +38,12 @@ public class ModerationAdminController {
     @GetMapping("/challenges/{slug}/moderation")
     public ModerationOverviewResponse getModeration(@PathVariable String slug) {
         return moderationService.overview(slug);
+    }
+
+    /** How many submissions wait for their review, for every challenge that has some waiting. */
+    @GetMapping("/moderation/waiting")
+    public List<WaitingResponse> getWaitingSubmissions() {
+        return moderationService.waiting();
     }
 
     /** Describe the challenge and what must be filtered, and choose who decides. */

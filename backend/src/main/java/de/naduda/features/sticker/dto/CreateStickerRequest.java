@@ -16,7 +16,7 @@ public record CreateStickerRequest(
         @Pattern(regexp = CODE) String code) {
 
     /** Codes are short and printable: letters, digits, dashes. */
-    public static final String CODE = "[A-Za-z0-9-]{3,16}";
+    public static final String CODE = "[A-Za-z0-9\\-]{3,16}";
 
     public CreateStickerRequest {
         label = label == null ? "" : label;

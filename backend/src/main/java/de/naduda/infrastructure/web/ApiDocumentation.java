@@ -58,6 +58,21 @@ public class ApiDocumentation {
     }
 
     /**
+     * Validation matches a pattern against the whole text; the API description's "pattern" would also
+     * accept a text that only contains a match. So patterns are written there with both ends fixed.
+     */
+    @Bean
+    @Order(3)
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    public OpenApiCustomizer wholeTextPatterns() {
+        return api -> api.getComponents().getSchemas().values().stream()
+                .filter(schema -> schema.getProperties() != null)
+                .flatMap(schema -> ((Map<String, Schema>) schema.getProperties()).values().stream())
+                .filter(property -> property.getPattern() != null && !property.getPattern().startsWith("^"))
+                .forEach(property -> property.setPattern("^(?:" + property.getPattern() + ")$"));
+    }
+
+    /**
      * An answer of the API always carries all its fields (a missing value is null, not left out), so
      * the documentation marks them as required. Clients generated from it then need no "is it there?" checks.
      * Schemas are sorted by name, so the exported file does not change with the order they were found in.

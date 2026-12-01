@@ -200,6 +200,21 @@ class ModerationApiTest extends IntegrationTest {
     }
 
     @Test
+    void theDeskSeesWhereSomethingWaitsWithoutLoadingIt() {
+        createTextAnswer("compliments");
+        createTextAnswer("wishes");
+        createCheckIn("coffee");
+        submit("maybe funny");
+        submit("maybe not");
+        submit("You are great");
+        runAiChecks();
+
+        assertThat(get("/api/admin/moderation/waiting")).hasStatusOk().bodyJson().extractingPath("$[*].challengeSlug")
+                .asArray().containsExactly("compliments");
+        assertThat(get("/api/admin/moderation/waiting")).bodyJson().extractingPath("$[0].waiting").isEqualTo(2);
+    }
+
+    @Test
     void theRulesNeedAModeAndAreLimitedInLength() {
         createTextAnswer("compliments");
 

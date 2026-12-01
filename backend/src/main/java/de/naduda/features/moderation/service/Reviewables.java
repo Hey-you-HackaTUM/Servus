@@ -1,5 +1,6 @@
 package de.naduda.features.moderation.service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -27,6 +28,10 @@ public class Reviewables {
             throw new NotFoundException("Not found");
         }
         return reviewable;
+    }
+
+    public Collection<Reviewable> all() {
+        return byKind.values();
     }
 
     /** The kind of submission a challenge takes. Not found for a challenge that takes none, such as a check-in. */

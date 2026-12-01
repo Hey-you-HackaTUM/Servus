@@ -16,6 +16,7 @@ import de.naduda.features.challenge.types.textanswer.model.TextAnswer;
 import de.naduda.features.challenge.types.textanswer.model.TextAnswerChallenge;
 import de.naduda.features.challenge.types.textanswer.repository.TextAnswerRepository;
 import de.naduda.features.moderation.model.Submission;
+import de.naduda.features.moderation.model.Waiting;
 import de.naduda.features.moderation.spi.Reviewable;
 import de.naduda.shared.error.InvalidRequestException;
 import de.naduda.shared.model.SubmissionStatus;
@@ -56,6 +57,11 @@ public class TextAnswerReview implements Reviewable {
                 listed(challengeId, SubmissionStatus.APPROVED, DECIDED_LISTED),
                 listed(challengeId, SubmissionStatus.REJECTED, DECIDED_LISTED))
                 .flatMap(List::stream).map(TextAnswerReview::submission).toList();
+    }
+
+    @Override
+    public List<Waiting> countWaiting() {
+        return answers.countWaiting();
     }
 
     @Override

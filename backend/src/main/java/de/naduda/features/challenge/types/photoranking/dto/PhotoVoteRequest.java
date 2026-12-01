@@ -8,5 +8,5 @@ import jakarta.validation.constraints.Size;
 public record PhotoVoteRequest(
         @NotNull Long winnerId,
         @NotNull Long loserId,
-        @NotNull @Size(min = 8, max = 64) @Pattern(regexp = "[A-Za-z0-9-]+") String voterId) {
+        @NotNull @Size(min = 8, max = 64) @Pattern(regexp = "[A-Za-z0-9\\-]+") String voterId) {
 }

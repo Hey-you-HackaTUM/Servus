@@ -19,6 +19,7 @@ import de.naduda.features.moderation.dto.HistoryEntryResponse;
 import de.naduda.features.moderation.dto.ModerationItemResponse;
 import de.naduda.features.moderation.dto.ModerationOverviewResponse;
 import de.naduda.features.moderation.dto.ModerationRulesResponse;
+import de.naduda.features.moderation.dto.WaitingResponse;
 import de.naduda.features.moderation.model.Actor;
 import de.naduda.features.moderation.model.Review;
 import de.naduda.features.moderation.model.ReviewEvent;
@@ -81,6 +82,15 @@ public class ModerationService {
         }
         events.save(new ReviewEvent(kind, id, clock.instant(), Actor.TEAM, "asked the AI to check again", "", teamMember));
         intake.queueCheck(kind, id);
+    }
+
+    /** Where something waits for a person, for the desk's list of challenges. Cheap: it only counts. */
+    public List<WaitingResponse> waiting() {
+        return reviewables.all().stream().flatMap(reviewable -> reviewable.countWaiting().stream())
+                .flatMap(waiting -> challenges.findById(waiting.challengeId()).stream()
+                        .map(challenge -> new WaitingResponse(challenge.getSlug(), waiting.submissions())))
+                .sorted(Comparator.comparing(WaitingResponse::challengeSlug))
+                .toList();
     }
 
     /** What the quest desk shows for one challenge: its rules and everything submitted, newest first. */

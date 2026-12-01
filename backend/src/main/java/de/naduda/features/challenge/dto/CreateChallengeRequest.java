@@ -21,5 +21,5 @@ public record CreateChallengeRequest(
         @NotNull @Valid ChallengeSettings settings) {
 
     public static final String SLUG = "[a-z0-9]+(-[a-z0-9]+)*";
-    public static final String DESIGN = "[a-z0-9-]{1,32}";
+    public static final String DESIGN = "[a-z0-9\\-]{1,32}";
 }

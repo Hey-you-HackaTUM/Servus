@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
  * @param id    the option to keep or rename; left out for a new option
  * @param label what people read on the button
  */
-public record PollOptionSettings(Long id, @NotBlank @Size(max = PollOption.MAX_LABEL) String label) {
+public record PollOptionSettings(Long id, @NotBlank @Size(min = 1, max = PollOption.MAX_LABEL) String label) {
 
     public PollOptionSettings {
         label = StringUtils.normalizeSpace(label);
