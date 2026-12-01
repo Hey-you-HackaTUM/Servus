@@ -18,15 +18,16 @@ cd backend
 ```
 
 The tests start their own PostgreSQL through Testcontainers and talk to the app over HTTP, as the
-frontend does. Most extend `IntegrationTest`: the admin app, a fake AI check and background jobs
-that run only when the test says so. `ApplicationStartsTest` starts the app exactly as in
+frontend does. Most extend `IntegrationTest`: a fake AI check, background jobs that run only when
+the test says so, and requests to the desk's API sent as someone who signed in (`IdentityApiTest`
+signs in for real). `ApplicationStartsTest` starts the app exactly as in
 production; `ArchitectureTest` and `CodeStyleTest` check the rules described in
 [architecture](ARCHITECTURE.md#backend-layout).
 
 ### The API and its documentation
 
-With the system running (see below), http://localhost:8201/api/docs shows every endpoint and lets
-you try it. The texts there are the Javadoc of the controllers, requests and responses: document
+With the system running (see below), http://localhost:8200/api/docs shows every endpoint and lets
+you try it (for the desk's endpoints, sign in at `/api/identity/sign-in` and give the token to "Authorize"). The texts there are the Javadoc of the controllers, requests and responses: document
 the code, and the API is documented.
 
 `backend/openapi.json` is the same description as a file; the frontend's API client is generated
@@ -44,17 +45,18 @@ Every setting of `backend/src/main/resources/application.yml` can be given as an
 | Variable | Meaning | Default |
 |---|---|---|
 | `SPRING_DATASOURCE_URL`, `..._USERNAME`, `..._PASSWORD` | The PostgreSQL database | a local database `naduda` |
-| `NADUDA_ADMIN_API` | `true`: the quest desk's routes exist | `false` |
 | `NADUDA_PUBLIC_URL` | The public site's address; every QR code points there | `http://localhost:5173` |
 | `NADUDA_DATA_DIR` | Folder for uploaded pictures | `./data` |
 | `NADUDA_MODERATION_API_KEY` | Key for the AI check; empty: people review everything | empty |
 | `NADUDA_MODERATION_MODEL` | The model that judges | `claude-sonnet-5-5` |
+| `NADUDA_IDENTITY_FIRST_ADMIN_EMAIL`, `..._PASSWORD` | The first person who may sign in, created while there are no users | empty: nobody can sign in |
+| `NADUDA_IDENTITY_TOKEN_SECRET` | Signs the access tokens (32 characters or more) | empty: a new random key at every start |
 
 ## Frontend
 
 ```bash
-# database and backend on port 8080
-docker compose -f deploy/compose.yml -f deploy/compose.dev.yml up --build --detach --wait db backend-admin
+# database and backend on port 8080 (BACKEND_PORT in deploy/.env changes it; tell the dev server with NADUDA_BACKEND)
+docker compose -f deploy/compose.yml -f deploy/compose.dev.yml up --build --detach --wait db backend
 
 cd frontend
 npm ci
@@ -63,17 +65,18 @@ npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 `deploy/compose.yml` needs a `deploy/.env`; copy `deploy/.env.example` and set
-`POSTGRES_PASSWORD` to anything and `PUBLIC_URL=http://localhost:5173`.
+`POSTGRES_PASSWORD` to anything, `PUBLIC_URL=http://localhost:5173`, and `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` to what you want to sign in to the desk with.
 
 ## The whole system
 
 ```bash
 docker compose -f deploy/compose.yml up --build --detach --wait
-deploy/check.sh http://localhost:8200 http://localhost:8201
+deploy/check.sh http://localhost:8200
 ```
 
-builds both images and starts everything as on a server: the public site on port 8200, the quest
-desk on 8201. More in [running it on a server](../deploy/README.md).
+builds both images and starts everything as on a server: the public pages at
+http://localhost:8200, the quest desk at http://localhost:8200/desk. More in [running it on a server](../deploy/README.md).
 
 ## Adding a challenge type
 
@@ -93,7 +96,8 @@ create `features/challenge/types/<yourtype>` with the same sub-packages:
 5. **`service/<YourType>Type`**: a `@Component` that extends
    `ChallengeType<YourChallenge, YourSettings, YourResults>` and implements its four methods.
 6. **`controller/`**: what people do in the challenge, under `/api/challenges/{slug}/...`; what
-   only the desk may do in a second controller annotated `@AdminOnly`, under `/api/admin/...`.
+   only the desk may do in a second controller annotated `@DeskApi`, under `/api/admin/...`
+   (that address is what puts it behind the sign-in).
    Put `@RateLimit` on what people can repeat.
 7. **Tests** in `src/test/java/.../types/<yourtype>`, through HTTP like the others.
 8. Rewrite `openapi.json` and regenerate the frontend's client (see above).

@@ -22,5 +22,5 @@ scp -q deploy/compose.yml deploy/check.sh deploy/backup.sh "$HOST":naduda/
 # The server remembers the release before this one, for deploy/rollback.sh.
 ssh "$HOST" "cd naduda && { [ ! -f release.env ] || cp release.env previous.env; } && echo VERSION=$VERSION > release.env \
   && docker compose --env-file .env --env-file release.env up --detach --wait \
-  && set -a && . ./.env && set +a && ./check.sh http://127.0.0.1:\${PUBLIC_PORT:-8200} http://127.0.0.1:\${DESK_PORT:-8201}"
+  && set -a && . ./.env && set +a && ./check.sh http://127.0.0.1:\${PORT:-8200}"
 echo "Release $VERSION is running."

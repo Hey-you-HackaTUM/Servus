@@ -16,7 +16,7 @@ Someone spots a yellow QR code while waiting for a train, standing in a queue or
 | 💛 | **Take part** | The challenge opens in the browser. Most take a few seconds. |
 | ✨ | **See it together** | Every contribution becomes part of one shared picture on the challenge's screen. |
 
-An organizer sets a challenge up in the **quest desk**: chooses its type, writes its texts, describes what belongs on the screen and what does not, and prints stickers for it.
+An organizer signs in to the **quest desk** and sets a challenge up: chooses its type, writes its texts, describes what belongs on the screen and what does not, and prints stickers for it.
 
 ## Challenge types
 
@@ -52,7 +52,7 @@ A person can overrule every decision at any time, every step is logged, and with
 
 ## Privacy by design
 
-- No accounts and no rankings of people.
+- People who take part need no account, and there are no rankings of people. Only organizers sign in.
 - A scan counts a number and a time per sticker, nothing about who scanned.
 - A vote stores a random ID the browser made, so a device counts once per pair or poll.
 - Uploaded pictures are decoded and stored as new files, which removes metadata such as GPS positions.
@@ -63,11 +63,11 @@ A person can overrule every decision at any time, every step is logged, and with
 Needs Docker, nothing else.
 
 ```bash
-cp deploy/.env.example deploy/.env    # set POSTGRES_PASSWORD to anything and PUBLIC_URL=http://localhost:8200
+cp deploy/.env.example deploy/.env    # set POSTGRES_PASSWORD, PUBLIC_URL=http://localhost:8200, ADMIN_EMAIL and ADMIN_PASSWORD
 docker compose -f deploy/compose.yml up --build --detach --wait
 ```
 
-Then open the quest desk at http://localhost:8201 and create a challenge; the public site is at http://localhost:8200 and the interactive API documentation at http://localhost:8201/api/docs.
+Then open the quest desk at http://localhost:8200/desk, sign in with the admin from `.env` and create a challenge. The public pages are at http://localhost:8200 and the interactive API documentation at http://localhost:8200/api/docs.
 
 ## Documentation
 

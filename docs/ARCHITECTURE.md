@@ -7,7 +7,7 @@ How the system is built and why. For commands see [development](DEVELOPMENT.md),
 - **A generic engine, not three hard-coded games.** Every challenge has a type; a type is a plug-in.
 - **Extending never means editing a central list.** A new type, a new kind of refusal, a new group of endpoints: each is found by the architecture (through dependency injection, annotations or its place in the package tree).
 - **The backend offers an API and nothing else.** A reverse proxy serves the frontend and hands `/api` on.
-- **The quest desk is not on the internet.** Its routes do not exist in the public backend.
+- **The quest desk is behind a sign-in.** Who may do what is decided by address in one place, not in every controller.
 - **As little about people as possible.** No accounts; see [Data](#data).
 
 ## The parts
@@ -15,36 +15,33 @@ How the system is built and why. For commands see [development](DEVELOPMENT.md),
 ```mermaid
 flowchart LR
     Phone["Phone or screen<br/>(browser)"]
-    Team["Organizer<br/>(browser)"]
+    Team["Organizer<br/>(browser, signed in)"]
 
     subgraph Server
         Front["Front proxy<br/>HTTPS"]
-        Web["web<br/>nginx + public site"]
-        Desk["desk<br/>nginx + quest desk"]
-        Api["backend<br/>public API"]
-        Admin["backend-admin<br/>public + desk API"]
+        Web["web<br/>nginx + frontend<br/>/ and /desk"]
+        Api["backend<br/>API"]
         Db[("PostgreSQL")]
         Pics[("Pictures")]
     end
     Ai["AI service<br/>(optional)"]
 
-    Phone --> Front --> Web --> Api
-    Team -- private network --> Desk --> Admin
+    Phone --> Front
+    Team --> Front
+    Front --> Web --> Api
     Api --> Db
-    Admin --> Db
     Api --> Pics
-    Admin --> Pics
     Api -. submissions to review .-> Ai
-    Admin -. submissions to review .-> Ai
 ```
 
-`web` and `desk` are the same container image with a different page, `backend` and `backend-admin` the same image with one setting apart (`naduda.admin-api`). Details: [`deploy/compose.yml`](../deploy/compose.yml).
+Three containers: `web` serves the public pages at `/` and the quest desk at `/desk` and hands `/api` on; `backend` is the API; `db` is PostgreSQL. Details: [`deploy/compose.yml`](../deploy/compose.yml).
 
 ## Tech stack
 
 | Part | Technology |
 |---|---|
-| Backend | Java 25, Spring Boot 4 (Web MVC, Data JPA, Validation), Gradle |
+| Backend | Java 25, Spring Boot 4 (Web MVC, Data JPA, Validation, Security), Gradle |
+| Sign-in | Spring Security: password hashing, access rules, signing and checking JWTs (its resource server support) |
 | Database | PostgreSQL 18; tables are created and changed by Flyway migrations |
 | API documentation | springdoc-openapi; texts come from the Javadoc of controllers, requests and responses |
 | Background jobs | db-scheduler (jobs in a database table) |
@@ -73,6 +70,7 @@ backend/src/main/java/de/naduda/
       controller dto model repository service
       spi/                  what a reviewed kind of submission has to provide (Reviewable)
     sticker/                QR stickers that open a challenge
+    identity/               who may sign in to the quest desk: users, roles, tokens
   infrastructure/           technical parts: settings, rate limit, picture storage, JSON
   shared/                   small types everything may use: refusals, submission status
 ```
@@ -95,13 +93,14 @@ flowchart TD
     Types --> Moderation["moderation"]
     Moderation --> Engine
     Sticker["sticker"] --> Engine
+    Identity["identity"] --> Shared
     Engine --> Shared["infrastructure, shared"]
     Moderation --> Shared
     Sticker --> Shared
     Types --> Shared
 ```
 
-The engine knows no type, types do not know each other, and nothing below knows anything above. `ArchitectureTest` checks all of this on every build, together with the layer rules above, "one class per file" and "no field injection"; `CodeStyleTest` checks that no variable hides its type behind `var`.
+The engine knows no type, types do not know each other, identity and the other features do not know each other, and nothing below knows anything above. `ArchitectureTest` checks all of this on every build, together with the layer rules above, "one class per file" and "no field injection"; `CodeStyleTest` checks that no variable hides its type behind `var`.
 
 ## The challenge engine
 
@@ -153,6 +152,25 @@ What people *do* in a challenge is the type's own endpoint, in the type's packag
 - **Jobs**: a check is a job in the database (db-scheduler), stored in the same transaction as the submission, retried with growing pauses and revived after a crash.
 - **People win**: the team's decision and the AI's verdict lock the same row, so the later one sees the earlier; the AI never changes what a person decided. Every step is a line in the submission's history.
 
+## Signing in
+
+Only organizers sign in; people who take part never do. `features/identity` holds the users (e-mail, password hash, role) and gives out two things at a sign-in:
+
+| | Access token | Refresh token |
+|---|---|---|
+| What | A signed note (JWT) saying who someone is and their role | A long random text |
+| Lives | 15 minutes | 30 days, replaced at every use |
+| Where the browser keeps it | In the page's memory only | In a cookie scripts cannot read, sent to `/api/identity` only |
+| How the server checks it | By its signature, without asking the database | By its hash in the database |
+
+The desk sends the access token with every request (`Authorization: Bearer ...`) and gets a new one with the refresh token before the old one runs out. Spring Security signs and checks the tokens; nothing of that is written by hand.
+
+Who may call what is two rules by address (`SecurityConfiguration`): everything under `/api/admin` needs someone who signed in, everything else is open. Managing users (`/api/admin/users`) needs the role `ADMIN`; the role `ORGANIZER` does everything else. A controller of the desk is marked `@DeskApi`, which only documents it; `DeskAccessTest` tries every one of its routes without a token.
+
+A consequence of tokens that are checked without the database: one that was given out stays valid until it runs out, also after signing out or losing access. That is why it lives only for minutes; the refresh token stops working at once.
+
+While there are no users, the app creates the first admin from two settings at start.
+
 ## Data
 
 | Data | What is stored |
@@ -164,18 +182,20 @@ What people *do* in a challenge is the type's own endpoint, in the type's packag
 | Vote in a poll | The option and a random ID the browser made, so a device has one vote |
 | Review | The AI's advice, who decided, and the history of each submission |
 | Sticker scan | A counter and the time of the latest scan per sticker |
+| Organizer | E-mail address, name, password hash, role |
 | IP address | Used in memory for the rate limit; never written to the database. Proxy and server logs are separate from this and need their own review before real use |
 
 ## Security measures
 
-- The quest desk's routes exist only in `backend-admin` (`@AdminOnly`), which is reachable only through the `desk` container. `AdminSeparationTest` and `PublicAppTest` check both directions; `deploy/check.sh` checks it on the running system. The desk has no login: keep its port in a private network.
+- The quest desk's API needs a sign-in (see [Signing in](#signing-in)). Passwords are stored as hashes; sign-in attempts are limited per address; an unknown address, a wrong password and a deactivated person get the same answer.
 - Uploads are decoded and stored as new JPEG files under random names; a picture is served to the public only while its photo is approved.
 - Requests per address are limited for every action people can repeat.
 - Everything typed in is validated at the API (lengths, patterns) and submissions are reviewed before they are public.
-- Desk actions without a JSON body need a custom header, so another website cannot trigger them from a team member's browser.
+- Another website cannot act for someone who is signed in: the API does not learn who someone is from a cookie but from the token in a header, which only this site's own pages can add. The refresh cookie goes to the sign-in endpoints only and is never sent along with a request another site started.
 
 ## Prototype limits
 
-- No login and no roles; the desk relies on the network.
+- Two roles and no finer rights: every organizer sees and manages every challenge.
+- No "forgot my password" by e-mail; an admin sets a new one.
 - One server; the rate limit lives in each backend's memory.
 - The AI check sends submissions to a hosted service; real use needs a data protection review and an agreement with the provider.

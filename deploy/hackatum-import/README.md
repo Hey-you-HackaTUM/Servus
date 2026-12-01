@@ -59,10 +59,11 @@ the folder that holds `compose.yml` and `.env`, with the two scripts and the sna
      sh -c 'mkdir -p /data/uploads && cp /in/*.jpg /data/uploads/ && chown -R 10001 /data/uploads'
    ```
 
-5. Compare the new system with the old data through the quest desk's address:
+5. Compare the new system with the old data. The check reads the quest desk's API too, so it
+   signs in with the e-mail address and password given in `NADUDA_EMAIL` and `NADUDA_PASSWORD`:
 
    ```
-   python3 verify_import.py snapshot http://127.0.0.1:8201
+   NADUDA_EMAIL=you@example.org NADUDA_PASSWORD=... python3 verify_import.py snapshot http://127.0.0.1:8200
    ```
 
    Every line must say `ok`. It compares cups per hour, the compliments and their order, every
@@ -80,8 +81,7 @@ visible to visitors, and it is undone by pointing the front proxy back.
    Sticker scans still count, which is why the snapshot is taken as late as possible.
 2. Release the new system. It listens on its own ports and is not public yet.
 3. Take a fresh snapshot of the old system and import it (steps above).
-4. Point the front proxy's public address at the new `web` port and the private one at the new
-   `desk` port. Keep the old system reachable under an address of its own for as long as you want
-   to look things up in it.
+4. Point the front proxy's public address at the new `web` port. Keep the old system reachable
+   under an address of its own for as long as you want to look things up in it.
 5. From outside the server, open the printed addresses `/meme`, `/coffee`, `/compliment` and
-   `/screen`, and run `deploy/check.sh` against the public address and the desk's.
+   `/screen`, and run `deploy/check.sh` against the public address.

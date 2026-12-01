@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Checks an import: asks the new system through its API and compares with the old system's data.
 
-Usage:  verify_import.py SNAPSHOT_DIR ADMIN_APP_URL      e.g.  verify_import.py ./snapshot http://localhost:8081
+Usage:  NADUDA_EMAIL=... NADUDA_PASSWORD=... verify_import.py SNAPSHOT_DIR SITE_URL
+        e.g.  verify_import.py ./snapshot http://localhost:8200
 
-Prints one line per check and ends with a failure code if anything differs. It prints no
-submission texts. Only the Python standard library is needed.
+It reads the quest desk's API too, so it signs in with the e-mail address and password from the
+two environment variables. Prints one line per check and ends with a failure code if anything
+differs. It prints no submission texts. Only the Python standard library is needed.
 """
 
 import collections
@@ -12,9 +14,11 @@ import functools
 import hashlib
 import json
 import math
+import os
 import pathlib
 import sys
 import time
+import urllib.error
 import urllib.request
 
 import make_import_sql as source
@@ -25,13 +29,30 @@ old = {key: value[1] for key, value in json.loads((snapshot / "data.json").read_
 failed = []
 
 
+def sign_in() -> str:
+    """An access token for the quest desk's API."""
+    credentials = {"email": os.environ.get("NADUDA_EMAIL", ""), "password": os.environ.get("NADUDA_PASSWORD", "")}
+    request = urllib.request.Request(base + "/api/identity/sign-in", json.dumps(credentials).encode(), {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return json.loads(answer.read())["accessToken"]
+    except urllib.error.HTTPError:
+        sys.exit("Signing in did not work. Set NADUDA_EMAIL and NADUDA_PASSWORD to someone who may use the quest desk.")
+
+
+def open_address(path: str):
+    """The desk's addresses get the access token, the public ones go as a stranger would send them."""
+    headers = {"Authorization": "Bearer " + token} if path.startswith("/api/admin") else {}
+    return urllib.request.urlopen(urllib.request.Request(base + path, headers=headers), timeout=30)
+
+
 def get(path: str):
-    with urllib.request.urlopen(base + path, timeout=30) as answer:
+    with open_address(path) as answer:
         return json.loads(answer.read())
 
 
 def picture(path: str) -> tuple[str | None, bytes]:
-    with urllib.request.urlopen(base + path, timeout=30) as answer:
+    with open_address(path) as answer:
         return answer.headers.get("Content-Type"), answer.read()
 
 
@@ -60,6 +81,8 @@ def iso(ms: str) -> str:
     whole, rest = divmod(int(ms), 1000)
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(whole)) + (f".{rest:03d}Z" if rest else "Z")
 
+
+token = sign_in()
 
 # ---------- challenges ----------
 challenges = {challenge["slug"]: challenge for challenge in get("/api/challenges")}

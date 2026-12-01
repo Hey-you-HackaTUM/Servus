@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run once on a new server (Ubuntu or Debian) as root: installs Docker and prepares the folder
-# the releases go to. Afterwards fill in ~USER/naduda/.env.
+# the releases go to. Afterwards fill in PUBLIC_URL and ADMIN_EMAIL in ~USER/naduda/.env.
 #
 # Usage: ./setup-server.sh USER      USER is the account that deploys and runs the containers
 set -euo pipefail
@@ -16,10 +16,12 @@ if [ ! -f "$HOME_DIR/naduda/.env" ]; then
   cat > "$HOME_DIR/naduda/.env" <<SETTINGS
 POSTGRES_PASSWORD=$(head --bytes 24 /dev/urandom | base64 | tr -d '/+=')
 PUBLIC_URL=https://example.org
+ADMIN_EMAIL=
+ADMIN_PASSWORD=$(head --bytes 15 /dev/urandom | base64 | tr -d '/+=')
 ANTHROPIC_API_KEY=
-PUBLIC_PORT=8200
-DESK_PORT=8201
+PORT=8200
 SETTINGS
   chown "$USER_NAME:$USER_NAME" "$HOME_DIR/naduda/.env" && chmod 600 "$HOME_DIR/naduda/.env"
 fi
-echo "Docker is installed. Now set PUBLIC_URL (and the AI key, if wanted) in $HOME_DIR/naduda/.env."
+echo "Docker is installed. Now set PUBLIC_URL and ADMIN_EMAIL (and the AI key, if wanted) in $HOME_DIR/naduda/.env."
+echo "The first admin's password is in that file; change it in the quest desk after the first sign-in."

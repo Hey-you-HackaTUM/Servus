@@ -1,40 +1,13 @@
-# The whole system: database, backend and the two sites.
+# The whole system: database, backend and the site.
 #
-#   internet -> (proxy that faces the internet) -> web  -> backend        -> db
-#   team     -> (private network)               -> desk -> backend-admin  -> db
+#   browser -> (proxy that faces the internet, HTTPS) -> web -> backend -> db
 #
-# web and desk are the same image (nginx with the built frontend), backend and backend-admin are
-# the same image too. The public backend does not have the quest desk's routes at all, so nothing
-# under /api/admin can be reached from the internet whatever a proxy does.
+# web is nginx with the built frontend: the public pages at /, the quest desk at /desk. It hands
+# everything under /api to the backend. The quest desk needs a sign-in; the backend decides who
+# may do what.
 #
 # Settings come from the file .env next to this one (see .env.example).
 name: naduda
-
-x-backend: &backend
-  image: naduda-backend:${VERSION:-latest}
-  build: ../backend
-  restart: unless-stopped
-  depends_on:
-    db:
-      condition: service_healthy
-  volumes:
-    - pictures:/data
-  mem_limit: 768m
-
-x-backend-settings: &backend-settings
-  SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/naduda
-  SPRING_DATASOURCE_USERNAME: naduda
-  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-  # the address people reach the public site under; every QR code points there
-  NADUDA_PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
-  # without a key a person reviews every submission
-  NADUDA_MODERATION_API_KEY: ${ANTHROPIC_API_KEY:-}
-
-x-site: &site
-  image: naduda-frontend:${VERSION:-latest}
-  build: ../frontend
-  restart: unless-stopped
-  mem_limit: 128m
 
 services:
   db:
@@ -54,40 +27,39 @@ services:
     mem_limit: 512m
 
   backend:
-    <<: *backend
+    image: naduda-backend:${VERSION:-latest}
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
-      <<: *backend-settings
-      NADUDA_ADMIN_API: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/naduda
+      SPRING_DATASOURCE_USERNAME: naduda
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # the address people reach the site under; every QR code points there
+      NADUDA_PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      # without a key a person reviews every submission
+      NADUDA_MODERATION_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # the first person who may sign in to the quest desk; only used while there are no users
+      NADUDA_IDENTITY_FIRST_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      NADUDA_IDENTITY_FIRST_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - pictures:/data
+    mem_limit: 768m
 
-  backend-admin:
-    <<: *backend
-    environment:
-      <<: *backend-settings
-      NADUDA_ADMIN_API: "true"
-
-  # the public site
   web:
-    <<: *site
+    image: naduda-frontend:${VERSION:-latest}
+    build: ../frontend
+    restart: unless-stopped
     environment:
-      PAGE: index.html
       BACKEND: backend:8080
     depends_on:
       backend:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${PUBLIC_PORT:-8200}:8080"
-
-  # the quest desk; give its port only to the team's private network
-  desk:
-    <<: *site
-    environment:
-      PAGE: admin.html
-      BACKEND: backend-admin:8080
-    depends_on:
-      backend-admin:
-        condition: service_healthy
-    ports:
-      - "127.0.0.1:${DESK_PORT:-8201}:8080"
+      - "127.0.0.1:${PORT:-8200}:8080"
+    mem_limit: 128m
 
 volumes:
   database:

@@ -1,5 +1,5 @@
 # Serves the built frontend and hands everything under /api to the backend.
-# ${PAGE} and ${BACKEND} are filled in from the container's settings when it starts.
+# ${BACKEND} (host and port of the backend) is filled in from the container's settings when it starts.
 server {
     listen 8080;
     root /usr/share/nginx/html;
@@ -36,9 +36,16 @@ server {
         try_files $uri =404;
     }
 
-    # every other address is drawn by the frontend itself: /challenges/coffee, /screen, a sticker's /coffee
+    # the quest desk: a page of its own, so its code is only loaded by people who open it.
+    # It asks for a sign-in; what it may do is decided by the backend, not here.
+    location ~ ^/desk/?$ {
+        add_header Cache-Control "no-cache";
+        try_files /admin.html =404;
+    }
+
+    # every other address is drawn by the public page itself: /challenges/coffee, /screen, a sticker's /coffee
     location / {
         add_header Cache-Control "no-cache";
-        try_files /${PAGE} =404;
+        try_files /index.html =404;
     }
 }

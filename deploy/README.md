@@ -3,42 +3,42 @@
 Everything runs in containers, described in [`compose.yml`](compose.yml):
 
 ```
-internet ──▶ proxy that faces the internet ──▶ web  ──▶ backend        ──▶ db
-team     ──▶ private network               ──▶ desk ──▶ backend-admin  ──▶ db
+browser ──▶ proxy that faces the internet (HTTPS) ──▶ web ──▶ backend ──▶ db
 ```
 
 | Container | What it is |
 |---|---|
-| `web` | nginx with the built frontend. Serves the public site and hands `/api` to `backend`. |
-| `desk` | The same image, serving the quest desk and handing `/api` to `backend-admin`. |
-| `backend` | The API. The quest desk's routes (`/api/admin`) do not exist in it. |
-| `backend-admin` | The same image with the quest desk's routes switched on. |
+| `web` | nginx with the built frontend: the public pages at `/`, the quest desk at `/desk`. Hands `/api` to `backend`. |
+| `backend` | The API. Everything under `/api/admin` needs someone who signed in. |
 | `db` | PostgreSQL. Data in the volume `naduda_database`, uploaded pictures in `naduda_pictures`. |
 
-`web` and `desk` listen on this machine only (ports 8200 and 8201 unless `.env` says otherwise).
-What faces the internet is up to you: any proxy or tunnel that provides HTTPS, pointed at the port
-of `web`. Give the port of `desk` only to the team's private network: the desk has no login.
-That front proxy must add the visitor's address as the last entry of `X-Forwarded-For`; the
-backend limits requests per address by it.
+`web` listens on this machine only (port 8200 unless `.env` says otherwise). What faces the
+internet is up to you: any proxy or tunnel that provides HTTPS, pointed at that port. It must add
+the visitor's address as the last entry of `X-Forwarded-For`; the backend limits requests per
+address by it, sign-in attempts included.
 
 ## Try it on your own machine
 
 ```
-cp deploy/.env.example deploy/.env      # set POSTGRES_PASSWORD to anything, PUBLIC_URL=http://localhost:8200
+cp deploy/.env.example deploy/.env      # set POSTGRES_PASSWORD, PUBLIC_URL=http://localhost:8200, ADMIN_EMAIL and ADMIN_PASSWORD
 docker compose -f deploy/compose.yml up --build --detach --wait
-deploy/check.sh http://localhost:8200 http://localhost:8201
+deploy/check.sh http://localhost:8200
 ```
 
-The public site is then at http://localhost:8200, the quest desk at http://localhost:8201 and the
-interactive API documentation at http://localhost:8201/api/docs.
+The public pages are then at http://localhost:8200, the quest desk at http://localhost:8200/desk
+(sign in with the admin from `.env`) and the interactive API documentation at
+http://localhost:8200/api/docs.
 
 ## Setting up a server
 
 Once, as root on the server (Ubuntu or Debian): copy [`setup-server.sh`](setup-server.sh) there and
 run `./setup-server.sh USER` with the account that will deploy. It installs Docker and creates
-`~USER/naduda/.env` with a random database password. Set `PUBLIC_URL` in that file (and
-`ANTHROPIC_API_KEY` if an AI should review submissions; without it people review everything).
-Then point your front proxy at port 8200 and the private one at port 8201.
+`~USER/naduda/.env` with random passwords for the database and the first admin. Set `PUBLIC_URL`
+and `ADMIN_EMAIL` in that file (and `ANTHROPIC_API_KEY` if an AI should review submissions; without
+it people review everything). Then point your front proxy at port 8200.
+
+The first start creates that admin. Sign in at `<PUBLIC_URL>/desk`, change the password, and add
+the other people there. Once someone exists, the two settings are ignored.
 
 ## Releasing
 
@@ -70,7 +70,7 @@ visitors submitted: keep them private, and copy them off the server now and then
 To restore both into a running system:
 
 ```
-docker compose --env-file .env --env-file release.env stop backend backend-admin
+docker compose --env-file .env --env-file release.env stop backend
 docker compose --env-file .env exec -T db pg_restore --username=naduda --dbname=naduda --clean --if-exists < backups/database-<time>.dump
 docker run --rm --volume naduda_pictures:/data --volume "$PWD/backups":/in alpine sh -c 'rm -rf /data/uploads && tar --extract --gzip --file /in/pictures-<time>.tar.gz --directory /data'
 docker compose --env-file .env --env-file release.env up --detach --wait
