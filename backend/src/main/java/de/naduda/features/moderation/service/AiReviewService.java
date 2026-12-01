@@ -15,7 +15,6 @@ import de.naduda.features.moderation.model.ModerationMode;
 import de.naduda.features.moderation.model.ModerationRules;
 import de.naduda.features.moderation.model.Review;
 import de.naduda.features.moderation.model.ReviewEvent;
-import de.naduda.features.moderation.model.ReviewJob;
 import de.naduda.features.moderation.model.Submission;
 import de.naduda.features.moderation.model.Verdict;
 import de.naduda.features.moderation.repository.ReviewEventRepository;
@@ -26,8 +25,8 @@ import de.naduda.shared.model.SubmissionStatus;
 import lombok.RequiredArgsConstructor;
 
 /**
- * The automatic part of the review. Takes one submission after the other from the queue, asks the
- * AI with the rules of the submission's challenge and stores its advice. Where the challenge lets
+ * The automatic part of the review. For one submission at a time it asks the AI with the rules of
+ * the submission's challenge and stores its advice. Where the challenge lets
  * the AI decide, a clear verdict is applied at once; everything else waits for a person. The AI
  * never changes an item that a person has decided.
  */
@@ -35,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AiReviewService {
 
-    private final ReviewJobQueue queue;
     private final Reviewables reviewables;
     private final ReviewRepository reviews;
     private final ReviewEventRepository events;
@@ -46,24 +44,17 @@ public class AiReviewService {
     private final TransactionTemplate transaction;
     private final Clock clock;
 
-    /** Takes one job from the queue and checks it. False if there was none. */
-    public boolean processNext() {
-        Optional<ReviewJob> job = queue.take();
-        if (job.isEmpty()) {
-            return false;
+    /**
+     * The job: asks the AI about the submission of one review and applies the result where that is
+     * allowed. Does nothing if the review or its submission was deleted in the meantime.
+     */
+    public void review(Long reviewId) {
+        Optional<Review> review = reviews.findById(reviewId);
+        if (review.isEmpty()) {
+            return;
         }
-        try {
-            process(job.get().getKind(), job.get().getSubjectId());
-        } catch (RuntimeException failure) {
-            queue.putBack(job.get());
-            throw failure;
-        }
-        queue.finish(job.get());
-        return true;
-    }
-
-    /** Runs the AI check for one submission and applies the result where that is allowed. */
-    public void process(String kind, Long id) {
+        String kind = review.get().getKind();
+        Long id = review.get().getSubjectId();
         Optional<Submission> submission = reviewables.of(kind).findSubmission(id);
         if (submission.isEmpty()) {
             return;

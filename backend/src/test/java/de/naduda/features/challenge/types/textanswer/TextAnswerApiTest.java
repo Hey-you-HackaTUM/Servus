@@ -130,7 +130,7 @@ class TextAnswerApiTest extends IntegrationTest {
 
         assertThat(delete("/api/admin/challenges/compliments")).hasStatus(204);
 
-        for (String table : new String[] { "text_answer", "review", "review_event", "review_job", "moderation_rules" }) {
+        for (String table : new String[] { "text_answer", "review", "review_event", "moderation_rules" }) {
             assertThat(jdbc.queryForObject("select count(*) from " + table, Long.class)).as(table).isZero();
         }
     }

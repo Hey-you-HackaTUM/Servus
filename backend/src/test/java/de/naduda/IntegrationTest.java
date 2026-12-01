@@ -2,6 +2,8 @@ package de.naduda;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,18 +14,20 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
+import com.github.kagkarlsson.scheduler.testhelper.ManualScheduler;
+
 import de.naduda.features.moderation.FakeAiCheck;
-import de.naduda.features.moderation.TestAiConfiguration;
-import de.naduda.features.moderation.service.AiReviewService;
+import de.naduda.features.moderation.FakeAiConfiguration;
+import de.naduda.features.moderation.ManualJobsConfiguration;
 import de.naduda.infrastructure.web.RateLimiter;
 
 /**
  * Base of the tests that go through HTTP against the whole app and a real PostgreSQL (started by
  * Testcontainers). Runs as the admin app, so both the public and the quest desk routes exist.
  */
-@SpringBootTest(properties = { "naduda.admin-api=true", "naduda.moderation.worker-enabled=false" })
+@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false" })
 @AutoConfigureMockMvc
-@Import({ TestcontainersConfiguration.class, TestAiConfiguration.class })
+@Import({ TestcontainersConfiguration.class, FakeAiConfiguration.class, ManualJobsConfiguration.class })
 public abstract class IntegrationTest {
 
     @Autowired
@@ -36,24 +40,24 @@ public abstract class IntegrationTest {
     @Autowired
     protected FakeAiCheck ai;
 
+    /** Background jobs are stored as in the real app, but run only when a test says so. */
     @Autowired
-    private AiReviewService aiReviewService;
+    private ManualScheduler jobs;
 
     @Autowired
     private RateLimiter rateLimiter;
 
     @BeforeEach
     void startEmpty() {
-        jdbc.execute("truncate table challenge, review, review_event, review_job restart identity cascade");
+        jdbc.execute("truncate table challenge, review, review_event, scheduled_tasks restart identity cascade");
         rateLimiter.reset();
         ai.reset();
     }
 
-    /** Does what the background worker does while the app runs: works through the queue of AI checks. */
+    /** Runs the AI checks that wait, as the job scheduler does by itself while the app runs. */
     protected void runAiChecks() {
-        while (aiReviewService.processNext()) {
-            // next one
-        }
+        jobs.setTime(Instant.now().plusSeconds(1));
+        jobs.runAnyDueExecutions();
     }
 
     protected MvcTestResult get(String uri) {

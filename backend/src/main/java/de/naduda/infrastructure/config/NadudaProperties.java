@@ -13,6 +13,6 @@ public record NadudaProperties(
         Path frontendDir,
         Moderation moderation) {
 
-    public record Moderation(String apiKey, String model, boolean workerEnabled) {
+    public record Moderation(String apiKey, String model) {
     }
 }

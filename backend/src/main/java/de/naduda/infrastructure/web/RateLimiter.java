@@ -1,43 +1,35 @@
 package de.naduda.infrastructure.web;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
-import lombok.RequiredArgsConstructor;
 
-/** Counts requests per action and address in this process's memory. One instance per app is assumed. */
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+
+import io.github.bucket4j.Bucket;
+
+/**
+ * Limits requests per action and address. The counting is Bucket4j's; the buckets live in this
+ * process's memory, so one instance of the app is assumed.
+ */
 @Component
-@RequiredArgsConstructor
 public class RateLimiter {
 
     private static final Duration WINDOW = Duration.ofMinutes(1);
 
-    private final Map<String, Deque<Instant>> hits = new ConcurrentHashMap<>();
-    private final Clock clock;
+    /** A bucket nobody used for a while would be full again anyway: it is dropped, so memory doesn't grow with every address. */
+    private final Cache<String, Bucket> buckets = Caffeine.newBuilder().expireAfterAccess(WINDOW.multipliedBy(5)).build();
 
-    /** Counts one request. False if this address already used up the limit for the last minute. */
+    /** Counts one request. False if this address already used up the limit for this minute. */
     public boolean allow(String action, String address, int perMinute) {
-        Instant now = clock.instant();
-        Deque<Instant> recent = hits.computeIfAbsent(action + " " + address, key -> new ArrayDeque<>());
-        synchronized (recent) {
-            while (!recent.isEmpty() && recent.peekFirst().isBefore(now.minus(WINDOW))) {
-                recent.removeFirst();
-            }
-            if (recent.size() >= perMinute) {
-                return false;
-            }
-            recent.addLast(now);
-            return true;
-        }
+        Bucket bucket = buckets.get(action + " " + address, key -> Bucket.builder()
+                .addLimit(limit -> limit.capacity(perMinute).refillIntervally(perMinute, WINDOW))
+                .build());
+        return bucket.tryConsume(1);
     }
 
     public void reset() {
-        hits.clear();
+        buckets.invalidateAll();
     }
 }

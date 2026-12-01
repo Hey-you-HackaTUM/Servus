@@ -32,6 +32,11 @@ dependencies {
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
 
+    // rate limit per address: token buckets (Bucket4j), forgotten when unused (Caffeine)
+    implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
+    implementation("com.github.ben-manes.caffeine:caffeine")
+    // text helpers
+    implementation("org.apache.commons:commons-lang3")
     // pictures: re-encode uploads (Thumbnailator), read WebP (TwelveMonkeys)
     implementation("net.coobird:thumbnailator:0.4.21")
     runtimeOnly("com.twelvemonkeys.imageio:imageio-webp:3.15.3")
@@ -39,6 +44,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     // AI check of submissions
     implementation("com.anthropic:anthropic-java:3.15.0")
+    // background jobs kept in the database: retries, and jobs survive a restart
+    implementation("com.github.kagkarlsson:db-scheduler-spring-boot-4-starter:17.3.0")
 
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

@@ -30,8 +30,14 @@ naduda:
     # without a key a person reviews every submission
     api-key: ""
     model: claude-sonnet-5-5
-    # runs the AI checks in this process
-    worker-enabled: true
+
+# background jobs (the AI checks), kept in the table scheduled_tasks
+db-scheduler:
+  polling-interval: 2s
+  threads: 4
+  # a job whose process died is taken up again after 6 missed heartbeats, here two minutes
+  heartbeat-interval: 20s
+  delay-startup-until-context-ready: true
 
 springdoc:
   api-docs:

@@ -27,15 +27,6 @@ create table review_event (
 );
 create index review_event_by_subject on review_event (kind, subject_id, at, id);
 
--- Submissions waiting for the AI check.
-create table review_job (
-    id         bigint generated always as identity primary key,
-    kind       varchar(32) not null,
-    subject_id bigint      not null,
-    state      varchar(16) not null,
-    created_at timestamptz not null
-);
-
 -- How the submissions of one challenge are reviewed: who decides, and the organizer's description
 -- of the challenge and of what must be filtered. No row means the defaults.
 create table moderation_rules (

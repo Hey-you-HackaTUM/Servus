@@ -9,6 +9,8 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.apache.commons.lang3.StringUtils;
+
 import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.challenge.types.textanswer.model.TextAnswer;
 import de.naduda.features.challenge.types.textanswer.model.TextAnswerChallenge;
@@ -17,7 +19,6 @@ import de.naduda.features.moderation.model.Submission;
 import de.naduda.features.moderation.spi.Reviewable;
 import de.naduda.shared.error.InvalidRequestException;
 import de.naduda.shared.model.SubmissionStatus;
-import de.naduda.shared.text.Texts;
 import lombok.RequiredArgsConstructor;
 
 /** Text answers, as the review sees them. */
@@ -65,7 +66,7 @@ public class TextAnswerReview implements Reviewable {
             return;
         }
         if (correctedText != null) {
-            String text = Texts.oneLine(correctedText);
+            String text = StringUtils.normalizeSpace(correctedText);
             if (text.length() < TextAnswer.MIN_LENGTH || text.length() > TextAnswer.MAX_LENGTH) {
                 throw new InvalidRequestException("An answer has %d to %d characters"
                         .formatted(TextAnswer.MIN_LENGTH, TextAnswer.MAX_LENGTH));
