@@ -24,7 +24,7 @@ const CLOSE_UP = 16 // the zoom for looking at one place: streets and houses
 const WHOLE_WORLD = { center: [25, 10] as [number, number], zoom: 2.5 } // where the map starts while no sticker has a place
 const NEAR_FROM = 9 // from this zoom on, the middle of the map says where a search is meant
 const FLIGHT = { duration: 0.7 }
-// the boxes on the left cover part of the map; the first view keeps the markers clear of them
+// the boxes on the left cover part of the map; the first view keeps the markers clear of them (map.css gives the map that room)
 const CLEAR_OF_BOXES = { paddingTopLeft: [420, 90] as [number, number], paddingBottomRight: [90, 90] as [number, number], maxZoom: CLOSE_UP }
 
 type Props = { stickers: StickerResponse[]; challenges: ChallengeResponse[] }
@@ -51,9 +51,9 @@ export function StickerMap({ stickers, challenges }: Props) {
 
   // The first view is decided once: the picked sticker, else all stickers that have a place, else the whole world.
   const [firstView] = useState(() => {
-    if (picked !== null && isPlaced(picked)) return { center: [picked.place.latitude, picked.place.longitude] as [number, number], zoom: CLOSE_UP }
-    if (placed.length === 0) return WHOLE_WORLD
-    return { bounds: L.latLngBounds(placed.map(({ place }) => [place.latitude, place.longitude])), boundsOptions: CLEAR_OF_BOXES }
+    const inView = picked !== null && isPlaced(picked) ? [picked] : placed
+    if (inView.length === 0) return WHOLE_WORLD
+    return { bounds: L.latLngBounds(inView.map(({ place }) => [place.latitude, place.longitude])), boundsOptions: CLEAR_OF_BOXES }
   })
 
   const pick = (code: string | null) => {

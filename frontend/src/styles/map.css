@@ -4,6 +4,8 @@
 
 .mapzone {
   position: relative;
+  /* room for the boxes on the left and the markers next to them, also in a narrow window (the rest is cut off) */
+  min-width: 640px;
   height: 100%;
 }
 .sticker-map {
