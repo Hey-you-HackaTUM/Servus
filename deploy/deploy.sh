@@ -1,24 +1,26 @@
 #!/usr/bin/env bash
-# Build here, upload a new release and switch to it without interrupting visitors.
-# If anything is wrong with the release, the running version stays (see activate.sh).
+# Builds the two images from the current commit, brings them to the server and starts them.
+# No registry is needed: the images travel through the SSH connection.
 #
-# Usage: ./deploy/deploy.sh user@host
+# Usage: deploy/deploy.sh user@host
+# Before the first time: deploy/README.md, "Setting up a server".
 set -euo pipefail
 HOST="${1:?Usage: $0 user@host}"
 cd "$(dirname "$0")/.."
 
-version="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)"
-git diff --quiet HEAD -- backend frontend deploy || version="$version-dirty"
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Commit or set aside your changes first: a release is exactly one commit." >&2
+  exit 1
+fi
+VERSION=$(git rev-parse --short HEAD)
 
-(cd frontend && npm run build)
+docker build --tag "naduda-backend:$VERSION" backend
+docker build --tag "naduda-frontend:$VERSION" frontend
+docker save "naduda-backend:$VERSION" "naduda-frontend:$VERSION" | gzip | ssh "$HOST" 'gunzip | docker load'
+scp -q deploy/compose.yml deploy/check.sh deploy/backup.sh "$HOST":naduda/
 
-tar --exclude=__pycache__ --exclude=.venv --exclude='.env' -cz \
-  backend/app backend/scripts backend/requirements.txt frontend/dist deploy |
-  ssh "$HOST" "set -e
-    dir=\$HOME/joyquest/releases/$version
-    mkdir -p \$dir.partial
-    tar -xz -C \$dir.partial
-    echo $version > \$dir.partial/VERSION
-    mv \$dir.partial \$dir"
-
-ssh "$HOST" "bash ~/joyquest/releases/$version/deploy/activate.sh $version"
+# The server remembers the release before this one, for deploy/rollback.sh.
+ssh "$HOST" "cd naduda && { [ ! -f release.env ] || cp release.env previous.env; } && echo VERSION=$VERSION > release.env \
+  && docker compose --env-file .env --env-file release.env up --detach --wait \
+  && set -a && . ./.env && set +a && ./check.sh http://127.0.0.1:\${PUBLIC_PORT:-8200} http://127.0.0.1:\${DESK_PORT:-8201}"
+echo "Release $VERSION is running."

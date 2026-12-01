@@ -37,3 +37,18 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # Builds the container images and starts the whole system as it runs on a server.
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the images and start everything
+        run: |
+          printf 'POSTGRES_PASSWORD=ci-only\nPUBLIC_URL=http://localhost:8200\n' > deploy/.env
+          docker compose -f deploy/compose.yml up --build --detach --wait
+      - name: The sites answer and the quest desk is not public
+        run: deploy/check.sh http://localhost:8200 http://localhost:8201
+      - name: Logs, if something went wrong
+        if: failure()
+        run: docker compose -f deploy/compose.yml logs --tail 200

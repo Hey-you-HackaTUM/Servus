@@ -92,3 +92,8 @@ spotless {
         endWithNewline()
     }
 }
+
+tasks.bootJar {
+    // one name whatever the version, so the container image can simply start it
+    archiveFileName = "naduda-backend.jar"
+}

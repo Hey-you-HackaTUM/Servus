@@ -1,0 +1,94 @@
+# The whole system: database, backend and the two sites.
+#
+#   internet -> (proxy that faces the internet) -> web  -> backend        -> db
+#   team     -> (private network)               -> desk -> backend-admin  -> db
+#
+# web and desk are the same image (nginx with the built frontend), backend and backend-admin are
+# the same image too. The public backend does not have the quest desk's routes at all, so nothing
+# under /api/admin can be reached from the internet whatever a proxy does.
+#
+# Settings come from the file .env next to this one (see .env.example).
+name: naduda
+
+x-backend: &backend
+  image: naduda-backend:${VERSION:-latest}
+  build: ../backend
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+  volumes:
+    - pictures:/data
+  mem_limit: 768m
+
+x-backend-settings: &backend-settings
+  SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/naduda
+  SPRING_DATASOURCE_USERNAME: naduda
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+  # the address people reach the public site under; every QR code points there
+  NADUDA_PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+  # without a key a person reviews every submission
+  NADUDA_MODERATION_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+x-site: &site
+  image: naduda-frontend:${VERSION:-latest}
+  build: ../frontend
+  restart: unless-stopped
+  mem_limit: 128m
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: naduda
+      POSTGRES_USER: naduda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username=naduda", "--dbname=naduda"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 512m
+
+  backend:
+    <<: *backend
+    environment:
+      <<: *backend-settings
+      NADUDA_ADMIN_API: "false"
+
+  backend-admin:
+    <<: *backend
+    environment:
+      <<: *backend-settings
+      NADUDA_ADMIN_API: "true"
+
+  # the public site
+  web:
+    <<: *site
+    environment:
+      PAGE: index.html
+      BACKEND: backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PUBLIC_PORT:-8200}:8080"
+
+  # the quest desk; give its port only to the team's private network
+  desk:
+    <<: *site
+    environment:
+      PAGE: admin.html
+      BACKEND: backend-admin:8080
+    depends_on:
+      backend-admin:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DESK_PORT:-8201}:8080"
+
+volumes:
+  database:
+  pictures:

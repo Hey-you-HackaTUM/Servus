@@ -1,0 +1,44 @@
+# Serves the built frontend and hands everything under /api to the backend.
+# ${PAGE} and ${BACKEND} are filled in from the container's settings when it starts.
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    # a picture may have 8 MB
+    client_max_body_size 9m;
+
+    # "^~": these come first, also for addresses that end like a file (/api/media/x.jpg, /api/.../qr.svg)
+    location ^~ /api/ {
+        proxy_pass http://${BACKEND};
+        proxy_set_header Host $host;
+        # The backend limits requests per address and takes the last entry of this list as the sender.
+        # The proxy in front of this one (the one that faces the internet) adds that entry, so the
+        # list is passed on as it is, without this container's own neighbour appended.
+        proxy_set_header X-Forwarded-For $http_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    }
+
+    location = /health {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # the bundler names these files after their content, so they may be kept for a year
+    location ^~ /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # any other file: served if it exists
+    location ~ \.[A-Za-z0-9]+$ {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    # every other address is drawn by the frontend itself: /challenges/coffee, /screen, a sticker's /coffee
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files /${PAGE} =404;
+    }
+}

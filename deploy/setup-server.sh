@@ -1,34 +1,25 @@
 #!/usr/bin/env bash
-# One-time server preparation (Ubuntu or Debian), run as root. Safe to run again.
+# Run once on a new server (Ubuntu or Debian) as root: installs Docker and prepares the folder
+# the releases go to. Afterwards fill in ~USER/naduda/.env.
 #
-# Usage: ssh root@host 'bash -s' < deploy/setup-server.sh
+# Usage: ./setup-server.sh USER      USER is the account that deploys and runs the containers
 set -euo pipefail
+USER_NAME="${1:?Usage: $0 USER}"
 
-APP_USER=${APP_USER:-servus}
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq
-apt-get install -y -qq python3-venv curl valkey-server >/dev/null
+apt-get update
+apt-get install --yes docker.io docker-compose-v2
+usermod --append --groups docker "$USER_NAME"
 
-# Keep data across restarts: write every change to an append-only file (synced once per second)
-conf=/etc/valkey/valkey.conf
-if ! grep -q '^appendonly yes' "$conf"; then
-  # switch it on in the running server first, so existing data goes into the file
-  systemctl start valkey-server
-  valkey-cli config set appendonly yes >/dev/null
-  sleep 2
-  sed -i 's/^appendonly .*/appendonly yes/' "$conf"
-  grep -q '^appendonly yes' "$conf" || echo 'appendonly yes' >> "$conf"
+HOME_DIR=$(getent passwd "$USER_NAME" | cut -d: -f6)
+install --directory --owner "$USER_NAME" --group "$USER_NAME" --mode 700 "$HOME_DIR/naduda"
+if [ ! -f "$HOME_DIR/naduda/.env" ]; then
+  cat > "$HOME_DIR/naduda/.env" <<SETTINGS
+POSTGRES_PASSWORD=$(head --bytes 24 /dev/urandom | base64 | tr -d '/+=')
+PUBLIC_URL=https://example.org
+ANTHROPIC_API_KEY=
+PUBLIC_PORT=8200
+DESK_PORT=8201
+SETTINGS
+  chown "$USER_NAME:$USER_NAME" "$HOME_DIR/naduda/.env" && chmod 600 "$HOME_DIR/naduda/.env"
 fi
-grep -qE '^bind 127\.0\.0\.1' "$conf" || { echo "Valkey must only listen locally, check $conf" >&2; exit 1; }
-# Valkey needs this to save its data reliably when memory is tight
-echo 'vm.overcommit_memory = 1' > /etc/sysctl.d/90-valkey.conf
-sysctl -q -p /etc/sysctl.d/90-valkey.conf
-systemctl enable -q valkey-server
-systemctl restart valkey-server
-
-id "$APP_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash "$APP_USER"
-loginctl enable-linger "$APP_USER"
-
-sleep 1
-echo "valkey: $(valkey-cli ping), appendonly: $(valkey-cli config get appendonly | tail -1)"
-echo "Next: Tailscale, firewall and publishing, see README.md"
+echo "Docker is installed. Now set PUBLIC_URL (and the AI key, if wanted) in $HOME_DIR/naduda/.env."
