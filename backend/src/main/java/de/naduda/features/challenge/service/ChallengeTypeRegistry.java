@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.annotation.JsonTypeName;
+
 import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.challenge.spi.ChallengeResults;
 import de.naduda.features.challenge.spi.ChallengeSettings;
@@ -26,6 +28,19 @@ public class ChallengeTypeRegistry {
 
     public ChallengeTypeRegistry(List<ChallengeTypeHandler<?, ?>> handlers) {
         this.handlers = handlers.stream().collect(Collectors.toMap(ChallengeTypeHandler::type, Function.identity()));
+        for (ChallengeTypeHandler<?, ?> handler : handlers) {
+            requireTypeName(handler.settingsClass(), handler.type());
+            requireTypeName(handler.resultsClass(), handler.type());
+        }
+    }
+
+    /** Settings and results are written to JSON under their @JsonTypeName; it has to be the type's name. */
+    private static void requireTypeName(Class<?> shape, String type) {
+        JsonTypeName name = shape.getAnnotation(JsonTypeName.class);
+        if (name == null || !name.value().equals(type)) {
+            throw new IllegalStateException(
+                    "%s has to be annotated with @JsonTypeName(\"%s\")".formatted(shape.getSimpleName(), type));
+        }
     }
 
     public Collection<ChallengeTypeHandler<?, ?>> all() {

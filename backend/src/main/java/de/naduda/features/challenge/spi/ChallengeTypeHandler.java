@@ -6,9 +6,10 @@ import de.naduda.features.challenge.model.Challenge;
 
 /**
  * What a challenge type contributes to the engine. To add a type, add a package under
- * challenge/types with an entity that extends {@link Challenge}, its settings and results, and one
- * Spring bean that implements this interface. The engine finds it by itself: creating, changing,
- * describing and showing challenges of the new type then work through the generic API.
+ * challenge/types with an entity that extends {@link Challenge}, its settings and results (both
+ * annotated with {@code @JsonTypeName} and the type's name), and one Spring bean that implements
+ * this interface. The engine finds it by itself: creating, changing, describing and showing
+ * challenges of the new type then work through the generic API.
  *
  * @param <C> the type's challenge entity
  * @param <S> the type's settings
