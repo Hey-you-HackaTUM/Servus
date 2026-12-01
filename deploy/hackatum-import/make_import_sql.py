@@ -192,9 +192,11 @@ def main() -> None:
         status = "PAUSED" if stored.get("paused") == "1" else "LIVE"
         uploads = ("true" if stored.get("visitor_uploads", "1") == "1" else "false") if kind == "photo-ranking" else "null"
         period = (f"'{EVENT_START}'", f"'{EVENT_END}'") if kind == "check-in" else ("null", "null")
-        emit("insert into challenge (type, slug, title, instruction, status, design, starts_at, ends_at, created_at, uploads_open) values "
+        counted = ("1", "'coffees'") if kind == "check-in" else ("null", "null")  # a cup counts one
+        emit("insert into challenge (type, slug, title, instruction, status, design, starts_at, ends_at, created_at, uploads_open, "
+             "check_in_amount, check_in_unit) values "
              f"({text(kind)}, {text(slug)}, {text(stored.get('title', title))}, {text(stored.get('instruction', instruction))}, "
-             f"{text(status)}, {text(design)}, {period[0]}, {period[1]}, '{EVENT_START}', {uploads});")
+             f"{text(status)}, {text(design)}, {period[0]}, {period[1]}, '{EVENT_START}', {uploads}, {counted[0]}, {counted[1]});")
     challenge = lambda slug: f"(select id from challenge where slug = {text(slug)})"
     for slug, guidance in GUIDANCE.items():
         emit(f"insert into moderation_rules (challenge_id, mode, guidance) values ({challenge(slug)}, 'AUTO', {text(guidance)});")

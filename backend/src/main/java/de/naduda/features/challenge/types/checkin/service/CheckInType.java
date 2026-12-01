@@ -24,12 +24,17 @@ public class CheckInType extends ChallengeType<CheckInChallenge, CheckInSettings
 
     @Override
     protected void applySettings(CheckInChallenge challenge, CheckInSettings settings) {
-        // a check-in has no settings of its own
+        if (settings.amount() != null) {
+            challenge.setCheckInAmount(settings.amount());
+        }
+        if (settings.unit() != null) {
+            challenge.setCheckInUnit(settings.unit());
+        }
     }
 
     @Override
     protected CheckInSettings settingsOf(CheckInChallenge challenge) {
-        return new CheckInSettings();
+        return new CheckInSettings(challenge.getCheckInAmount(), challenge.getCheckInUnit());
     }
 
     @Override

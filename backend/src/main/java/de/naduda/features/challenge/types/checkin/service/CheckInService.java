@@ -15,7 +15,7 @@ import de.naduda.features.challenge.service.ChallengeLookup;
 import de.naduda.features.challenge.types.checkin.repository.CheckInRepository;
 import lombok.RequiredArgsConstructor;
 
-/** Check-in challenges: one tap is counted, the result is a total and a chart per hour. */
+/** Check-in challenges: a tap counts the challenge's amount, the result is a total and a chart per hour. */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class CheckInService {
     public CheckInResults checkIn(String slug) {
         CheckInChallenge challenge = require(slug);
         challenge.ensureLive();
-        checkIns.save(new CheckIn(challenge.getId(), clock.instant()));
+        checkIns.save(new CheckIn(challenge.getId(), challenge.getCheckInAmount(), clock.instant()));
         return resultsOf(challenge);
     }
 
@@ -42,10 +42,10 @@ public class CheckInService {
     }
 
     public CheckInResults resultsOf(CheckInChallenge challenge) {
-        List<Instant> times = checkIns.findTimes(challenge.getId());
+        List<CheckIn> all = checkIns.findByChallengeIdOrderByCreatedAtAscIdAsc(challenge.getId());
         Instant since = challenge.getStartsAt() != null ? challenge.getStartsAt() : challenge.getCreatedAt();
-        List<Integer> hours = HourlyChart.perHour(times, since, challenge.getEndsAt(), clock.instant());
-        return new CheckInResults(times.size(), since, hours);
+        List<Long> hours = HourlyChart.perHour(all, since, challenge.getEndsAt(), clock.instant());
+        return new CheckInResults(all.stream().mapToLong(CheckIn::getAmount).sum(), all.size(), since, hours);
     }
 
     private CheckInChallenge require(String slug) {
