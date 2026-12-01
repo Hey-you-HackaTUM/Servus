@@ -1,0 +1,557 @@
+/* The desk's map of the stickers (features/map). It is loaded with the map, not with the rest of the desk.
+   The map itself is white and blue (lib/mapStyle.ts); what floats above it are white boxes like the desk's
+   other surfaces, with ink and yellow for the few things that have to stand out. */
+
+.mapzone {
+  position: relative;
+  /* room for the boxes on the left and the markers next to them, also in a narrow window (the rest is cut off) */
+  min-width: 640px;
+  height: 100%;
+}
+.sticker-map {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  font-family: var(--body);
+}
+/* while a sticker is being placed, the whole map is the target */
+.mapzone.is-placing .sticker-map,
+.mapzone.is-placing .sticker-map .leaflet-interactive {
+  cursor: crosshair;
+}
+
+/* ---------------- what floats above the map ---------------- */
+
+/* the column on the left: the address search, the picked sticker, the stickers without a place */
+.map-side {
+  position: absolute;
+  z-index: 1000;
+  top: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 360px;
+  pointer-events: none; /* the map stays usable between and below the boxes */
+}
+.map-side > * {
+  pointer-events: auto;
+}
+.map-box,
+.map-side .address-input,
+.address-hits {
+  background: var(--white);
+  box-shadow:
+    inset 0 0 0 1.5px var(--hair),
+    0 8px 28px rgba(21, 23, 30, 0.1);
+}
+.map-box {
+  margin: 0;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+}
+.map-empty {
+  color: var(--muted);
+  font-size: 14px;
+}
+.map-empty strong {
+  color: var(--ink);
+}
+
+/* notes at the top, next to the column */
+.map-notes {
+  position: absolute;
+  z-index: 1000;
+  top: 16px;
+  right: 16px;
+  left: 392px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 8px 6px 20px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.map-hint strong {
+  color: var(--yellow);
+}
+.map-hint button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font: 700 13px var(--body);
+  cursor: pointer;
+}
+.map-hint--failure {
+  padding-right: 20px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* "where am I", above the zoom buttons */
+.map-locate {
+  position: absolute;
+  z-index: 1000;
+  right: 16px;
+  bottom: 116px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--white);
+  cursor: pointer;
+}
+.map-locate:hover {
+  background: var(--blue);
+}
+
+/* ---------------- address search ---------------- */
+
+.address {
+  position: relative;
+}
+.address-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--muted);
+}
+.map-side .address-input:focus-within {
+  box-shadow:
+    inset 0 0 0 2px var(--blue),
+    0 8px 28px rgba(21, 23, 30, 0.1);
+}
+.address-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 13px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 15px var(--body);
+  outline: none;
+}
+.address-hits {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  border-radius: 20px;
+  list-style: none;
+}
+.address-hits button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.address-hits button:hover,
+.address-hits button:focus-visible,
+.address-hits button[aria-selected='true'] {
+  background: var(--yellow);
+}
+.address-hits button svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--blue);
+}
+.address-hits strong {
+  display: block;
+  font-size: 14px;
+}
+.address-hits small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.address-empty,
+.address-credit {
+  padding: 8px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.address-credit {
+  padding-top: 4px;
+  font-size: 10.5px;
+}
+
+/* ---------------- the stickers without a place ---------------- */
+
+.unplaced {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 8px 8px;
+}
+.unplaced h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 8px;
+  font-size: 16px;
+}
+.unplaced ul {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.unplaced button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.unplaced button:hover,
+.unplaced button.is-on {
+  background: var(--yellow);
+}
+.unplaced strong,
+.unplaced small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unplaced strong {
+  font-size: 14px;
+}
+.unplaced small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* ---------------- the picked sticker ---------------- */
+
+.sticker-card {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+.sticker-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-kind {
+  flex: 1;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.card-kind b {
+  color: var(--ink);
+}
+.card-kind b.is-live {
+  color: var(--blue);
+}
+.card-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.card-close:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.sticker-card h2 {
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+}
+.card-note,
+.card-paused {
+  margin: 0;
+  font-size: 14px;
+}
+.card-note i,
+.card-paused {
+  color: var(--muted);
+}
+.sticker-card dl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--hair);
+  font-size: 13.5px;
+}
+.sticker-card dl div {
+  display: flex;
+  gap: 10px;
+}
+.sticker-card dt {
+  flex-shrink: 0;
+  width: 64px;
+  color: var(--muted);
+}
+.sticker-card dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.sticker-card dd small {
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+.sticker-card footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+.sticker-card footer .btn-primary {
+  margin-right: 6px;
+}
+.sticker-card footer .btn-quiet {
+  padding: 0 10px;
+}
+
+/* ---------------- Leaflet's own parts, in our look ---------------- */
+
+.leaflet-container {
+  font-family: var(--body);
+}
+.leaflet-container a {
+  color: var(--blue);
+}
+/* the map's credits, clear of the rounded corner */
+.leaflet-control-attribution {
+  margin: 0 22px 4px 0 !important;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: var(--ink);
+  font-size: 10px;
+}
+.leaflet-bar {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+.leaflet-bar a {
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  background: var(--ink) !important;
+  color: var(--white) !important;
+  border-bottom-color: var(--track) !important;
+}
+.leaflet-bottom.leaflet-right .leaflet-control-zoom {
+  margin: 0 16px 28px 0;
+}
+/* ---------------- the markers ---------------- */
+
+.pin-wrap {
+  border: 0;
+  background: none;
+}
+/* a white disc with a blue core and a fine ring; the ring is drawn as far as the sticker is scanned */
+.pin {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    opacity 0.2s;
+}
+.pin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 2px 10px rgba(21, 23, 30, 0.18);
+  transition: box-shadow 0.18s ease;
+}
+.pin-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.pin-track {
+  fill: none;
+  stroke: #e6e9f0;
+  stroke-width: 3.5;
+}
+.pin-progress {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s ease;
+}
+.pin-core {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--white);
+}
+/* scanning it leads nowhere right now */
+.pin--inactive .pin-core {
+  background: transparent;
+  color: var(--ink);
+  opacity: 0.55;
+}
+.pin-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 8px;
+  font-weight: 800;
+}
+/* pointed at or picked: it grows and gets a yellow ring, like the yellow row in the list */
+.pin:hover,
+.pin--picked {
+  transform: scale(1.15);
+}
+.pin:hover::before,
+.pin--picked::before {
+  box-shadow: 0 0 0 4px var(--yellow);
+}
+.pin--dimmed,
+.pin--dimmed:hover {
+  opacity: 0.35;
+  transform: none;
+}
+.pin--dimmed:hover::before {
+  box-shadow: 0 2px 10px rgba(21, 23, 30, 0.18);
+}
+.pin--picked {
+  cursor: grab;
+  transform: scale(1.25);
+}
+.pin--picked::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 3px solid var(--blue);
+  border-radius: 50%;
+  animation: pin-picked 1.6s ease-out infinite;
+}
+@keyframes pin-picked {
+  from {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+.leaflet-dragging .pin--picked {
+  cursor: grabbing;
+}
+/* what the marker tells stands next to it while it is pointed at, has the keyboard's focus, or is picked */
+.pin-label {
+  position: absolute;
+  top: 50%;
+  left: 52px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 13px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--white);
+  font: 11.5px/1.3 var(--body);
+  white-space: nowrap;
+  transform: translateY(-50%) scale(0.85);
+  transform-origin: left center;
+}
+.pin-label strong {
+  color: var(--yellow);
+  font: 800 14px var(--head);
+}
+.pin--picked .pin-label {
+  background: var(--blue);
+}
+.pin--picked .pin-label strong {
+  color: var(--white);
+}
+.pin--picked .pin-label span {
+  color: var(--yellow);
+}
+/* otherwise it is read out, not shown */
+.pin:not(:hover, .pin--picked) .pin-label {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.leaflet-marker-icon:focus-visible .pin .pin-label {
+  width: auto;
+  height: auto;
+  padding: 8px 13px;
+  overflow: visible;
+  clip-path: none;
+}
+/* a pin that is dimmed while another sticker is placed keeps quiet */
+.pin--dimmed .pin-label {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin--picked::after {
+    animation: none;
+  }
+}

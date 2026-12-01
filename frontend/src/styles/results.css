@@ -1,0 +1,65 @@
+/* The results of a challenge in a narrow column: the page people see when they open a challenge's screen
+   on a phone. This file holds what every challenge shares; each type and design brings its own. */
+
+/* the page around the column on a phone */
+.po {
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 16px 16px 32px;
+  background: var(--yellow);
+  color: var(--ink);
+}
+.po > * {
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.po header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 20px;
+}
+.po main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.po h1 {
+  font-size: 32px;
+}
+.po-note {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--blue);
+  color: var(--white);
+  font-weight: 700;
+}
+.po-join {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--blue);
+  color: var(--white);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* the column itself: white cards on yellow */
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--ink);
+  font: 16px/1.5 var(--body);
+}
+.results p {
+  margin: 0;
+}
+.results .po-sub {
+  margin: 8px 0 -2px;
+  font: 800 18px var(--head);
+}

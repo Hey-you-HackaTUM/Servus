@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: naduda
+  datasource:
+    url: jdbc:postgresql://localhost:5432/naduda
+    username: naduda
+    password: naduda
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # the schema comes from Flyway (db/migration), Hibernate only checks it
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
+  mvc:
+    problemdetails:
+      enabled: true   # errors are answered as RFC 9457 problem details: {"status": 404, "detail": "..."}
+
+naduda:
+  # public address of the pages; every sticker's QR code points to <public-url>/<code>
+  public-url: http://localhost:5173
+  # uploaded pictures
+  data-dir: ./data
+  moderation:
+    # without a key a person reviews every submission
+    api-key: ""
+    model: claude-sonnet-5-5
+  identity:
+    # Signs the access tokens. Empty: a new random key at every start; people stay signed in all the
+    # same, their access token is just renewed. Set 32 characters or more to keep tokens across restarts.
+    token-secret: ""
+    access-token-lifetime: 15m
+    # how long someone stays signed in without typing the password again
+    refresh-token-lifetime: 30d
+    # the first person who may sign in to the quest desk, created while there are no users
+    first-admin-email: ""
+    first-admin-password: ""
+
+# background jobs (the AI checks), kept in the table scheduled_tasks
+db-scheduler:
+  polling-interval: 2s
+  threads: 4
+  # a job whose process died is taken up again after 6 missed heartbeats, here two minutes
+  heartbeat-interval: 20s
+  delay-startup-until-context-ready: true
+
+springdoc:
+  api-docs:
+    path: /api/openapi.json
+  default-produces-media-type: application/json
+  # same order on every run, so the exported openapi.json only changes when the API does
+  writer-with-order-by-keys: true
+  swagger-ui:
+    path: /api/docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

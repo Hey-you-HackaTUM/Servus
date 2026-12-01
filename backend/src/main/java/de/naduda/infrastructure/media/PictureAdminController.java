@@ -1,0 +1,31 @@
+package de.naduda.infrastructure.media;
+
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+import de.naduda.infrastructure.web.DeskApi;
+import de.naduda.shared.error.NotFoundException;
+import lombok.RequiredArgsConstructor;
+
+/** For the quest desk: every stored picture, also of submissions that are not approved. */
+@DeskApi
+@RestController
+@RequiredArgsConstructor
+public class PictureAdminController {
+
+    private final PictureStorage pictures;
+
+    /** A stored picture, whatever the status of its submission. */
+    @GetMapping(value = PictureStorage.DESK_ADDRESS + "{name}", produces = MediaType.IMAGE_JPEG_VALUE)
+    public ResponseEntity<Resource> getAnyPicture(@PathVariable String name) {
+        Resource picture = pictures.pathOf(name).map(FileSystemResource::new)
+                .orElseThrow(() -> new NotFoundException("Picture not found"));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_JPEG).body(picture);
+    }
+}

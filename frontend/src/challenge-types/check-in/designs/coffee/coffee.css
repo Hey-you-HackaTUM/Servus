@@ -1,0 +1,197 @@
+/* The coffee design: silly comparisons and the cups stacked next to a landmark. */
+
+/* ---------------- big screen ---------------- */
+
+.cc {
+  display: grid;
+  grid-template-columns: 1080px 1fr;
+  gap: 60px;
+  height: 100%;
+  padding: 20px 56px 44px;
+}
+.cc-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cc-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-top: 30px;
+}
+.cc-fact {
+  min-height: 150px;
+  padding: 22px 24px;
+  border-radius: 26px;
+}
+.cc-fact strong {
+  display: block;
+  margin-bottom: 10px;
+  font: 800 44px/1 var(--head);
+  letter-spacing: -1px;
+}
+.cc-fact span {
+  font-size: 19px;
+  line-height: 1.35;
+}
+.cc-fact--blue {
+  background: var(--blue);
+  color: var(--white);
+}
+.cc-fact--ink {
+  background: var(--ink);
+  color: var(--white);
+}
+.cc-fact--ink strong {
+  color: var(--yellow);
+}
+.cc-fact--white {
+  background: var(--white);
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+.cc-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.cc-caption {
+  margin: 18px 0 0;
+  font: 800 34px/1.2 var(--head);
+  letter-spacing: -0.5px;
+}
+.cc-caption strong {
+  color: var(--blue);
+}
+
+/* ---------------- the cup stack (both sizes) ---------------- */
+
+.cc-stack {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cup {
+  fill: var(--white);
+  stroke: var(--outline);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.cup-sleeve {
+  fill: var(--blue);
+}
+.cup-column {
+  transition:
+    y 0.6s ease,
+    height 0.6s ease;
+}
+.cup-steam {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+.lm-body,
+.lm-dome,
+.lm-rock,
+.lm-snow {
+  stroke: var(--outline);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.lm-body {
+  fill: var(--white);
+}
+.lm-dome {
+  fill: var(--blue);
+}
+.lm-rock {
+  fill: var(--sky);
+}
+.lm-snow {
+  fill: var(--white);
+}
+.lm-window {
+  fill: var(--blue);
+  stroke: var(--outline);
+  stroke-width: 3;
+}
+.lm-line {
+  fill: none;
+  stroke: var(--outline);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.lm-mark {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 8 8;
+}
+.lm-mark--solid {
+  stroke-dasharray: none;
+}
+.lm-label {
+  fill: var(--ink);
+  font: 800 30px var(--head);
+}
+.lm-ground {
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.stack-pill {
+  fill: var(--ink);
+}
+.stack-pill-num {
+  fill: var(--yellow);
+  font: 800 28px var(--head);
+}
+.stack-pill-sub {
+  fill: var(--white);
+  font: 600 15px var(--body);
+}
+
+/* ---------------- narrow column ---------------- */
+
+.po-facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.po-facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--white);
+}
+.po-facts strong {
+  font: 800 22px/1 var(--head);
+}
+.po-facts span {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.po-stack {
+  margin: 0;
+  padding: 12px 14px 16px;
+  border-radius: 24px;
+  background: var(--white);
+}
+.po-stack .cc-stack {
+  max-height: 300px;
+}
+.po-stack figcaption {
+  margin-top: 8px;
+  font: 800 17px/1.25 var(--head);
+}
+.po-stack figcaption strong {
+  color: var(--blue);
+}

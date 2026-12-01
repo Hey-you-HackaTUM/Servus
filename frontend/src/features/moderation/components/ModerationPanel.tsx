@@ -1,81 +1,55 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import {
-  useDecideItem,
-  useDeleteCompliment,
-  useDeleteMeme,
-  useGetModeration,
-  useRecheckItem,
-  useUpdateModerationSettings,
-} from '../../../api/generated/admin/admin'
-import type { ModerationItem } from '../../../api/generated/model'
-import { DESK_HEADERS } from '../../../api/http'
+import { useDecideSubmission, useGetModeration, useRecheckSubmission } from '../../../api/generated/admin/admin'
+import type { ModerationItemResponse } from '../../../api/generated/model'
+import { ApiError } from '../../../api/http'
 import { POLL_FAST_MS } from '../../../api/polling'
-import { Icon } from '../../../shared/ui/Icon'
+import { useNow } from '../../../shared/hooks/useNow'
 import { BACKEND_UNREACHABLE, TRY_AGAIN } from '../../../shared/lib/messages'
-import { needsPerson } from '../lib/needsPerson'
 import { ModerationCard } from './ModerationCard'
+import { RulesEditor } from './RulesEditor'
 
 type Tab = 'open' | 'approved' | 'rejected'
 
-/** Every submission, what the AI said about it and who decided. The team can step in at any time. */
-export function ModerationPanel({ now }: { now: number }) {
+const CLOCK_MS = 30_000 // how often "5 min ago" is looked at again
+
+type Props = {
+  slug: string
+  onDelete: (id: number) => Promise<void> // how a submission of this challenge is deleted for good
+}
+
+/** Everything submitted to a challenge, what the AI said about it and who decided. The team can step in at any time. */
+export function ModerationPanel({ slug, onDelete }: Props) {
   const client = useQueryClient()
-  const { data, isError } = useGetModeration({ query: { refetchInterval: POLL_FAST_MS } })
+  const { data, isError } = useGetModeration(slug, { query: { refetchInterval: POLL_FAST_MS } })
+  const now = useNow(CLOCK_MS)
   const [tab, setTab] = useState<Tab>('open')
-  const [failed, setFailed] = useState(false)
-  const handlers = { mutation: { onSuccess: () => setFailed(false), onError: () => setFailed(true), onSettled: () => client.invalidateQueries() } }
-  const decide = useDecideItem(handlers)
-  const recheck = useRecheckItem({ ...handlers, request: { headers: DESK_HEADERS } })
-  const settings = useUpdateModerationSettings(handlers)
-  const removeCompliment = useDeleteCompliment(handlers)
-  const removeMeme = useDeleteMeme(handlers)
+  const [failure, setFailure] = useState<string | null>(null)
+  const refresh = () => client.invalidateQueries()
+  const failed = (error: unknown) => setFailure(error instanceof ApiError && error.detail ? error.detail : TRY_AGAIN)
+  const handlers = { mutation: { onSuccess: () => setFailure(null), onError: failed, onSettled: refresh } }
+  const decide = useDecideSubmission(handlers)
+  const recheck = useRecheckSubmission(handlers)
 
   if (!data) return <p className="sheet-note">{isError ? `${BACKEND_UNREACHABLE}.` : 'Loading…'}</p>
 
-  const lists: Record<Tab, ModerationItem[]> = {
-    open: data.items.filter((i) => i.status === 'pending').sort((a, b) => Number(a.checking) - Number(b.checking) || a.created_at - b.created_at),
-    approved: data.items.filter((i) => i.status === 'approved'),
-    rejected: data.items.filter((i) => i.status === 'rejected'),
+  const lists: Record<Tab, ModerationItemResponse[]> = {
+    // what the AI is still looking at comes last, the longest waiting first
+    open: data.items.filter((item) => item.status === 'PENDING').sort((a, b) => Number(a.checking) - Number(b.checking) || a.createdAt.localeCompare(b.createdAt)),
+    approved: data.items.filter((item) => item.status === 'APPROVED'),
+    rejected: data.items.filter((item) => item.status === 'REJECTED'),
   }
-  const waiting = data.items.filter(needsPerson).length
-  const auto = data.ai.mode === 'auto'
+  const canAsk = data.ai.enabled && data.rules.mode !== 'MANUAL'
 
   return (
-    <section className="mod" aria-label="Moderation">
-      <div className={`mod-ai ${data.ai.enabled ? '' : 'is-off'}`}>
-        {data.ai.enabled ? (
-          <>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auto}
-                disabled={settings.isPending}
-                onChange={(e) => settings.mutate({ data: { mode: e.target.checked ? 'auto' : 'suggest' } })}
-              />
-              <span className="switch-track" />
-              <span>
-                AI decides clear cases
-                <small>
-                  {auto
-                    ? 'Unclear ones wait for you. You can overrule every decision.'
-                    : 'The AI only advises. Nothing is published without you.'}
-                </small>
-              </span>
-            </label>
-            <small className="mod-model">Model: {data.ai.model}</small>
-          </>
-        ) : (
-          <p>
-            <Icon name="alert" size={14} /> The AI check is not set up. A person reviews every submission.
-          </p>
-        )}
-      </div>
+    <section className="mod" aria-label="Review of submissions">
+      <RulesEditor slug={slug} rules={data.rules} ai={data.ai} />
 
       <div className="tabs" role="tablist">
         {(
           [
-            ['open', 'Needs you', waiting],
+            // what the AI is still looking at does not wait for a person yet
+            ['open', 'Needs you', lists.open.filter((item) => !item.checking).length],
             ['approved', 'Approved', lists.approved.length],
             ['rejected', 'Rejected', lists.rejected.length],
           ] as const
@@ -86,26 +60,25 @@ export function ModerationPanel({ now }: { now: number }) {
         ))}
       </div>
 
-      {failed && (
-        <p className="memes-error" role="alert">
-          {TRY_AGAIN}
+      {failure && (
+        <p className="form-error" role="alert">
+          {failure}
         </p>
       )}
-      {lists[tab].length === 0 && (
-        <p className="sheet-note">{tab === 'open' ? 'All caught up. New submissions appear here.' : 'Nothing here yet.'}</p>
-      )}
+      {lists[tab].length === 0 && <p className="sheet-note">{tab === 'open' ? 'All caught up. New submissions appear here.' : 'Nothing here yet.'}</p>}
       <ul className="review-list">
         {lists[tab].map((item) => (
           <ModerationCard
             key={`${item.kind}-${item.id}`}
             item={item}
             now={now}
-            onDecide={(status, text) => decide.mutate({ kind: item.kind, itemId: item.id, data: { status, text } })}
-            onRecheck={data.ai.enabled ? () => recheck.mutate({ kind: item.kind, itemId: item.id }) : undefined}
+            onDecide={(status, text) => decide.mutate({ kind: item.kind, id: item.id, data: { status, text } })}
+            onRecheck={canAsk ? () => recheck.mutate({ kind: item.kind, id: item.id }) : undefined}
             onDelete={() => {
               if (!window.confirm('Delete for good? The entry and its history are removed.')) return
-              if (item.kind === 'meme') removeMeme.mutate({ memeId: item.id })
-              else removeCompliment.mutate({ complimentId: item.id })
+              onDelete(item.id)
+                .then(() => setFailure(null), failed)
+                .finally(refresh)
             }}
           />
         ))}

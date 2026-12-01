@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-// The big screen is drawn on a stage of a fixed size, which is scaled to fit the window.
+// The big screen is drawn on a stage of a fixed size, which is scaled to fit the room it is given.
 const STAGE = { w: 1920, h: 1080 }
 
-const fit = () => Math.min(window.innerWidth / STAGE.w, window.innerHeight / STAGE.h)
-
-/** The size of the stage and the factor that makes it fit the window, kept up to date on resize. */
+/**
+ * The size of the stage and the factor that makes it fit into the element that `room` is attached to,
+ * kept up to date when that element changes its size.
+ */
 export function useStageScale() {
-  const [scale, setScale] = useState(fit)
+  const room = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(1)
+
   useEffect(() => {
-    const onResize = () => setScale(fit())
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+    const element = room.current
+    if (!element) return
+    const watcher = new ResizeObserver(([entry]) => setScale(Math.min(entry.contentRect.width / STAGE.w, entry.contentRect.height / STAGE.h)))
+    watcher.observe(element)
+    return () => watcher.disconnect()
   }, [])
-  return { ...STAGE, scale }
+
+  return { ...STAGE, scale, room }
 }

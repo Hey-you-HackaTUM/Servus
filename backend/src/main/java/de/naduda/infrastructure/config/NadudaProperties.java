@@ -1,0 +1,14 @@
+package de.naduda.infrastructure.config;
+
+import java.nio.file.Path;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/** The app's own settings (application.yml, overridden by environment variables such as NADUDA_PUBLIC_URL). */
+@ConfigurationProperties(prefix = "naduda")
+public record NadudaProperties(
+        String publicUrl,
+        Path dataDir,
+        ModerationProperties moderation,
+        IdentityProperties identity) {
+}

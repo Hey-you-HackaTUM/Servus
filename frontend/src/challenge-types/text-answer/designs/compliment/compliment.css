@@ -1,0 +1,209 @@
+/* The compliment design: a wall of speech bubbles in the brand's colours. */
+
+.cw--blue {
+  --fill: var(--blue);
+  --text: var(--white);
+}
+.cw--yellow {
+  --fill: var(--yellow);
+  --text: var(--ink);
+}
+.cw--ink {
+  --fill: var(--ink);
+  --text: var(--yellow);
+}
+.cw--sky {
+  --fill: var(--sky);
+  --text: var(--ink);
+}
+.cw--mist {
+  --fill: var(--mist);
+  --text: var(--blue);
+}
+
+/* ---------------- big screen ---------------- */
+
+.cw {
+  position: relative;
+  margin: 0 auto;
+}
+.cw-bubble {
+  position: absolute;
+  transform: rotate(var(--tilt));
+}
+.cw-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cw-shape path {
+  fill: var(--fill);
+}
+.cw-text {
+  position: absolute; /* the box inside the bubble comes from the layout */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--head);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.3px;
+  text-align: center;
+  text-wrap: balance;
+}
+.cw-bubble.is-fresh {
+  z-index: 2;
+  animation: cw-pop 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes cw-pop {
+  from {
+    opacity: 0;
+    transform: rotate(var(--tilt)) scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--tilt)) scale(1);
+  }
+}
+.cw-new {
+  position: absolute;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--white);
+  color: var(--yellow);
+  font: 800 15px/1 var(--body);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.cw-centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 900px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.cw-centre h1 {
+  margin: 16px 0 14px;
+  line-height: 0.95;
+  letter-spacing: -4px;
+}
+.cw-centre p {
+  max-width: 700px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 25px;
+  line-height: 1.35;
+}
+.cw-count {
+  color: var(--muted);
+  font-size: 19px;
+}
+.cw-count strong {
+  color: var(--ink);
+}
+
+/* ---------------- narrow column: a small version of the wall on a white surface ---------------- */
+
+.pw {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 12px 26px;
+  border-radius: 28px;
+  background: var(--white);
+}
+.results .pw-count,
+.results .pw-empty {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.results .pw-empty {
+  margin-top: 14px;
+  font: 700 16px var(--head);
+}
+.pw-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 6px;
+  margin-top: 12px;
+}
+.pw-bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(50% - 30px);
+  min-height: 118px;
+  padding: 20px 16px 34px;
+  transform: rotate(var(--tilt));
+}
+.pw-bubble.is-wide {
+  width: 92%;
+  min-height: 132px;
+  padding: 22px 26px 38px;
+}
+.pw-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pw-shape path {
+  fill: var(--fill);
+}
+.pw-bubble.is-flip .pw-shape,
+.pw-deco:nth-child(4n) .pw-shape {
+  transform: scaleX(-1);
+}
+.results .pw-bubble p {
+  position: relative;
+  color: var(--text);
+  font: 800 16px/1.12 var(--head);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.pw-new {
+  position: absolute;
+  top: -4px;
+  right: 12%;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--white);
+  color: var(--yellow);
+  font: 800 11px/1 var(--body);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.pw-deco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 46px;
+}
+.pw-deco-mark {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin-bottom: 6px;
+  fill: var(--text);
+}
+.pw-deco-mark--dots {
+  width: 22px;
+  height: 6px;
+}

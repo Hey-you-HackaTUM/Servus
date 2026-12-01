@@ -1,0 +1,67 @@
+# The whole system: database, backend and the site.
+#
+#   browser -> (proxy that faces the internet, HTTPS) -> web -> backend -> db
+#
+# web is nginx with the built frontend: the public pages at /, the quest desk at /desk. It hands
+# everything under /api to the backend. The quest desk needs a sign-in; the backend decides who
+# may do what.
+#
+# Settings come from the file .env next to this one (see .env.example). Before "up --build", build
+# the backend's jar (backend/gradle-in-docker bootJar): its image packs that jar.
+name: naduda
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: naduda
+      POSTGRES_USER: naduda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username=naduda", "--dbname=naduda"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 512m
+
+  backend:
+    image: naduda-backend:${VERSION:-latest}
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/naduda
+      SPRING_DATASOURCE_USERNAME: naduda
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # the address people reach the site under; every QR code points there
+      NADUDA_PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      # without a key a person reviews every submission
+      NADUDA_MODERATION_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # the first person who may sign in to the quest desk; only used while there are no users
+      NADUDA_IDENTITY_FIRST_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      NADUDA_IDENTITY_FIRST_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - pictures:/data
+    mem_limit: 768m
+
+  web:
+    image: naduda-frontend:${VERSION:-latest}
+    build: ../frontend
+    restart: unless-stopped
+    environment:
+      BACKEND: backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-8200}:8080"
+    mem_limit: 128m
+
+volumes:
+  database:
+  pictures:

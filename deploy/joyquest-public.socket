@@ -1,9 +1,0 @@
-# systemd holds the port. While the app restarts, requests wait here instead of failing.
-[Unit]
-Description=Joyquest public app socket
-
-[Socket]
-ListenStream=127.0.0.1:8100
-
-[Install]
-WantedBy=sockets.target

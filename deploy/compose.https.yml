@@ -1,0 +1,30 @@
+# Adds HTTPS for a server that faces the internet itself: a small proxy (Caddy) in front of the
+# site that gets a certificate from Let's Encrypt for DOMAIN on its own and renews it in time.
+# It needs ports 80 and 443 of the machine and a DNS record that points DOMAIN to it.
+#
+# Use it together with compose.yml. The simplest way is one line in .env, which every compose
+# command in this folder then follows:
+#
+#   COMPOSE_FILE=compose.yml:compose.https.yml
+services:
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # answers http:// with a redirect to https:// and hands everything else to the site
+    command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN in .env} --to web:8080
+    depends_on:
+      web:
+        condition: service_healthy
+    # On all addresses of the machine, unless LISTEN_ADDRESS names one. Name the public address if
+    # something else already uses port 80 or 443 on another one (a VPN's own HTTPS, for example).
+    ports:
+      - "${LISTEN_ADDRESS:-0.0.0.0}:80:80"
+      - "${LISTEN_ADDRESS:-0.0.0.0}:443:443"
+      - "${LISTEN_ADDRESS:-0.0.0.0}:443:443/udp"
+    volumes:
+      # certificates and the account at Let's Encrypt; keep it, or every restart asks for new ones
+      - certificates:/data
+    mem_limit: 128m
+
+volumes:
+  certificates:

@@ -1,27 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatFull, formatNumber, timeAgo } from './format'
-
-describe('formatNumber', () => {
-  it('writes numbers below 10,000 in full, rounded', () => {
-    expect(formatNumber(0)).toBe('0')
-    expect(formatNumber(0.4)).toBe('0')
-    expect(formatNumber(1284)).toBe('1,284')
-    expect(formatNumber(9999)).toBe('9,999')
-    expect(formatNumber(-5)).toBe('-5')
-  })
-
-  it('rounds up to 10,000 without switching to the short form', () => {
-    expect(formatNumber(9999.6)).toBe('10,000')
-  })
-
-  it('shortens from 10,000 on, with at most one decimal', () => {
-    expect(formatNumber(10000)).toBe('10K')
-    expect(formatNumber(12900)).toBe('12.9K')
-    expect(formatNumber(12949)).toBe('12.9K')
-    expect(formatNumber(1200000)).toBe('1.2M')
-    expect(formatNumber(-12900)).toBe('-12.9K')
-  })
-})
+import { formatFull, timeAgo } from './format'
 
 describe('formatFull', () => {
   it('rounds and groups by thousands', () => {
@@ -51,9 +29,16 @@ describe('timeAgo', () => {
     expect(ago(3569)).toBe('59 min ago')
   })
 
-  it('counts hours after that, without switching to days', () => {
+  it('counts hours for two days', () => {
     expect(ago(3570)).toBe('1 h ago')
     expect(ago(5400)).toBe('2 h ago')
     expect(ago(86400)).toBe('24 h ago')
+    expect(ago(47 * 3600)).toBe('47 h ago')
+  })
+
+  it('counts days from the third day on', () => {
+    expect(ago(48 * 3600)).toBe('2 d ago')
+    expect(ago(70 * 3600)).toBe('3 d ago')
+    expect(ago(30 * 86400)).toBe('30 d ago')
   })
 })

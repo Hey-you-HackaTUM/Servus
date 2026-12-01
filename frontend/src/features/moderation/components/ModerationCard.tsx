@@ -1,31 +1,35 @@
 import { useState } from 'react'
-import type { ModerationItem } from '../../../api/generated/model'
+import { decideSubmissionBodyTextMax } from '../../../api/generated/admin/admin.zod'
+import type { AiAdviceResponseCategory, AiAdviceResponseDecision, HistoryEntryResponseBy, ModerationItemResponse } from '../../../api/generated/model'
+import { DeskPicture } from '../../identity/components/DeskPicture'
 import { timeAgo } from '../../../shared/lib/format'
 import { Icon } from '../../../shared/ui/Icon'
 
-const CATEGORY_LABEL: Record<string, string> = {
-  none: 'Positive',
-  insult: 'Insult',
-  hate: 'Hate',
-  harassment: 'Harassment',
-  threat: 'Threat',
-  sexual: 'Sexual',
-  violence: 'Violence',
-  personal_data: 'Personal data',
-  negative: 'Not positive',
-  spam: 'Spam or ads',
-  manipulation: 'Tries to trick the check',
-  other: 'Unclear',
-  unavailable: 'No AI result',
+const CATEGORY_LABEL: Record<AiAdviceResponseCategory, string> = {
+  NONE: 'Positive',
+  INSULT: 'Insult',
+  HATE: 'Hate',
+  HARASSMENT: 'Harassment',
+  THREAT: 'Threat',
+  SEXUAL: 'Sexual',
+  VIOLENCE: 'Violence',
+  PERSONAL_DATA: 'Personal data',
+  NEGATIVE: 'Not positive',
+  SPAM: 'Spam or ads',
+  MANIPULATION: 'Tries to trick the check',
+  OFF_TOPIC: 'Off topic',
+  OTHER: 'Unclear',
+  UNAVAILABLE: 'No AI result',
 }
-const VERDICT = { approve: 'AI: fine', reject: 'AI: not OK', unsure: 'AI: unsure' }
-const ACTOR = { ai: 'AI', team: 'Team', visitor: 'Visitor' }
+const VERDICT: Record<AiAdviceResponseDecision, string> = { APPROVE: 'AI: fine', REJECT: 'AI: not OK', UNSURE: 'AI: unsure' }
+const ACTOR: Record<HistoryEntryResponseBy, string> = { AI: 'AI', TEAM: 'Team', VISITOR: 'Visitor' }
+const WHEN: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
 
 type Props = {
-  item: ModerationItem
+  item: ModerationItemResponse
   now: number
-  onDecide: (status: 'approved' | 'rejected', text?: string) => void
-  onRecheck?: () => void
+  onDecide: (status: 'APPROVED' | 'REJECTED', text?: string) => void
+  onRecheck?: () => void // left out while no AI can be asked
   onDelete: () => void
 }
 
@@ -33,39 +37,35 @@ type Props = {
 export function ModerationCard({ item, now, onDecide, onRecheck, onDelete }: Props) {
   const [text, setText] = useState<string | null>(null) // only set while editing
   const { ai, status } = item
-  const flagged = ai && ai.decision !== 'approve'
-  const decidedBy = item.decided_by ? ACTOR[item.decided_by] : item.history[0]?.by === 'team' ? 'Team' : null
+  const flagged = ai && ai.decision !== 'APPROVE'
+  // the person of the team where the server knows who it was, otherwise the kind: AI, Team, Visitor
+  const decidedBy = item.decidedBy ? (item.decidedByName ?? ACTOR[item.decidedBy]) : null
 
   return (
-    <li className={`review-item ${flagged && status === 'pending' ? 'is-flagged' : ''}`}>
+    <li className={`review-item ${flagged && status === 'PENDING' ? 'is-flagged' : ''}`}>
       <div className="review-meta">
-        {item.kind === 'meme' ? 'Meme' : 'Compliment'} · {timeAgo(item.created_at, now)}
-        {status !== 'pending' && decidedBy && (
+        {timeAgo(Date.parse(item.createdAt), now)}
+        {status !== 'PENDING' && decidedBy && (
           <>
             {' '}
-            · {status} by {decidedBy}
+            · {status.toLowerCase()} by {decidedBy}
           </>
         )}
       </div>
-      {item.image && (
-        <a href={item.image} target="_blank" rel="noreferrer">
-          <img className="review-image" src={item.image} alt="Uploaded meme" />
-        </a>
-      )}
-      {text === null ? (
-        <p className="review-text">{item.text ? `“${item.text}”` : 'No title'}</p>
+      {item.image && <DeskPicture className="review-image" src={item.image} alt="The submitted picture" />}
+      {text !== null ? (
+        <textarea className="mod-edit" value={text} maxLength={decideSubmissionBodyTextMax} rows={3} aria-label="Corrected text" onChange={(event) => setText(event.target.value)} />
       ) : (
-        <textarea className="mod-edit" value={text} maxLength={160} rows={3} aria-label="Corrected text" onChange={(e) => setText(e.target.value)} />
+        item.text && <p className="review-text">“{item.text}”</p>
       )}
 
       {item.checking ? (
         <p className="mod-verdict">AI check running…</p>
       ) : (
         ai && (
-          <p className={`mod-verdict is-${ai.decision}`}>
+          <p className={`mod-verdict is-${ai.decision.toLowerCase()}`}>
             <strong>
-              <Icon name={ai.decision === 'approve' ? 'check' : 'alert'} size={13} strokeWidth={2.4} /> {VERDICT[ai.decision]} ·{' '}
-              {CATEGORY_LABEL[ai.category]}
+              <Icon name={ai.decision === 'APPROVE' ? 'check' : 'alert'} size={13} strokeWidth={2.4} /> {VERDICT[ai.decision]} · {CATEGORY_LABEL[ai.category]}
             </strong>
             {ai.reason}
           </p>
@@ -73,24 +73,25 @@ export function ModerationCard({ item, now, onDecide, onRecheck, onDelete }: Pro
       )}
 
       <div className="review-actions">
-        {status !== 'approved' && (
+        {status !== 'APPROVED' && (
           <button
             type="button"
             className="btn btn-primary btn-small"
             onClick={() => {
-              onDecide('approved', text?.trim() || undefined)
+              onDecide('APPROVED', text?.trim() || undefined)
               setText(null)
             }}
           >
-            {text !== null ? 'Approve edit' : status === 'rejected' ? 'Approve anyway' : 'Approve'}
+            {text !== null ? 'Approve edit' : status === 'REJECTED' ? 'Approve anyway' : 'Approve'}
           </button>
         )}
-        {status !== 'rejected' && (
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => onDecide('rejected')}>
-            {status === 'approved' ? 'Take down' : 'Reject'}
+        {status !== 'REJECTED' && (
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => onDecide('REJECTED')}>
+            {status === 'APPROVED' ? 'Take down' : 'Reject'}
           </button>
         )}
-        {item.kind === 'compliment' && status !== 'approved' && (
+        {/* a text can be corrected before it is approved; a picture cannot */}
+        {item.image === null && status !== 'APPROVED' && (
           <button type="button" className="btn btn-quiet btn-small" onClick={() => setText(text === null ? item.text : null)}>
             {text === null ? 'Edit' : 'Cancel edit'}
           </button>
@@ -102,7 +103,7 @@ export function ModerationCard({ item, now, onDecide, onRecheck, onDelete }: Pro
         <ol>
           {item.history.map((entry, i) => (
             <li key={i}>
-              {new Date(entry.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · <b>{ACTOR[entry.by]}</b> {entry.action}
+              {new Date(entry.at).toLocaleString('en-GB', WHEN)} · <b>{entry.name ?? ACTOR[entry.by]}</b> {entry.action}
               {entry.note && <small>{entry.note}</small>}
             </li>
           ))}

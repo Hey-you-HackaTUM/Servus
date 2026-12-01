@@ -6,7 +6,7 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 2000,
       // Network hiccups and short restarts: try again. A clear "no" from the server: don't.
-      retry: (count, error) => count < 3 && !(error instanceof ApiError && error.status < 500),
+      retry: (count, error) => count < 3 && !(error instanceof ApiError && error.refused),
     },
   },
 })

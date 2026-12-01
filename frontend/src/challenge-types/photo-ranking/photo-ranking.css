@@ -1,0 +1,190 @@
+/* What every design of a photo ranking can use: the ranking in a narrow column, and the plain grid on the big screen. */
+
+/* ---------------- narrow column: the top 3 as calm white cards, then the next places ---------------- */
+
+.po-podium {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.po-place {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--white);
+}
+.po-place--1 {
+  grid-column: 1 / -1;
+}
+.po-pic {
+  padding: 6px 6px 0;
+}
+.po-pic img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  border-radius: 14px;
+  background: #eef1f6;
+  object-fit: contain;
+}
+.po-place--1 .po-pic img {
+  height: 240px;
+}
+.results .po-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.po-step b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: var(--white);
+  font: 800 15px/1 var(--head);
+}
+.po-place--1 .po-step b {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.po-step span small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+}
+.po-step span strong {
+  color: var(--ink);
+}
+.po-chase {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 20px;
+  background: var(--white);
+  list-style: none;
+}
+.po-chase li {
+  display: grid;
+  grid-template-columns: 26px 64px 1fr 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+.po-chase li + li {
+  border-top: 1px solid rgba(21, 23, 30, 0.08);
+}
+.po-chase b {
+  font: 800 20px var(--head);
+  text-align: center;
+}
+.po-chase img {
+  display: block;
+  width: 64px;
+  height: 44px;
+  border-radius: 8px;
+  background: #eef1f6;
+  object-fit: contain;
+}
+.po-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #eceff5;
+}
+.po-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--blue);
+}
+.po-pct {
+  font: 800 15px var(--head);
+  text-align: right;
+}
+
+/* ---------------- big screen, plain look: the best photos in a grid ---------------- */
+
+.rk {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  height: 100%;
+  padding: 12px 56px 48px;
+}
+.rk-empty {
+  margin: 120px 0 0;
+  color: var(--muted);
+  font: 800 44px var(--head);
+}
+.rg {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rg li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 10px 0;
+  border-radius: 26px;
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+.rg li.is-first {
+  background: var(--blue);
+  box-shadow: none;
+  color: var(--white);
+}
+.rg b {
+  position: absolute;
+  top: -14px;
+  left: 18px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--yellow);
+  font: 800 26px/1 var(--head);
+}
+.rg-pic {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #eef1f6;
+}
+.rg-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.rg p {
+  margin: 0;
+  padding: 10px 8px 12px;
+  font-size: 18px;
+}
+.rg p strong {
+  font: 800 24px/1 var(--head);
+}

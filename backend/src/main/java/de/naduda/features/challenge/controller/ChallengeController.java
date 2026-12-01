@@ -1,0 +1,42 @@
+package de.naduda.features.challenge.controller;
+
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import de.naduda.features.challenge.dto.ChallengeResponse;
+import de.naduda.features.challenge.service.ChallengeService;
+import de.naduda.features.challenge.spi.ChallengeResults;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+
+/** The generic API: the same three calls work for a challenge of any type. */
+@RestController
+@RequestMapping("/api/challenges")
+@Tag(name = "challenges", description = "The same for a challenge of any type")
+@RequiredArgsConstructor
+public class ChallengeController {
+
+    private final ChallengeService challengeService;
+
+    /** All challenges. */
+    @GetMapping
+    public List<ChallengeResponse> listChallenges() {
+        return challengeService.findAll();
+    }
+
+    /** One challenge with its type and settings. */
+    @GetMapping("/{slug}")
+    public ChallengeResponse getChallenge(@PathVariable String slug) {
+        return challengeService.find(slug);
+    }
+
+    /** What the challenge has to show right now; the shape depends on its type. */
+    @GetMapping("/{slug}/results")
+    public ChallengeResults getChallengeResults(@PathVariable String slug) {
+        return challengeService.results(slug);
+    }
+}
