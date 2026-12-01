@@ -52,6 +52,9 @@ public class Review {
 
     private Instant decidedAt;
 
+    /** The person of the team who decided, as far as it is known. */
+    private String decidedByName;
+
     public Review(String kind, Long subjectId) {
         this.kind = kind;
         this.subjectId = subjectId;
@@ -71,14 +74,16 @@ public class Review {
     }
 
     /** A decision by a person also ends a running AI check, so it cannot override the decision. */
-    public void decidedByTeam(Instant at) {
+    public void decidedByTeam(Instant at, String name) {
         this.decidedBy = Actor.TEAM;
+        this.decidedByName = name;
         this.decidedAt = at;
         this.checking = false;
     }
 
     public void decidedByAi(Instant at) {
         this.decidedBy = Actor.AI;
+        this.decidedByName = null;
         this.decidedAt = at;
     }
 

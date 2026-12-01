@@ -36,7 +36,10 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/admin/**").hasAnyRole(Role.ORGANIZER.name(), Role.ADMIN.name())
                         .requestMatchers("/api/identity/me/**").authenticated()
                         .anyRequest().permitAll())
-                .oauth2ResourceServer(tokens -> tokens.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken())))
+                .oauth2ResourceServer(tokens -> tokens.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken()))
+                        .authenticationEntryPoint(AccessRefusals.notSignedIn()).accessDeniedHandler(AccessRefusals.notAllowed()))
+                .exceptionHandling(refusals -> refusals
+                        .authenticationEntryPoint(AccessRefusals.notSignedIn()).accessDeniedHandler(AccessRefusals.notAllowed()))
                 // Nothing is kept on the server between requests: every request shows its access token.
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // Forged requests from other websites rely on the browser adding a cookie by itself. The API

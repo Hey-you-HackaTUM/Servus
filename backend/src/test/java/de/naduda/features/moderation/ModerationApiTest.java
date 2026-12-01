@@ -135,6 +135,7 @@ class ModerationApiTest extends IntegrationTest {
 
         assertThat(get(RESULTS)).bodyJson().extractingPath("$.answers[0].text").isEqualTo("Maybe funny!");
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].decidedBy").isEqualTo("TEAM");
+        assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].decidedByName").isEqualTo("Test Admin");
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].history[2].action").isEqualTo("approved");
         assertThat(get(DESK)).bodyJson().extractingPath("$.items[0].history[2].by").isEqualTo("TEAM");
         assertThat(get(DESK)).as("the history names the person").bodyJson().extractingPath("$.items[0].history[2].name").isEqualTo("Test Admin");

@@ -62,6 +62,7 @@ public class IdentityController {
 
     /** Sign out on this device. */
     @PostMapping("/sign-out")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public ResponseEntity<Void> signOut(@CookieValue(name = RefreshTokenCookie.NAME, required = false) String refreshToken) {
         if (refreshToken != null) {
             signInService.signOut(refreshToken);
@@ -76,12 +77,19 @@ public class IdentityController {
         return userService.find(Long.valueOf(accessToken.getSubject()));
     }
 
-    /** Change one's own password; every other device of this person is signed out. */
+    /**
+     * Change one's own password.
+     *
+     * Every other device of this person is signed out. This one gets a new access token and a new
+     * cookie with the answer, so it stays signed in.
+     */
     @PutMapping("/me/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     @SecurityRequirement(name = "access-token")
-    public void changeOwnPassword(@AuthenticationPrincipal Jwt accessToken, @Valid @RequestBody ChangePasswordRequest request) {
-        userService.changeOwnPassword(Long.valueOf(accessToken.getSubject()), request.currentPassword(), request.newPassword());
+    public ResponseEntity<SignInResponse> changeOwnPassword(@AuthenticationPrincipal Jwt accessToken,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        Long userId = Long.valueOf(accessToken.getSubject());
+        userService.changeOwnPassword(userId, request.currentPassword(), request.newPassword());
+        return answer(signInService.startAgain(userId));
     }
 
     private ResponseEntity<SignInResponse> answer(SignIn signIn) {

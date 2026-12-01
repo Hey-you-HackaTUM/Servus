@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 /** @param password the first password; the person can change it after signing in */
 public record CreateUserRequest(
         @NotBlank @Email @Size(max = 254) String email,
-        @NotBlank @Size(max = User.MAX_NAME) String name,
+        @NotBlank @Size(min = 1, max = User.MAX_NAME) String name,
         @NotNull Role role,
         @NotNull @Size(min = User.MIN_PASSWORD, max = User.MAX_PASSWORD) String password) {
 }

@@ -64,7 +64,7 @@ public class ModerationService {
         Submission submission = reviewable.findSubmission(id).orElseThrow(() -> new NotFoundException("Not found"));
         // marked before the change, so a running AI check cannot override it
         Review review = reviews.findWithLockByKindAndSubjectId(kind, id).orElseGet(() -> new Review(kind, id));
-        review.decidedByTeam(clock.instant());
+        review.decidedByTeam(clock.instant(), teamMember);
         reviews.save(review);
         reviewable.setStatus(id, status, correctedText);
         boolean edited = correctedText != null && !correctedText.equals(submission.text());
@@ -127,6 +127,7 @@ public class ModerationService {
                 review != null && review.isChecking(),
                 AiAdviceResponse.of(review),
                 review == null ? null : review.getDecidedBy(),
+                review == null ? null : review.getDecidedByName(),
                 review == null ? null : review.getDecidedAt(),
                 history.stream().map(HistoryEntryResponse::of).toList());
     }

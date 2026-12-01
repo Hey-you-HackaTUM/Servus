@@ -17,7 +17,6 @@ import de.naduda.features.identity.repository.UserRepository;
 import de.naduda.shared.error.CodeTakenException;
 import de.naduda.shared.error.InvalidRequestException;
 import de.naduda.shared.error.NotFoundException;
-import de.naduda.shared.error.NotSignedInException;
 import lombok.RequiredArgsConstructor;
 
 /** The people who may sign in: who they are, what they may do, their passwords. */
@@ -80,12 +79,12 @@ public class UserService {
         return UserResponse.of(user);
     }
 
-    /** One's own password. Every other device of this person is signed out. */
+    /** One's own password. Every sign-in of this person ends; the caller starts a new one for the device in use. */
     @Transactional
     public void changeOwnPassword(Long id, String currentPassword, String newPassword) {
         User user = require(id);
         if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
-            throw new NotSignedInException("The current password is wrong");
+            throw new InvalidRequestException("The current password is wrong");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         refreshTokens.revokeAllOf(id);

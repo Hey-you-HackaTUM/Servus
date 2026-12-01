@@ -1,5 +1,6 @@
 package de.naduda.features.identity.service;
 
+import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -52,8 +53,18 @@ public class SignInService {
         refreshTokens.redeem(refreshToken);
     }
 
+    /**
+     * A fresh sign-in for someone whose other sign-ins were just ended, so the device they are
+     * using stays signed in: after they changed their own password.
+     */
+    @Transactional
+    public SignIn startAgain(Long userId) {
+        return newSignIn(users.findById(userId).orElseThrow(() -> new NotSignedInException("Please sign in again")));
+    }
+
     private SignIn newSignIn(User user) {
         Jwt accessToken = accessTokens.issueFor(user);
-        return new SignIn(user, accessToken.getTokenValue(), accessToken.getExpiresAt(), refreshTokens.issueFor(user.getId()));
+        Duration lifetime = Duration.between(accessToken.getIssuedAt(), accessToken.getExpiresAt());
+        return new SignIn(user, accessToken.getTokenValue(), accessToken.getExpiresAt(), lifetime, refreshTokens.issueFor(user.getId()));
     }
 }

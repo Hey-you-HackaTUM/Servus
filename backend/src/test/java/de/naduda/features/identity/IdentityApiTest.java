@@ -54,6 +54,7 @@ class IdentityApiTest extends IntegrationTest {
         assertThat(signedIn).hasStatusOk().bodyJson().extractingPath("$.user.email").isEqualTo("anna@example.org");
         assertThat(signedIn).bodyJson().extractingPath("$.user.role").isEqualTo("ORGANIZER");
         assertThat(signedIn).bodyJson().extractingPath("$.expiresAt").isNotNull();
+        assertThat(signedIn).bodyJson().extractingPath("$.expiresInSeconds").isEqualTo(900);
         assertThat(signedIn).bodyJson().doesNotHavePath("$.user.password");
         assertThat(signedIn).bodyJson().doesNotHavePath("$.refreshToken");
         Cookie cookie = signedIn.getResponse().getCookie(COOKIE);
@@ -87,7 +88,8 @@ class IdentityApiTest extends IntegrationTest {
         addUser("anna@example.org", "ORGANIZER", "a-good-password");
         String accessToken = accessTokenOf(signIn("anna@example.org", "a-good-password"));
 
-        assertThat(mvc.get().uri("/api/admin/stickers")).hasStatus(401);
+        assertThat(mvc.get().uri("/api/admin/stickers")).hasStatus(401).hasContentTypeCompatibleWith("application/problem+json")
+                .bodyJson().extractingPath("$.detail").isEqualTo("Sign in to use the quest desk");
         assertThat(getAs("not-a-token", "/api/admin/stickers")).hasStatus(401);
         assertThat(getAs(accessToken.substring(0, accessToken.length() - 3) + "abc", "/api/admin/stickers")).as("signature changed").hasStatus(401);
         assertThat(mvc.get().uri("/api/identity/me")).hasStatus(401);
@@ -101,7 +103,7 @@ class IdentityApiTest extends IntegrationTest {
         String organizer = accessTokenOf(signIn("anna@example.org", "a-good-password"));
         String admin = accessTokenOf(signIn("carl@example.org", "an-admin-password"));
 
-        assertThat(getAs(organizer, USERS)).hasStatus(403);
+        assertThat(getAs(organizer, USERS)).hasStatus(403).bodyJson().extractingPath("$.detail").isEqualTo("Your role does not allow this");
         assertThat(getAs(organizer, "/api/admin/stickers")).hasStatusOk();
         assertThat(getAs(admin, USERS)).hasStatusOk().bodyJson().extractingPath("$[*].email").asArray()
                 .containsExactly("anna@example.org", "carl@example.org");
@@ -139,7 +141,7 @@ class IdentityApiTest extends IntegrationTest {
     }
 
     @Test
-    void aNewPasswordSignsThePersonOutEverywhereElse() throws Exception {
+    void aNewPasswordSignsThePersonOutEverywhereElseButNotHere() throws Exception {
         addUser("anna@example.org", "ORGANIZER", "a-good-password");
         MvcTestResult signedIn = signIn("anna@example.org", "a-good-password");
         String accessToken = accessTokenOf(signedIn);
@@ -147,15 +149,21 @@ class IdentityApiTest extends IntegrationTest {
         String change = "{\"currentPassword\": \"%s\", \"newPassword\": \"%s\"}";
 
         assertThat(mvc.put().uri("/api/identity/me/password").header("Authorization", "Bearer " + accessToken)
-                .contentType(MediaType.APPLICATION_JSON).content(change.formatted("not-my-password", "a-better-password"))).hasStatus(401);
+                .contentType(MediaType.APPLICATION_JSON).content(change.formatted("not-my-password", "a-better-password"))).hasStatus(400)
+                .bodyJson().extractingPath("$.detail").isEqualTo("The current password is wrong");
         assertThat(mvc.put().uri("/api/identity/me/password").header("Authorization", "Bearer " + accessToken)
                 .contentType(MediaType.APPLICATION_JSON).content(change.formatted("a-good-password", "short"))).hasStatus(400);
-        assertThat(mvc.put().uri("/api/identity/me/password").header("Authorization", "Bearer " + accessToken)
-                .contentType(MediaType.APPLICATION_JSON).content(change.formatted("a-good-password", "a-better-password"))).hasStatus(204);
+        Cookie here = signedIn.getResponse().getCookie(COOKIE);
+        MvcTestResult changed = mvc.put().uri("/api/identity/me/password").header("Authorization", "Bearer " + accessToken)
+                .contentType(MediaType.APPLICATION_JSON).content(change.formatted("a-good-password", "a-better-password")).exchange();
 
+        assertThat(changed).hasStatusOk();
+        assertThat(getAs(accessTokenOf(changed), "/api/identity/me")).as("this device stays signed in").hasStatusOk();
+        assertThat(renewWith(changed.getResponse().getCookie(COOKIE))).hasStatusOk();
+        assertThat(renewWith(here)).as("the cookie from before the change").hasStatus(401);
+        assertThat(renewWith(other)).as("the other device").hasStatus(401);
         assertThat(signIn("anna@example.org", "a-good-password")).hasStatus(401);
         assertThat(signIn("anna@example.org", "a-better-password")).hasStatusOk();
-        assertThat(renewWith(other)).hasStatus(401);
     }
 
     @Test

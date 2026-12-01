@@ -22,5 +22,6 @@ create table refresh_token (
 );
 create index refresh_token_by_user on refresh_token (user_id);
 
--- the person behind a decision of the team, as far as it is known
+-- the person behind a step or a decision of the team, as far as it is known
 alter table review_event add column actor_name varchar(80);
+alter table review add column decided_by_name varchar(80);
