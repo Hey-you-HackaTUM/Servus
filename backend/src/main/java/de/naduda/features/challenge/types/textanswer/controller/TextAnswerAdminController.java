@@ -10,14 +10,12 @@ import org.springframework.web.bind.annotation.RestController;
 import de.naduda.features.challenge.types.textanswer.service.TextAnswerService;
 import de.naduda.infrastructure.web.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @AdminOnly
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/challenges/{slug}/answers")
-@Tag(name = "admin")
 public class TextAnswerAdminController {
 
     private final TextAnswerService textAnswerService;

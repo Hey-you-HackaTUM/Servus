@@ -16,7 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/challenges/{slug}/check-ins")
-@Tag(name = "check-in")
+@Tag(name = "check-in", description = "Challenges where one tap is counted")
 @RequiredArgsConstructor
 public class CheckInController {
 

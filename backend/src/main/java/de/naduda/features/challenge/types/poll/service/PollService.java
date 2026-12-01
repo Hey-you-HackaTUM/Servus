@@ -16,7 +16,7 @@ import de.naduda.features.challenge.types.poll.dto.PollSettings;
 import de.naduda.features.challenge.types.poll.model.OptionVotes;
 import de.naduda.features.challenge.types.poll.model.PollChallenge;
 import de.naduda.features.challenge.types.poll.model.PollOption;
-import de.naduda.features.challenge.types.poll.repository.PollChallengeRepository;
+import de.naduda.features.challenge.service.ChallengeLookup;
 import de.naduda.features.challenge.types.poll.repository.PollOptionRepository;
 import de.naduda.features.challenge.types.poll.repository.PollVoteRepository;
 import de.naduda.shared.error.InvalidRequestException;
@@ -29,7 +29,7 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class PollService {
 
-    private final PollChallengeRepository challenges;
+    private final ChallengeLookup challenges;
     private final PollOptionRepository options;
     private final PollVoteRepository votes;
     private final Clock clock;
@@ -37,8 +37,7 @@ public class PollService {
     /** Counts the vote of a device; a device that votes again changes its choice. */
     @Transactional
     public PollResults vote(String slug, Long optionId, String voterId) {
-        PollChallenge challenge = challenges.findBySlug(slug)
-                .orElseThrow(() -> new NotFoundException("Challenge not found"));
+        PollChallenge challenge = challenges.require(slug, PollChallenge.class);
         challenge.ensureLive();
         if (!options.existsByIdAndChallengeId(optionId, challenge.getId())) {
             throw new NotFoundException("Option not found");

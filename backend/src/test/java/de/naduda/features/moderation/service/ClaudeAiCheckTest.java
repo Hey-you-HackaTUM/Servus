@@ -22,7 +22,7 @@ class ClaudeAiCheckTest {
 
     private static ClaudeAiCheck checkWith(String apiKey) {
         ModerationProperties moderation = new ModerationProperties(apiKey, "claude-sonnet-5-5");
-        NadudaProperties properties = new NadudaProperties(false, "http://localhost", Path.of("data"), Path.of("dist"), moderation);
+        NadudaProperties properties = new NadudaProperties(false, "http://localhost", Path.of("data"), moderation);
         return new ClaudeAiCheck(properties, JsonMapper.builder().build());
     }
 

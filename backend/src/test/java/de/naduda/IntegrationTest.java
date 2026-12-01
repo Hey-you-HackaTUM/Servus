@@ -26,11 +26,19 @@ import de.naduda.infrastructure.web.RateLimiter;
  * Base of the tests that go through HTTP against the whole app and a real PostgreSQL (started by
  * Testcontainers). Runs as the admin app, so both the public and the quest desk routes exist.
  */
-@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false", "naduda.data-dir=build/test-data",
-        "naduda.frontend-dir=build/test-frontend" })
+@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false", "naduda.data-dir=build/test-data" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeAiConfiguration.class, ManualJobsConfiguration.class })
 public abstract class IntegrationTest {
+
+    /** Empties every table the migrations made, whatever tables there are, and starts their ids at 1 again. */
+    public static final String EMPTY_EVERY_TABLE = """
+            do $$ declare tables text; begin
+                select string_agg(format('%I', tablename), ', ') into tables from pg_tables
+                    where schemaname = 'public' and tablename <> 'flyway_schema_history';
+                execute 'truncate table ' || tables || ' restart identity cascade';
+            end $$
+            """;
 
     @Autowired
     protected MockMvcTester mvc;
@@ -51,7 +59,7 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void startEmpty() {
-        jdbc.execute("truncate table challenge, review, review_event, scheduled_tasks restart identity cascade");
+        jdbc.execute(EMPTY_EVERY_TABLE);
         rateLimiter.reset();
         ai.reset();
     }

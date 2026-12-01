@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/challenges/{slug}/answers")
-@Tag(name = "text-answer")
+@Tag(name = "text-answer", description = "Challenges that people answer with a short text")
 public class TextAnswerController {
 
     private final TextAnswerService textAnswerService;

@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
+import de.naduda.IntegrationTest;
 import de.naduda.TestcontainersConfiguration;
 
 /**
@@ -34,7 +35,7 @@ class AiReviewJobTest {
 
     @BeforeEach
     void startEmpty() {
-        jdbc.execute("truncate table challenge, review, review_event, scheduled_tasks restart identity cascade");
+        jdbc.execute(IntegrationTest.EMPTY_EVERY_TABLE);
     }
 
     @Test

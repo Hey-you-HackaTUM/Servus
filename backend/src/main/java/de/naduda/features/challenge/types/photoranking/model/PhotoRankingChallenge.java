@@ -32,11 +32,6 @@ public class PhotoRankingChallenge extends Challenge {
         this.uploadsOpen = true;
     }
 
-    @Override
-    public String getType() {
-        return TYPE;
-    }
-
     public void ensureUploadsOpen() {
         if (!uploadsOpen) {
             throw new UploadsClosedException("Uploads are closed for this challenge.");

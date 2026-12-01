@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/challenges/{slug}/photos")
-@Tag(name = "photo-ranking")
+@Tag(name = "photo-ranking", description = "Challenges where people choose the better of two photos")
 public class PhotoController {
 
     private final PhotoService photoService;

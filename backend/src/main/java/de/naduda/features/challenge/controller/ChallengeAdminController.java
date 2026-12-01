@@ -16,14 +16,12 @@ import de.naduda.features.challenge.dto.UpdateChallengeRequest;
 import de.naduda.features.challenge.service.ChallengeService;
 import de.naduda.infrastructure.web.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @AdminOnly
 @RestController
 @RequestMapping("/api/admin/challenges")
-@Tag(name = "admin")
 @RequiredArgsConstructor
 public class ChallengeAdminController {
 

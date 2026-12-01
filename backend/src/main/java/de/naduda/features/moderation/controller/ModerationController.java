@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "moderation")
+@Tag(name = "moderation", description = "Who looks at what people submit")
 public class ModerationController {
 
     private final ModerationRulesService rulesService;

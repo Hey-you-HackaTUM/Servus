@@ -1,9 +1,11 @@
 package de.naduda.shared.error;
 
-/** The challenge takes no input at the moment. */
+import org.springframework.http.HttpStatus;
+
+/** The challenge is paused and takes nothing new. */
 public class ChallengePausedException extends DomainException {
 
     public ChallengePausedException(String message) {
-        super(message);
+        super(HttpStatus.CONFLICT, message);
     }
 }

@@ -10,6 +10,5 @@ public record NadudaProperties(
         boolean adminApi,
         String publicUrl,
         Path dataDir,
-        Path frontendDir,
         ModerationProperties moderation) {
 }

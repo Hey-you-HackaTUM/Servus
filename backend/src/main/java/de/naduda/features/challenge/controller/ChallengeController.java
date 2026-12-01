@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 /** The generic API: the same three calls work for a challenge of any type. */
 @RestController
 @RequestMapping("/api/challenges")
-@Tag(name = "challenges")
+@Tag(name = "challenges", description = "The same for a challenge of any type")
 @RequiredArgsConstructor
 public class ChallengeController {
 

@@ -15,10 +15,12 @@ import org.springframework.core.annotation.Order;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Schema;
-import io.swagger.v3.oas.models.tags.Tag;
 import jakarta.annotation.Nullable;
 
-/** What the API documentation (/api/docs, /api/openapi.json) says about the API as a whole. */
+/**
+ * What the API documentation (/api/docs, /api/openapi.json) says about the API as a whole. The groups
+ * of endpoints and their descriptions are not listed here: each controller names its own with @Tag.
+ */
 @Configuration
 public class ApiDocumentation {
 
@@ -31,15 +33,7 @@ public class ApiDocumentation {
                         Small public challenges that make people smile. Every challenge has a type \
                         (check-in, text-answer, poll, photo-ranking). Reading a challenge and its results \
                         works the same for every type; what people do in a challenge is an endpoint of its type. \
-                        The quest desk's endpoints (/api/admin) exist only in the admin app."""))
-                .addTagsItem(new Tag().name("challenges").description("The same for a challenge of any type"))
-                .addTagsItem(new Tag().name("check-in").description("Challenges where one tap is counted"))
-                .addTagsItem(new Tag().name("text-answer").description("Challenges that people answer with a short text"))
-                .addTagsItem(new Tag().name("poll").description("Challenges with a question and options to choose from"))
-                .addTagsItem(new Tag().name("photo-ranking").description("Challenges where people choose the better of two photos"))
-                .addTagsItem(new Tag().name("moderation").description("Who looks at what people submit"))
-                .addTagsItem(new Tag().name("stickers").description("QR stickers that open a challenge"))
-                .addTagsItem(new Tag().name("admin").description("The quest desk; only in the admin app"));
+                        The quest desk's endpoints (/api/admin) exist only in the admin app."""));
     }
 
     /**

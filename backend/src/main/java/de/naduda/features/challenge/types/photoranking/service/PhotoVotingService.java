@@ -10,7 +10,7 @@ import de.naduda.features.challenge.types.photoranking.model.PhotoRanking;
 import de.naduda.features.challenge.types.photoranking.model.EloRating;
 import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.model.PhotoRankingChallenge;
-import de.naduda.features.challenge.types.photoranking.repository.PhotoRankingChallengeRepository;
+import de.naduda.features.challenge.service.ChallengeLookup;
 import de.naduda.features.challenge.types.photoranking.repository.PhotoRepository;
 import de.naduda.features.challenge.types.photoranking.repository.PhotoVoteRepository;
 import de.naduda.shared.error.NotFoundException;
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PhotoVotingService {
 
-    private final PhotoRankingChallengeRepository challenges;
+    private final ChallengeLookup challenges;
     private final PhotoRepository photos;
     private final PhotoVoteRepository votes;
     private final Clock clock;
@@ -30,8 +30,7 @@ public class PhotoVotingService {
     /** Counts a vote. False: this device already voted on this pair. */
     @Transactional
     public boolean vote(String slug, Long winnerId, Long loserId, String voterId) {
-        PhotoRankingChallenge challenge = challenges.findBySlug(slug)
-                .orElseThrow(() -> new NotFoundException("Challenge not found"));
+        PhotoRankingChallenge challenge = challenges.require(slug, PhotoRankingChallenge.class);
         challenge.ensureLive();
         photos.lockAll(List.of(winnerId, loserId));
         List<Photo> standings = photos.findByChallengeIdAndStatus(challenge.getId(), SubmissionStatus.APPROVED);

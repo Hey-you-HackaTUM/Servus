@@ -2,10 +2,13 @@ package de.naduda.features.challenge.model;
 
 import java.time.Instant;
 
+import org.hibernate.Hibernate;
+
 import de.naduda.shared.error.ChallengePausedException;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.DiscriminatorType;
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -75,8 +78,10 @@ public abstract class Challenge {
         this.createdAt = createdAt;
     }
 
-    /** The name of the challenge type, e.g. "check-in". The same value is stored in the column "type". */
-    public abstract String getType();
+    /** The name of the challenge type, e.g. "check-in": the subclass's @DiscriminatorValue, as stored in the column "type". */
+    public String getType() {
+        return Hibernate.getClass(this).getAnnotation(DiscriminatorValue.class).value();
+    }
 
     public void ensureLive() {
         if (status == ChallengeStatus.PAUSED) {

@@ -19,9 +19,4 @@ public class CheckInChallenge extends Challenge {
     public CheckInChallenge(String slug, String title, String instruction, Instant createdAt) {
         super(slug, title, instruction, createdAt);
     }
-
-    @Override
-    public String getType() {
-        return TYPE;
-    }
 }

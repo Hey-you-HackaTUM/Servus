@@ -1,9 +1,11 @@
 package de.naduda.shared.error;
 
-/** The wished-for slug or sticker code exists already or is reserved. */
+import org.springframework.http.HttpStatus;
+
+/** The address or sticker code is already in use. */
 public class CodeTakenException extends DomainException {
 
     public CodeTakenException(String message) {
-        super(message);
+        super(HttpStatus.CONFLICT, message);
     }
 }

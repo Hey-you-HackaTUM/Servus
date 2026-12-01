@@ -11,7 +11,7 @@ import de.naduda.features.challenge.types.textanswer.dto.TextAnswerResponse;
 import de.naduda.features.challenge.types.textanswer.dto.TextAnswerResults;
 import de.naduda.features.challenge.types.textanswer.model.TextAnswer;
 import de.naduda.features.challenge.types.textanswer.model.TextAnswerChallenge;
-import de.naduda.features.challenge.types.textanswer.repository.TextAnswerChallengeRepository;
+import de.naduda.features.challenge.service.ChallengeLookup;
 import de.naduda.features.challenge.types.textanswer.repository.TextAnswerRepository;
 import de.naduda.features.moderation.model.Actor;
 import de.naduda.features.moderation.service.SubmissionIntakeService;
@@ -31,7 +31,7 @@ public class TextAnswerService {
     /** So many approved answers a challenge shows. */
     public static final int SHOWN = 60;
 
-    private final TextAnswerChallengeRepository challenges;
+    private final ChallengeLookup challenges;
     private final TextAnswerRepository answers;
     private final SubmissionIntakeService intake;
     private final Clock clock;
@@ -73,6 +73,6 @@ public class TextAnswerService {
     }
 
     private TextAnswerChallenge require(String slug) {
-        return challenges.findBySlug(slug).orElseThrow(() -> new NotFoundException("Challenge not found"));
+        return challenges.require(slug, TextAnswerChallenge.class);
     }
 }

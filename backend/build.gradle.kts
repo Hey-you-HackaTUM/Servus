@@ -2,6 +2,7 @@ plugins {
     java
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
+    id("com.diffplug.spotless") version "8.12.0"
 }
 
 group = "de.naduda"
@@ -78,4 +79,13 @@ tasks.withType<Test> {
 tasks.withType<JavaCompile> {
     // name what is deprecated or unchecked instead of only saying that something is
     options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
+}
+
+// ./gradlew spotlessApply tidies the sources; the build fails if something is untidy
+spotless {
+    java {
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }

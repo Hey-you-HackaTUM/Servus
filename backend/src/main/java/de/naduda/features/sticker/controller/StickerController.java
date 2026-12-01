@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/stickers/{code}")
-@Tag(name = "stickers")
+@Tag(name = "stickers", description = "QR stickers that open a challenge")
 public class StickerController {
 
     private static final MediaType SVG = MediaType.parseMediaType("image/svg+xml");

@@ -25,7 +25,6 @@ import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.service.PhotoService;
 import de.naduda.infrastructure.web.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +33,6 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/challenges/{slug}/photos")
-@Tag(name = "admin")
 public class PhotoAdminController {
 
     private final PhotoService photoService;

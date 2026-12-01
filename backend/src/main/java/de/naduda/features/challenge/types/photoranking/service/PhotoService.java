@@ -15,7 +15,7 @@ import de.naduda.features.challenge.types.photoranking.dto.PhotoRankingResults;
 import de.naduda.features.challenge.types.photoranking.dto.PhotoResponse;
 import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.model.PhotoRankingChallenge;
-import de.naduda.features.challenge.types.photoranking.repository.PhotoRankingChallengeRepository;
+import de.naduda.features.challenge.service.ChallengeLookup;
 import de.naduda.features.challenge.types.photoranking.repository.PhotoRepository;
 import de.naduda.features.challenge.types.photoranking.repository.PhotoVoteRepository;
 import de.naduda.features.moderation.model.Actor;
@@ -35,7 +35,7 @@ public class PhotoService {
     /** More photos than this may not wait for their review in one challenge. */
     public static final int MAX_PENDING = 100;
 
-    private final PhotoRankingChallengeRepository challenges;
+    private final ChallengeLookup challenges;
     private final PhotoRepository photos;
     private final PhotoVoteRepository votes;
     private final PictureStorage pictures;
@@ -111,7 +111,7 @@ public class PhotoService {
     }
 
     private PhotoRankingChallenge require(String slug) {
-        return challenges.findBySlug(slug).orElseThrow(() -> new NotFoundException("Challenge not found"));
+        return challenges.require(slug, PhotoRankingChallenge.class);
     }
 
     private Photo requirePhoto(String slug, Long id) {

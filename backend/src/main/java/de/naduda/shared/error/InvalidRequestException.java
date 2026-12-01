@@ -1,9 +1,11 @@
 package de.naduda.shared.error;
 
-/** The request is well-formed but asks for something that does not fit, e.g. poll settings for a check-in. */
+import org.springframework.http.HttpStatus;
+
+/** The request is understood but asks for something that is not possible, e.g. settings of another challenge type. */
 public class InvalidRequestException extends DomainException {
 
     public InvalidRequestException(String message) {
-        super(message);
+        super(HttpStatus.BAD_REQUEST, message);
     }
 }

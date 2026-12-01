@@ -9,13 +9,11 @@ import de.naduda.features.challenge.types.checkin.dto.CheckInResults;
 import de.naduda.features.challenge.types.checkin.service.CheckInService;
 import de.naduda.infrastructure.web.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 @AdminOnly
 @RestController
 @RequestMapping("/api/admin/challenges/{slug}/check-ins")
-@Tag(name = "admin")
 @RequiredArgsConstructor
 public class CheckInAdminController {
 

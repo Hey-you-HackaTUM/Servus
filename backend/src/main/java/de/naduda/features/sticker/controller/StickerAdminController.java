@@ -19,7 +19,6 @@ import de.naduda.features.sticker.dto.UpdateStickerRequest;
 import de.naduda.features.sticker.service.StickerService;
 import de.naduda.infrastructure.web.AdminOnly;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +26,6 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/admin/stickers")
-@Tag(name = "admin")
 public class StickerAdminController {
 
     private final StickerService stickerService;

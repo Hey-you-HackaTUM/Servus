@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/challenges/{slug}/poll/votes")
-@Tag(name = "poll")
+@Tag(name = "poll", description = "Challenges with a question and options to choose from")
 public class PollController {
 
     private final PollService pollService;

@@ -22,9 +22,4 @@ public class TextAnswerChallenge extends Challenge {
     public TextAnswerChallenge(String slug, String title, String instruction, Instant createdAt) {
         super(slug, title, instruction, createdAt);
     }
-
-    @Override
-    public String getType() {
-        return TYPE;
-    }
 }

@@ -12,12 +12,13 @@ import de.naduda.features.challenge.dto.UpdateChallengeRequest;
 import de.naduda.features.challenge.model.Challenge;
 import de.naduda.features.challenge.repository.ChallengeRepository;
 import de.naduda.features.challenge.spi.ChallengeResults;
+import de.naduda.features.challenge.spi.ChallengeType;
 import de.naduda.shared.error.CodeTakenException;
 import lombok.RequiredArgsConstructor;
 
 /**
  * The engine: creates, changes, describes and shows challenges of any type. What is specific to a
- * type (its settings, its results) comes from that type's handler through the registry.
+ * type (its settings, its results) comes from that type through the registry.
  */
 @Service
 @Transactional(readOnly = true)
@@ -38,7 +39,8 @@ public class ChallengeService {
     }
 
     public ChallengeResults results(String slug) {
-        return types.resultsOf(lookup.require(slug));
+        Challenge challenge = lookup.require(slug);
+        return types.of(challenge).results(challenge);
     }
 
     @Transactional
@@ -46,15 +48,15 @@ public class ChallengeService {
         if (challenges.existsBySlug(request.slug())) {
             throw new CodeTakenException("This address is taken");
         }
-        Challenge challenge = types.newChallenge(
-                request.settings(), request.slug(), request.title(), request.instruction(), clock.instant());
+        ChallengeType<?, ?, ?> type = types.withSettings(request.settings());
+        Challenge challenge = type.create(request.slug(), request.title(), request.instruction(), clock.instant());
         if (request.design() != null) {
             challenge.setDesign(request.design());
         }
         challenge.setStartsAt(request.startsAt());
         challenge.setEndsAt(request.endsAt());
         Challenge saved = challenges.save(challenge);
-        types.applySettings(saved, request.settings());
+        type.apply(saved, request.settings());
         return describe(saved);
     }
 
@@ -80,7 +82,7 @@ public class ChallengeService {
             challenge.setEndsAt(changes.endsAt());
         }
         if (changes.settings() != null) {
-            types.applySettings(challenge, changes.settings());
+            types.of(challenge).apply(challenge, changes.settings());
         }
         return describe(challenge);
     }
@@ -89,11 +91,11 @@ public class ChallengeService {
     @Transactional
     public void delete(String slug) {
         Challenge challenge = lookup.require(slug);
-        types.deleting(challenge);
+        types.of(challenge).beforeDelete(challenge);
         challenges.delete(challenge);
     }
 
     private ChallengeResponse describe(Challenge challenge) {
-        return ChallengeResponse.of(challenge, types.settingsOf(challenge));
+        return ChallengeResponse.of(challenge, types.of(challenge).settings(challenge));
     }
 }

@@ -12,14 +12,12 @@ import org.springframework.web.bind.annotation.RestController;
 import de.naduda.infrastructure.web.AdminOnly;
 import de.naduda.shared.error.NotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 /** For the quest desk: every stored picture, also of submissions that are not approved. */
 @AdminOnly
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "admin")
 public class PictureAdminController {
 
     private final PictureStorage pictures;
