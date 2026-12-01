@@ -1,0 +1,9 @@
+# For working on the frontend: together with compose.yml it starts only the database and the
+# backend with the quest desk's routes, and opens the backend on this machine's port 8080, where
+# the frontend's dev server (npm run dev) expects it.
+#
+#   docker compose -f deploy/compose.yml -f deploy/compose.dev.yml up --build --detach --wait db backend-admin
+services:
+  backend-admin:
+    ports:
+      - "127.0.0.1:8080:8080"
