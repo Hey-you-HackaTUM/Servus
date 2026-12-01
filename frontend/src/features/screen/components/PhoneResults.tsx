@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import type { ChallengeResponse, ChallengeResults } from '../../../api/generated/model'
 import { DesignView } from '../../challenges/components/DesignView'
-import { OVERVIEW_PATH, pagePath } from '../../challenges/lib/paths'
+import { START_PATH, pagePath } from '../../challenges/lib/paths'
 import { Brand } from '../../../shared/ui/Brand'
 import { Headline } from '../../../shared/ui/Headline'
 import '../../../styles/results.css'
@@ -16,7 +16,7 @@ export function PhoneResults({ challenge, results }: Props) {
   return (
     <div className="po">
       <header>
-        <Link to={OVERVIEW_PATH} aria-label="All challenges">
+        <Link to={START_PATH} aria-label="All challenges">
           <Brand height={36} tone="ink" />
         </Link>
       </header>

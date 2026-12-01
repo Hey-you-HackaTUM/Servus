@@ -5,7 +5,7 @@ import { NO_CONNECTION } from '../../../shared/lib/messages'
 import { CitizenShell } from '../../../shared/ui/CitizenShell'
 import { Icon } from '../../../shared/ui/Icon'
 import { typeInfo } from '../lib/challengeTypes'
-import { OVERVIEW_PATH, pagePath } from '../lib/paths'
+import { pagePath } from '../lib/paths'
 import '../../../styles/citizen.css'
 
 /** The start page: every challenge that is running, one tap away. */
@@ -40,9 +40,6 @@ export function StartPage() {
           </ul>
         )}
       </section>
-      <footer className="c-foot">
-        <Link to={OVERVIEW_PATH}>See what is going on</Link>
-      </footer>
     </CitizenShell>
   )
 }

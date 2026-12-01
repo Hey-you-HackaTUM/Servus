@@ -4,7 +4,7 @@ import { POLL_SLOW_MS } from '../../../api/polling'
 import { NO_CONNECTION } from '../../../shared/lib/messages'
 import { CitizenShell } from '../../../shared/ui/CitizenShell'
 import { useChallenge } from '../hooks/useChallenge'
-import { OVERVIEW_PATH, START_PATH } from '../lib/paths'
+import { START_PATH } from '../lib/paths'
 import { DesignView } from './DesignView'
 import '../../../styles/citizen.css'
 
@@ -37,7 +37,6 @@ export function ChallengePage({ slug, place }: Props) {
       {!missing && (
         <footer className="c-foot">
           <Link to={START_PATH}>More challenges</Link>
-          <Link to={OVERVIEW_PATH}>See what is going on</Link>
         </footer>
       )}
     </CitizenShell>

@@ -2,7 +2,7 @@
 //
 //   src/challenge-types/<type>/designs/<design>/Page.tsx      what people do on their phone
 //                                              /Screen.tsx    the scene on the big screen
-//                                              /Results.tsx   the results in a narrow column: on a phone, and as a tile
+//                                              /Results.tsx   the results in a narrow column, for a phone
 //
 // Each file's default export is a component that takes DesignProps. The folder names are the names the
 // API uses: a challenge of the type "check-in" with the design "coffee" is shown by check-in/designs/coffee.

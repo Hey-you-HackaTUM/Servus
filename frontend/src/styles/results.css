@@ -1,5 +1,5 @@
-/* The results of a challenge in a narrow column: the page people see on a phone, and the tile on the
-   overview screen. This file holds what every challenge shares; each type and design brings its own. */
+/* The results of a challenge in a narrow column: the page people see when they open a challenge's screen
+   on a phone. This file holds what every challenge shares; each type and design brings its own. */
 
 /* the page around the column on a phone */
 .po {
@@ -62,34 +62,4 @@
 .results .po-sub {
   margin: 8px 0 -2px;
   font: 800 18px var(--head);
-}
-
-/* the overview on a phone: the top of every challenge's results */
-.po-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-top: 14px;
-}
-.po-tile h2 {
-  font-size: 24px;
-}
-.po-peek {
-  max-height: 300px;
-  overflow: hidden;
-  border-radius: 0 0 24px 24px; /* the column is cut off here */
-}
-.po-tile nav {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.po-tile .po-join {
-  flex: 1;
-  margin: 0;
-}
-.po-more {
-  color: var(--ink);
-  font-weight: 700;
-  text-underline-offset: 3px;
 }

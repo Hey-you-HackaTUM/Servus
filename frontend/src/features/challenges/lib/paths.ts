@@ -1,7 +1,6 @@
 // The addresses of the public pages (the routes are in src/app/PublicApp.tsx).
 
 export const START_PATH = '/'
-export const OVERVIEW_PATH = '/screen'
 
 /** Where people take part. */
 export const pagePath = (slug: string) => `/challenges/${slug}`
