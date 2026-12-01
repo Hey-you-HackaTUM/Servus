@@ -170,7 +170,8 @@
 .tile {
   display: flex;
   flex-direction: column;
-  padding: 0 24px 24px;
+  justify-content: center; /* a tile too low for a look at the results holds its title and code in the middle */
+  padding: 0 24px;
   overflow: hidden;
   border-radius: 36px;
   background: var(--yellow);
@@ -210,7 +211,9 @@
 }
 .tile-body {
   display: flex;
+  flex-shrink: 0;
   justify-content: center;
+  margin-bottom: 24px;
   overflow: hidden;
   border-radius: 0 0 24px 24px; /* the column is cut off where the tile ends */
 }
