@@ -7,6 +7,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import de.naduda.features.identity.dto.ChangePasswordRequest;
 import de.naduda.features.identity.dto.SignInRequest;
 import de.naduda.features.identity.dto.SignInResponse;
+import de.naduda.features.identity.dto.UpdateOwnAccountRequest;
 import de.naduda.features.identity.dto.UserResponse;
 import de.naduda.features.identity.model.SignIn;
 import de.naduda.features.identity.service.SignInService;
@@ -75,6 +77,13 @@ public class IdentityController {
     @SecurityRequirement(name = "access-token")
     public UserResponse getSignedInUser(@AuthenticationPrincipal Jwt accessToken) {
         return userService.find(Long.valueOf(accessToken.getSubject()));
+    }
+
+    /** Change one's own name or e-mail address. The access token carries the new name from its next renewal on. */
+    @PatchMapping("/me")
+    @SecurityRequirement(name = "access-token")
+    public UserResponse updateOwnAccount(@AuthenticationPrincipal Jwt accessToken, @Valid @RequestBody UpdateOwnAccountRequest changes) {
+        return userService.updateOwnAccount(Long.valueOf(accessToken.getSubject()), changes);
     }
 
     /**

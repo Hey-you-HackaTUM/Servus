@@ -3,6 +3,9 @@ package de.naduda.features.identity.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,6 +43,13 @@ public class UserAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse createUser(@Valid @RequestBody CreateUserRequest request) {
         return userService.create(request);
+    }
+
+    /** Delete someone's account for good. Not one's own, and never the last admin's. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteUser(@PathVariable Long id, @AuthenticationPrincipal Jwt accessToken) {
+        userService.delete(id, Long.valueOf(accessToken.getSubject()));
     }
 
     /** Change someone's name or role, give them a new password, or take their access away. */

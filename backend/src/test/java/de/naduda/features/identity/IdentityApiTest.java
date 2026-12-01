@@ -181,12 +181,48 @@ class IdentityApiTest extends IntegrationTest {
     }
 
     @Test
+    void everyoneChangesTheirOwnNameAndAddress() throws Exception {
+        addUser("anna@example.org", "ORGANIZER", "a-good-password");
+        addUser("ben@example.org", "ORGANIZER", "another-password");
+        String accessToken = accessTokenOf(signIn("anna@example.org", "a-good-password"));
+
+        assertThat(mvc.patch().uri("/api/identity/me").header("Authorization", "Bearer " + accessToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Anna B.\", \"email\": \"Anna.B@Example.org\"}"))
+                .hasStatusOk().bodyJson().extractingPath("$.email").isEqualTo("anna.b@example.org");
+        assertThat(mvc.patch().uri("/api/identity/me").header("Authorization", "Bearer " + accessToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"email\": \"ben@example.org\"}")).as("someone else's address").hasStatus(409);
+        assertThat(mvc.patch().uri("/api/identity/me").contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"x\"}")).hasStatus(401);
+
+        assertThat(signIn("anna.b@example.org", "a-good-password")).hasStatusOk().bodyJson().extractingPath("$.user.name").isEqualTo("Anna B.");
+        assertThat(signIn("anna@example.org", "a-good-password")).hasStatus(401);
+    }
+
+    @Test
+    void anAdminDeletesAccountsButNotTheirOwnAndNotTheLastAdmin() throws Exception {
+        addUser("carl@example.org", "ADMIN", "an-admin-password");
+        addUser("anna@example.org", "ORGANIZER", "a-good-password");
+        String admin = accessTokenOf(signIn("carl@example.org", "an-admin-password"));
+        Cookie annasSignIn = signIn("anna@example.org", "a-good-password").getResponse().getCookie(COOKIE);
+
+        assertThat(mvc.delete().uri(USERS + "/2").header("Authorization", "Bearer " + admin)).hasStatus(204);
+
+        assertThat(renewWith(annasSignIn)).as("signed out everywhere").hasStatus(401);
+        assertThat(signIn("anna@example.org", "a-good-password")).hasStatus(401);
+        assertThat(getAs(admin, USERS)).bodyJson().extractingPath("$[*].email").asArray().containsExactly("carl@example.org");
+        assertThat(mvc.delete().uri(USERS + "/1").header("Authorization", "Bearer " + admin)).as("one's own account").hasStatus(400)
+                .bodyJson().extractingPath("$.detail").isEqualTo("You cannot delete the account you are signed in with");
+        assertThat(mvc.delete().uri(USERS + "/99").header("Authorization", "Bearer " + admin)).hasStatus(404);
+    }
+
+    @Test
     void thereIsAlwaysAnAdminLeft() {
         addUser("carl@example.org", "ADMIN", "an-admin-password");
 
         assertThat(patch(USERS + "/1", "{\"active\": false}")).hasStatus(400).bodyJson().extractingPath("$.detail")
                 .isEqualTo("This is the last admin; someone has to be able to manage the users");
         assertThat(patch(USERS + "/1", "{\"role\": \"ORGANIZER\"}")).hasStatus(400);
+
+        assertThat(delete(USERS + "/1")).as("the only admin cannot be deleted").hasStatus(400);
 
         addUser("dora@example.org", "ADMIN", "another-admin-password");
         assertThat(patch(USERS + "/1", "{\"role\": \"ORGANIZER\"}")).hasStatusOk();

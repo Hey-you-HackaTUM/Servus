@@ -16,6 +16,7 @@ import de.naduda.features.sticker.dto.CreateStickerRequest;
 import de.naduda.features.sticker.dto.PublicStickerResponse;
 import de.naduda.features.sticker.dto.StickerResponse;
 import de.naduda.features.sticker.dto.UpdateStickerRequest;
+import de.naduda.features.sticker.model.Place;
 import de.naduda.features.sticker.model.Sticker;
 import de.naduda.features.sticker.repository.StickerRepository;
 import de.naduda.infrastructure.config.NadudaProperties;
@@ -80,13 +81,13 @@ public class StickerService {
             if (RESERVED.contains(code) || stickers.insertIfFree(code, challenge.getId(), request.label(), clock.instant()) == 0) {
                 throw new CodeTakenException("This code is taken or reserved");
             }
-            return describe(require(code));
+            return describe(placed(code, request.place()));
         }
         String code = randomCode();
         while (RESERVED.contains(code) || stickers.insertIfFree(code, challenge.getId(), request.label(), clock.instant()) == 0) {
             code = randomCode();
         }
-        return describe(require(code));
+        return describe(placed(code, request.place()));
     }
 
     @Transactional
@@ -102,6 +103,26 @@ public class StickerService {
             sticker.setActive(changes.active());
         }
         return describe(sticker);
+    }
+
+    /** Puts a sticker on the map, or moves it. */
+    @Transactional
+    public StickerResponse place(String code, Place place) {
+        Sticker sticker = require(code);
+        sticker.setPlace(place);
+        return describe(sticker);
+    }
+
+    /** Takes a sticker off the map; the sticker itself stays. */
+    @Transactional
+    public StickerResponse removePlace(String code) {
+        return place(code, null);
+    }
+
+    private Sticker placed(String code, Place place) {
+        Sticker sticker = require(code);
+        sticker.setPlace(place);
+        return sticker;
     }
 
     private Sticker require(String code) {
@@ -128,6 +149,6 @@ public class StickerService {
 
     private StickerResponse describe(Sticker sticker) {
         return new StickerResponse(sticker.getCode(), sticker.getChallenge().getSlug(), sticker.getLabel(), urlOf(sticker),
-                sticker.isActive(), sticker.getScans(), sticker.getLastScanAt(), sticker.getCreatedAt());
+                sticker.getPlace(), sticker.isActive(), sticker.getScans(), sticker.getLastScanAt(), sticker.getCreatedAt());
     }
 }

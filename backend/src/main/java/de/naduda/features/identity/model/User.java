@@ -31,7 +31,7 @@ public class User {
     private Long id;
 
     /** What they sign in with, in lower case. */
-    @Column(updatable = false)
+    @Setter
     private String email;
 
     @Setter

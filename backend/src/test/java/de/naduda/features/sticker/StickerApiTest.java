@@ -106,6 +106,24 @@ class StickerApiTest extends IntegrationTest {
     }
 
     @Test
+    void aStickerCanBePutOnTheMapMovedAndTakenOff() {
+        createCheckIn("morning-coffee");
+        String withPlace = "{\"challengeSlug\": \"morning-coffee\", \"label\": \"Kitchen\", \"code\": \"coffee\", \"place\": {\"latitude\": 48.2625, \"longitude\": 11.668}}";
+        assertThat(post(DESK, withPlace)).hasStatus(201).bodyJson().extractingPath("$.place.latitude").isEqualTo(48.2625);
+        post(DESK, sticker("morning-coffee", "", "tea"));
+
+        assertThat(get(DESK)).bodyJson().extractingPath("$[?(@.code == 'TEA')].place").asArray().containsExactly((Object) null);
+        assertThat(put(DESK + "/tea/place", "{\"latitude\": 52.52, \"longitude\": 13.405}")).hasStatusOk()
+                .bodyJson().extractingPath("$.place.longitude").isEqualTo(13.405);
+        assertThat(put(DESK + "/tea/place", "{\"latitude\": 91, \"longitude\": 13.405}")).as("no such latitude").hasStatus(400);
+        assertThat(put(DESK + "/tea/place", "{\"latitude\": 52.52}")).as("half a place").hasStatus(400);
+        assertThat(put(DESK + "/nope/place", "{\"latitude\": 52.52, \"longitude\": 13.405}")).hasStatus(404);
+
+        assertThat(delete(DESK + "/tea/place")).hasStatusOk().bodyJson().extractingPath("$.place").isNull();
+        assertThat(get("/api/stickers/coffee")).as("where a sticker hangs is not told to whoever scans it").bodyJson().doesNotHavePath("$.place");
+    }
+
+    @Test
     void everyChallengeHasAQrCodeEvenWithoutASticker() {
         createCheckIn("morning-coffee");
 

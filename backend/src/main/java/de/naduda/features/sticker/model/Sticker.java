@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import de.naduda.features.challenge.model.Challenge;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -39,6 +40,11 @@ public class Sticker {
     /** Where the sticker hangs, for the team. */
     @Setter
     private String label;
+
+    /** Where the sticker hangs, for the desk's map; null for a sticker without a place. */
+    @Setter
+    @Embedded
+    private Place place;
 
     /** A paused sticker looks like an unknown one to whoever scans it. */
     @Setter

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.naduda.features.identity.dto.CreateUserRequest;
+import de.naduda.features.identity.dto.UpdateOwnAccountRequest;
 import de.naduda.features.identity.dto.UpdateUserRequest;
 import de.naduda.features.identity.dto.UserResponse;
 import de.naduda.features.identity.model.Role;
@@ -77,6 +78,39 @@ public class UserService {
             refreshTokens.revokeAllOf(id);
         }
         return UserResponse.of(user);
+    }
+
+    /** One's own name and e-mail address. */
+    @Transactional
+    public UserResponse updateOwnAccount(Long id, UpdateOwnAccountRequest changes) {
+        User user = require(id);
+        if (changes.name() != null) {
+            user.setName(changes.name());
+        }
+        if (changes.email() != null) {
+            String email = changes.email().toLowerCase(Locale.ROOT);
+            if (!email.equals(user.getEmail()) && users.existsByEmail(email)) {
+                throw new CodeTakenException("Someone with this e-mail address exists already");
+            }
+            user.setEmail(email);
+        }
+        return UserResponse.of(user);
+    }
+
+    /**
+     * Removes an account for good; the person is signed out everywhere. What they decided stays in
+     * the review histories, under their name. Nobody removes their own account, and one admin stays.
+     */
+    @Transactional
+    public void delete(Long id, Long signedInUserId) {
+        User user = require(id);
+        if (id.equals(signedInUserId)) {
+            throw new InvalidRequestException("You cannot delete the account you are signed in with");
+        }
+        if (user.getRole() == Role.ADMIN && user.isActive() && users.countByRoleAndActiveTrue(Role.ADMIN) == 1) {
+            throw new InvalidRequestException("This is the last admin; someone has to be able to manage the users");
+        }
+        users.delete(user);
     }
 
     /** One's own password. Every sign-in of this person ends; the caller starts a new one for the device in use. */

@@ -34,7 +34,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/api/admin/users/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/admin/**").hasAnyRole(Role.ORGANIZER.name(), Role.ADMIN.name())
-                        .requestMatchers("/api/identity/me/**").authenticated()
+                        .requestMatchers("/api/identity/me", "/api/identity/me/**").authenticated()
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(tokens -> tokens.jwt(jwt -> jwt.jwtAuthenticationConverter(rolesFromToken()))
                         .authenticationEntryPoint(AccessRefusals.notSignedIn()).accessDeniedHandler(AccessRefusals.notAllowed()))
