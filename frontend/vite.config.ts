@@ -9,8 +9,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    // Two entries: the public pages (index.html) and the quest desk (admin.html, dev: /admin.html)
     build: {
       rollupOptions: {
+        input: ['index.html', 'admin.html'],
         // The generated *.zod.ts files hold the limits of every input next to full validation schemas.
         // The pages only read the limits, so the schemas (and with them the zod library) are left out.
         treeshake: { manualPureFunctions: ['zod'] },

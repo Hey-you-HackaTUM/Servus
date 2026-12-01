@@ -2,10 +2,10 @@
 // what they import and what they export.
 //
 //   api/                request function and the generated client
-//   app/                which page answers which address
+//   app/                the two apps: which page answers which address
 //   features/<name>/    what every challenge has in common: components/, hooks/, lib/
 //   challenge-types/<type>/                  one folder per challenge type, named as the API names it:
-//       type.ts                              what the pages need to know about the type
+//       type.ts, desk.ts                     what the pages and the desk need to know about the type
 //       components/, hooks/, lib/            what the designs of the type share
 //       designs/<design>/                    one folder per design, named as the API names it:
 //           Page.tsx, Screen.tsx, Results.tsx    the views it brings (any of the three)
@@ -22,7 +22,7 @@ type Source = { path: string; text: string }
 const files: Source[] = Object.entries(sources).map(([path, text]) => ({ path: path.replace(/^\.\//, ''), text }))
 
 const KINDS = ['components', 'hooks', 'lib'] // the folders every feature, type and design may have
-const TYPE_FILES = ['type.ts'] // what a challenge type states about itself
+const TYPE_FILES = ['type.ts', 'desk.ts'] // what a challenge type states about itself
 const VIEW_FILES = ['Page.tsx', 'Screen.tsx', 'Results.tsx'] // the views a design can bring
 
 const isTest = (path: string) => path.endsWith('.test.ts')
@@ -92,15 +92,15 @@ describe('the checks themselves', () => {
   it('know where a file of a challenge type stands', () => {
     expect(inType('challenge-types/poll/type.ts')).toEqual({ type: 'poll', design: null, rest: ['type.ts'] })
     expect(inType('challenge-types/poll/designs/default/components/Bars.tsx')).toEqual({ type: 'poll', design: 'default', rest: ['components', 'Bars.tsx'] })
-    expect(inType('features/screen/lib/tileGrid.ts')).toBeNull()
+    expect(inType('features/desk/lib/deskTypes.ts')).toBeNull()
     expect(isEntry('challenge-types/poll/designs/default/Page.tsx')).toBe(true)
-    expect(isEntry('challenge-types/poll/type.ts')).toBe(true)
+    expect(isEntry('challenge-types/poll/desk.ts')).toBe(true)
     expect(isEntry('challenge-types/poll/components/Page.tsx')).toBe(false)
   })
 
   it('see the whole source tree', () => {
-    expect(files.length).toBeGreaterThan(60)
-    expect(files.some((f) => f.path === 'features/challenges/components/ChallengePage.tsx')).toBe(true)
+    expect(files.length).toBeGreaterThan(80)
+    expect(files.some((f) => f.path === 'features/desk/components/DeskPage.tsx')).toBe(true)
     expect(files.some((f) => f.path === 'challenge-types/check-in/designs/default/Page.tsx')).toBe(true)
     expect(files.some((f) => f.path.startsWith('api/generated/'))).toBe(false)
   })
@@ -110,7 +110,7 @@ describe('where files live', () => {
   it('has only known folders and the entry points at the top of src/', () => {
     const top = new Set(files.map((f) => (f.path.includes('/') ? `${f.path.split('/')[0]}/` : f.path)))
     // (this test file is at the top too; a module does not find itself)
-    expect([...top].sort()).toEqual(['api/', 'app/', 'challenge-types/', 'features/', 'main.tsx', 'shared/'])
+    expect([...top].sort()).toEqual(['admin.tsx', 'api/', 'app/', 'challenge-types/', 'features/', 'main.tsx', 'shared/'])
   })
 
   it('gives every feature the same folders and nothing next to them', () => {
@@ -131,7 +131,7 @@ describe('where files live', () => {
     expect(misplaced).toEqual([])
   })
 
-  it('lets every challenge type say what the pages need to know about it', () => {
+  it('lets every challenge type say what the pages and the desk need to know about it', () => {
     const types = [...new Set(files.map((f) => inType(f.path)?.type).filter((type) => type !== undefined))]
     expect(types.length).toBeGreaterThan(0)
     const missing = types.flatMap((type) => TYPE_FILES.map((file) => `challenge-types/${type}/${file}`)).filter((path) => !files.some((f) => f.path === path))
@@ -151,7 +151,7 @@ describe('where files live', () => {
   })
 
   it('has no index files that re-export a folder', () => {
-    // they would pull every design into every page
+    // they would pull the desk into the public pages, and every design into every page
     expect(violations(({ path }) => (/^index\.tsx?$/.test(fileName(path)) ? path : null))).toEqual([])
   })
 
@@ -170,7 +170,7 @@ describe('who may import whom', () => {
     expect(upwards).toEqual([])
   })
 
-  it('lets only the entry point import the app that puts everything together', () => {
+  it('lets only the two entry points import the apps that put everything together', () => {
     expect(violations((file) => (file.path.includes('/') && !file.path.startsWith('app/') && importsFrom(file, 'app') ? file.path : null))).toEqual([])
   })
 
@@ -193,6 +193,27 @@ describe('who may import whom', () => {
       return wrong ? `${file.path} imports ${wrong}` : null
     })
     expect(crossing).toEqual([])
+  })
+
+  it('keeps the quest desk out of the public pages', () => {
+    // The desk's routes exist only in the admin app. So nothing the public pages load may use them:
+    // not what main.tsx imports, and not what the pages find by its place (the types and the views of their designs).
+    const found = files.filter((f) => isEntry(f.path) && fileName(f.path) !== 'desk.ts').map((f) => f.path)
+    const loaded = new Set<string>()
+    const waiting = ['main.tsx', ...found]
+    while (waiting.length > 0) {
+      const path = waiting.pop()!
+      const file = files.find((f) => f.path === path)
+      if (file === undefined || loaded.has(path)) continue
+      loaded.add(path)
+      waiting.push(...imports(file).flatMap((target) => [target, `${target}.ts`, `${target}.tsx`]))
+    }
+    expect(loaded.size).toBeGreaterThan(40)
+    const usesDesk = [...loaded].filter((path) => {
+      const file = files.find((f) => f.path === path)!
+      return importsFrom(file, 'features/desk') || importsFrom(file, 'api/generated/admin')
+    })
+    expect(usesDesk).toEqual([])
   })
 })
 
