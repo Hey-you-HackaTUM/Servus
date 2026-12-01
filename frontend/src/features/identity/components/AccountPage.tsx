@@ -36,7 +36,7 @@ export function AccountPage() {
             </dd>
           </div>
         </dl>
-        <p className="block-note">Name and role are set by an admin.</p>
+        <p className="block-note">Name and role are set by an admin, under “People”.</p>
         <PasswordForm />
       </div>
     </div>
