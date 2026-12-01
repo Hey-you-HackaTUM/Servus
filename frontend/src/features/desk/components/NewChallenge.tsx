@@ -52,10 +52,12 @@ export function NewChallenge() {
     setFailure(null)
     try {
       await createChallenge({ ...draft, slug: address })
-      // the rules are stored in a request of their own; if it fails, the challenge is there and has the default rules
-      if (reviewed) await updateModerationRules(address, rules).catch(() => undefined)
+      // The rules are stored in a request of their own. If it fails, the challenge is there with the default
+      // rules, so the team is told and led to the place where the rules are set.
+      const rulesStored = !reviewed || (await updateModerationRules(address, rules).then(() => true, () => false))
       await client.invalidateQueries()
-      navigate(`/challenges/${address}`)
+      if (!rulesStored) window.alert('The challenge is created, but its moderation rules could not be saved. Please set them here under “Change the rules”.')
+      navigate(`/challenges/${address}/${rulesStored ? 'overview' : 'review'}`)
     } catch (error) {
       setFailure(error instanceof ApiError && error.detail ? error.detail : TRY_AGAIN)
       setSaving(false)

@@ -88,6 +88,13 @@ textarea:focus-visible {
   --letters: var(--ink);
 }
 
+/* a view that cannot be drawn (see DesignView in the challenges feature) */
+.unknown-type {
+  margin: 0;
+  padding: 24px;
+  font: 700 16px var(--body);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
