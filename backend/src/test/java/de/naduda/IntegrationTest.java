@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -25,7 +26,7 @@ import de.naduda.infrastructure.web.RateLimiter;
  * Base of the tests that go through HTTP against the whole app and a real PostgreSQL (started by
  * Testcontainers). Runs as the admin app, so both the public and the quest desk routes exist.
  */
-@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false" })
+@SpringBootTest(properties = { "naduda.admin-api=true", "db-scheduler.enabled=false", "naduda.data-dir=build/test-data" })
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeAiConfiguration.class, ManualJobsConfiguration.class })
 public abstract class IntegrationTest {
@@ -80,6 +81,17 @@ public abstract class IntegrationTest {
         return mvc.patch().uri(uri).contentType(MediaType.APPLICATION_JSON).content(json).exchange();
     }
 
+    /** Sends a picture as a form upload, as the pages do. */
+    protected MvcTestResult upload(String uri, byte[] picture) {
+        return mvc.post().uri(uri).multipart().file(new MockMultipartFile("image", "photo.png", "image/png", picture)).exchange();
+    }
+
+    /** An upload from the quest desk, which also sends its header and a title. */
+    protected MvcTestResult uploadAsTeam(String uri, String title, byte[] picture) {
+        return mvc.post().uri(uri).multipart().file(new MockMultipartFile("image", "photo.png", "image/png", picture))
+                .param("title", title).header("X-Quest-Desk", "1").exchange();
+    }
+
     protected MvcTestResult delete(String uri) {
         return mvc.delete().uri(uri).exchange();
     }
@@ -94,6 +106,10 @@ public abstract class IntegrationTest {
 
     protected void createCheckIn(String slug) {
         createChallenge(slug, "{\"type\": \"check-in\"}");
+    }
+
+    protected void createPhotoRanking(String slug) {
+        createChallenge(slug, "{\"type\": \"photo-ranking\"}");
     }
 
     protected void createTextAnswer(String slug) {

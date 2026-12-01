@@ -25,6 +25,8 @@ import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import de.naduda.infrastructure.config.NadudaProperties;
 import de.naduda.shared.error.InvalidPictureException;
@@ -99,6 +101,16 @@ public class PictureStorage {
                 Files.deleteIfExists(path);
             } catch (IOException failure) {
                 throw new UncheckedIOException(failure);
+            }
+        });
+    }
+
+    /** Removes the file once the running transaction is committed, so a rollback keeps the row and its picture together. */
+    public void removeAfterCommit(String name) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                remove(name);
             }
         });
     }
