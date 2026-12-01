@@ -11,6 +11,6 @@ public record SubmitTextAnswerRequest(
         @NotNull @Size(min = TextAnswer.MIN_LENGTH, max = TextAnswer.MAX_LENGTH) String text) {
 
     public SubmitTextAnswerRequest {
-        text = text == null ? null : StringUtils.normalizeSpace(text);
+        text = StringUtils.normalizeSpace(text);
     }
 }

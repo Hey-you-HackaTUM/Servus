@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RestController;
 import de.naduda.features.challenge.types.checkin.dto.CheckInResults;
 import de.naduda.features.challenge.types.checkin.service.CheckInService;
 import de.naduda.infrastructure.web.AdminOnly;
-import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 @AdminOnly
@@ -19,8 +18,8 @@ public class CheckInAdminController {
 
     private final CheckInService checkInService;
 
+    /** Take back the latest tap. */
     @DeleteMapping("/latest")
-    @Operation(summary = "Take back the latest tap")
     public CheckInResults undoLatestCheckIn(@PathVariable String slug) {
         return checkInService.undoLatest(slug);
     }

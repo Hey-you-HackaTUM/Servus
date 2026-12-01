@@ -19,6 +19,6 @@ public record CreateStickerRequest(
     public static final String CODE = "[A-Za-z0-9-]{3,16}";
 
     public CreateStickerRequest {
-        label = label == null ? "" : label.strip();
+        label = label == null ? "" : label;
     }
 }

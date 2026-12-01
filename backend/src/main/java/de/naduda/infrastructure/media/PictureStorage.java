@@ -41,6 +41,8 @@ import net.coobird.thumbnailator.Thumbnails;
 @Component
 public class PictureStorage {
 
+    /** Where the quest desk gets any stored picture: this address followed by the file name. */
+    public static final String DESK_ADDRESS = "/api/admin/media/";
     public static final long MAX_UPLOAD_BYTES = 8L * 1024 * 1024;
     public static final int MAX_SIDE = 1400;
     private static final long MAX_PIXELS = 40_000_000L;

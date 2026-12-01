@@ -18,7 +18,6 @@ import de.naduda.features.moderation.dto.ModerationRulesResponse;
 import de.naduda.features.moderation.service.ModerationRulesService;
 import de.naduda.features.moderation.service.ModerationService;
 import de.naduda.infrastructure.web.AdminOnly;
-import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -32,30 +31,33 @@ public class ModerationAdminController {
     private final ModerationService moderationService;
     private final ModerationRulesService rulesService;
 
+    /** The moderation rules of a challenge and everything submitted to it, newest first. */
     @GetMapping("/challenges/{slug}/moderation")
-    @Operation(summary = "The moderation rules of a challenge and everything submitted to it, newest first")
     public ModerationOverviewResponse getModeration(@PathVariable String slug) {
         return moderationService.overview(slug);
     }
 
+    /** Describe the challenge and what must be filtered, and choose who decides. */
     @PutMapping("/challenges/{slug}/moderation/rules")
-    @Operation(summary = "Describe the challenge and what must be filtered, and choose who decides")
     public ModerationRulesResponse updateModerationRules(@PathVariable String slug,
             @Valid @RequestBody ModerationRulesRequest rules) {
         return rulesService.update(slug, rules);
     }
 
+    /** Approve or reject a submission; kind is the kind of submission, such as text-answer. */
     @PostMapping("/moderation/{kind}/{id}/decision")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Approve or reject a submission; kind is the kind of submission, e.g. text-answer")
     public void decideSubmission(@PathVariable String kind, @PathVariable Long id, @Valid @RequestBody DecisionRequest decision) {
         moderationService.decide(kind, id, decision.status(), decision.text());
     }
 
-    /** The custom header makes browsers ask first, so no other website can trigger this from a team member's browser. */
+    /**
+     * Ask the AI to look at a submission again.
+     *
+     * The custom header makes browsers ask first, so no other website can trigger this from a team member's browser.
+     */
     @PostMapping("/moderation/{kind}/{id}/recheck")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Ask the AI to look at a submission again")
     public void recheckSubmission(@PathVariable String kind, @PathVariable Long id,
             @RequestHeader("X-Quest-Desk") String desk) {
         moderationService.recheck(kind, id);

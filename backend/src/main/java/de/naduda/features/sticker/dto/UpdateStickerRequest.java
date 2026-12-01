@@ -8,8 +8,4 @@ public record UpdateStickerRequest(
         @Size(min = 1) String challengeSlug,
         @Size(max = Sticker.MAX_LABEL) String label,
         Boolean active) {
-
-    public UpdateStickerRequest {
-        label = label == null ? null : label.strip();
-    }
 }

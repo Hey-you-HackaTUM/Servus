@@ -12,7 +12,6 @@ import de.naduda.features.challenge.types.textanswer.dto.SubmitTextAnswerRequest
 import de.naduda.features.challenge.types.textanswer.service.TextAnswerService;
 import de.naduda.infrastructure.web.RateLimit;
 import de.naduda.shared.dto.SubmissionAcceptedResponse;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +24,10 @@ public class TextAnswerController {
 
     private final TextAnswerService textAnswerService;
 
+    /** Send an answer; it is shown once it was approved. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @RateLimit(action = "text-answer", perMinute = 30)
-    @Operation(summary = "Send an answer; it is shown once it was approved")
     public SubmissionAcceptedResponse submitAnswer(@PathVariable String slug, @Valid @RequestBody SubmitTextAnswerRequest answer) {
         textAnswerService.submit(slug, answer.text());
         return SubmissionAcceptedResponse.pending();

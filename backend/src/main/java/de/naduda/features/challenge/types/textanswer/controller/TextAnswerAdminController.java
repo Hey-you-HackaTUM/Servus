@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import de.naduda.features.challenge.types.textanswer.service.TextAnswerService;
 import de.naduda.infrastructure.web.AdminOnly;
-import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 @AdminOnly
@@ -20,9 +19,9 @@ public class TextAnswerAdminController {
 
     private final TextAnswerService textAnswerService;
 
+    /** Delete an answer for good, with its review. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete an answer for good, with its review")
     public void deleteAnswer(@PathVariable String slug, @PathVariable Long id) {
         textAnswerService.delete(slug, id);
     }

@@ -22,9 +22,4 @@ public record CreateChallengeRequest(
 
     public static final String SLUG = "[a-z0-9]+(-[a-z0-9]+)*";
     public static final String DESIGN = "[a-z0-9-]{1,32}";
-
-    public CreateChallengeRequest {
-        title = title == null ? null : title.strip();
-        instruction = instruction == null ? null : instruction.strip();
-    }
 }

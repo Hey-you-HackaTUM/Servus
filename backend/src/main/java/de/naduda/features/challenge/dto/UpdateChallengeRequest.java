@@ -17,9 +17,4 @@ public record UpdateChallengeRequest(
         Instant startsAt,
         Instant endsAt,
         @Valid ChallengeSettings settings) {
-
-    public UpdateChallengeRequest {
-        title = title == null ? null : title.strip();
-        instruction = instruction == null ? null : instruction.strip();
-    }
 }

@@ -25,6 +25,8 @@ public class Photo {
 
     /** How reviews name this kind of submission. */
     public static final String KIND = "photo";
+    /** Where everyone gets the picture of an approved photo: this address followed by the file name. */
+    public static final String PICTURE_ADDRESS = "/api/media/";
     public static final int MAX_TITLE = 60;
     public static final double START_RATING = 1000.0;
 

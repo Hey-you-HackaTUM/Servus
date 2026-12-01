@@ -12,8 +12,4 @@ import jakarta.validation.constraints.Size;
 public record ModerationRulesRequest(
         @NotNull ModerationMode mode,
         @NotNull @Size(max = ModerationRules.MAX_GUIDANCE) String guidance) {
-
-    public ModerationRulesRequest {
-        guidance = guidance == null ? null : guidance.strip();
-    }
 }

@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import de.naduda.features.sticker.dto.PublicStickerResponse;
 import de.naduda.features.sticker.service.StickerService;
 import de.naduda.infrastructure.web.RateLimit;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -31,22 +30,22 @@ public class StickerController {
 
     private final StickerService stickerService;
 
+    /** Which challenge a sticker opens. */
     @GetMapping
-    @Operation(summary = "Which challenge a sticker opens")
     public PublicStickerResponse resolveSticker(@PathVariable String code) {
         return stickerService.resolve(code);
     }
 
+    /** Count a scan; nothing about the person is stored. */
     @PostMapping("/scans")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @RateLimit(action = "scan", perMinute = 120)
-    @Operation(summary = "Count a scan; nothing about the person is stored")
     public void countStickerScan(@PathVariable String code) {
         stickerService.countScan(code);
     }
 
+    /** The sticker's QR code; with download=true as a file to save. */
     @GetMapping(value = "/qr.svg", produces = "image/svg+xml")
-    @Operation(summary = "The sticker's QR code; with download=true as a file to save")
     public ResponseEntity<String> getStickerQrCode(@PathVariable String code, @RequestParam(defaultValue = "false") boolean download) {
         HttpHeaders headers = new HttpHeaders();
         if (download) {

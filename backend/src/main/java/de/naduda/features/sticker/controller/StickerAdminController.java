@@ -18,7 +18,6 @@ import de.naduda.features.sticker.dto.StickerResponse;
 import de.naduda.features.sticker.dto.UpdateStickerRequest;
 import de.naduda.features.sticker.service.StickerService;
 import de.naduda.infrastructure.web.AdminOnly;
-import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -30,21 +29,21 @@ public class StickerAdminController {
 
     private final StickerService stickerService;
 
+    /** All stickers, or those of one challenge, newest first. */
     @GetMapping
-    @Operation(summary = "All stickers, or those of one challenge, newest first")
     public List<StickerResponse> listStickers(@RequestParam(required = false) String challenge) {
         return stickerService.findAll(challenge);
     }
 
+    /** Create a sticker for a challenge, with an own code or a random one. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a sticker for a challenge, with an own code or a random one")
     public StickerResponse createSticker(@Valid @RequestBody CreateStickerRequest request) {
         return stickerService.create(request);
     }
 
+    /** Point a sticker to another challenge, change its note or pause it. */
     @PatchMapping("/{code}")
-    @Operation(summary = "Point a sticker to another challenge, change its note or pause it")
     public StickerResponse updateSticker(@PathVariable String code, @Valid @RequestBody UpdateStickerRequest changes) {
         return stickerService.update(code, changes);
     }

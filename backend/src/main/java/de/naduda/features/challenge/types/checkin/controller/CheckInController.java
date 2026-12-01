@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RestController;
 import de.naduda.features.challenge.types.checkin.dto.CheckInResults;
 import de.naduda.features.challenge.types.checkin.service.CheckInService;
 import de.naduda.infrastructure.web.RateLimit;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -22,10 +21,10 @@ public class CheckInController {
 
     private final CheckInService checkInService;
 
+    /** Count one tap. */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @RateLimit(action = "check-in", perMinute = 40)
-    @Operation(summary = "Count one tap")
     public CheckInResults checkIn(@PathVariable String slug) {
         return checkInService.checkIn(slug);
     }

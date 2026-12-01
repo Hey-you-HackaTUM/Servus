@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.model.WilsonScore;
+import de.naduda.infrastructure.media.PictureStorage;
 import de.naduda.shared.model.SubmissionStatus;
 
 /**
@@ -22,12 +23,10 @@ public record AdminPhotoResponse(
         double rating,
         Instant createdAt) {
 
-    private static final String PICTURES = "/api/admin/media/";
-
     public static AdminPhotoResponse of(Photo photo) {
         return new AdminPhotoResponse(
                 photo.getId(),
-                PICTURES + photo.getFile(),
+                PictureStorage.DESK_ADDRESS + photo.getFile(),
                 photo.getTitle(),
                 photo.getStatus(),
                 WilsonScore.percent(photo.getWins(), photo.getDuels()),

@@ -19,7 +19,6 @@ import de.naduda.features.challenge.types.photoranking.service.PhotoService;
 import de.naduda.features.challenge.types.photoranking.service.PhotoVotingService;
 import de.naduda.infrastructure.web.RateLimit;
 import de.naduda.shared.dto.SubmissionAcceptedResponse;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,19 +32,19 @@ public class PhotoController {
     private final PhotoService photoService;
     private final PhotoVotingService votingService;
 
+    /** Upload a photo; it takes part once it was approved. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @RateLimit(action = "photo-upload", perMinute = 10)
-    @Operation(summary = "Upload a photo; it takes part once it was approved")
     public SubmissionAcceptedResponse uploadPhoto(@PathVariable String slug, @RequestParam("image") MultipartFile image)
             throws IOException {
         photoService.upload(slug, image.getBytes());
         return SubmissionAcceptedResponse.pending();
     }
 
+    /** Vote for the better of two photos; each device counts once per pair. */
     @PostMapping("/votes")
     @RateLimit(action = "photo-vote", perMinute = 600)
-    @Operation(summary = "Vote for the better of two photos; each device counts once per pair")
     public PhotoVoteResponse votePhoto(@PathVariable String slug, @Valid @RequestBody PhotoVoteRequest vote) {
         return new PhotoVoteResponse(votingService.vote(slug, vote.winnerId(), vote.loserId(), vote.voterId()));
     }

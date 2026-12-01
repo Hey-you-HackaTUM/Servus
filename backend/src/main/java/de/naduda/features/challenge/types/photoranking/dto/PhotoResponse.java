@@ -11,10 +11,8 @@ import de.naduda.features.challenge.types.photoranking.model.WilsonScore;
  */
 public record PhotoResponse(Long id, String src, int score, int wins, int duels) {
 
-    private static final String PICTURES = "/api/media/";
-
     public static PhotoResponse of(Photo photo) {
-        return new PhotoResponse(photo.getId(), PICTURES + photo.getFile(),
+        return new PhotoResponse(photo.getId(), Photo.PICTURE_ADDRESS + photo.getFile(),
                 WilsonScore.percent(photo.getWins(), photo.getDuels()), photo.getWins(), photo.getDuels());
     }
 }

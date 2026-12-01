@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import de.naduda.infrastructure.web.AdminOnly;
 import de.naduda.shared.error.NotFoundException;
-import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
 /** For the quest desk: every stored picture, also of submissions that are not approved. */
@@ -22,8 +21,8 @@ public class PictureAdminController {
 
     private final PictureStorage pictures;
 
-    @GetMapping(value = "/api/admin/media/{name}", produces = MediaType.IMAGE_JPEG_VALUE)
-    @Operation(summary = "A stored picture, whatever the status of its submission")
+    /** A stored picture, whatever the status of its submission. */
+    @GetMapping(value = PictureStorage.DESK_ADDRESS + "{name}", produces = MediaType.IMAGE_JPEG_VALUE)
     public ResponseEntity<Resource> getAnyPicture(@PathVariable String name) {
         Resource picture = pictures.pathOf(name).map(FileSystemResource::new)
                 .orElseThrow(() -> new NotFoundException("Picture not found"));

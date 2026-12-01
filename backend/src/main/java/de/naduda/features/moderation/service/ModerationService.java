@@ -27,6 +27,7 @@ import de.naduda.features.moderation.repository.ReviewEventRepository;
 import de.naduda.features.moderation.repository.ReviewRepository;
 import de.naduda.features.moderation.spi.Reviewable;
 import de.naduda.infrastructure.config.NadudaProperties;
+import de.naduda.infrastructure.media.PictureStorage;
 import de.naduda.shared.error.InvalidRequestException;
 import de.naduda.shared.error.NotFoundException;
 import de.naduda.shared.model.SubmissionStatus;
@@ -41,8 +42,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ModerationService {
-
-    private static final String PICTURES = "/api/admin/media/";
 
     private final Reviewables reviewables;
     private final ReviewRepository reviews;
@@ -112,7 +111,7 @@ public class ModerationService {
                 kind,
                 submission.id(),
                 submission.text(),
-                submission.pictureFile() == null ? null : PICTURES + submission.pictureFile(),
+                submission.pictureFile() == null ? null : PictureStorage.DESK_ADDRESS + submission.pictureFile(),
                 submission.status(),
                 submission.createdAt(),
                 review != null && review.isChecking(),

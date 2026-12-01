@@ -10,7 +10,6 @@ import de.naduda.features.challenge.types.poll.dto.PollResults;
 import de.naduda.features.challenge.types.poll.dto.PollVoteRequest;
 import de.naduda.features.challenge.types.poll.service.PollService;
 import de.naduda.infrastructure.web.RateLimit;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,9 +22,9 @@ public class PollController {
 
     private final PollService pollService;
 
+    /** Choose an option; a device has one vote, voting again changes it. */
     @PostMapping
     @RateLimit(action = "poll-vote", perMinute = 60)
-    @Operation(summary = "Choose an option; a device has one vote, voting again changes it")
     public PollResults votePoll(@PathVariable String slug, @Valid @RequestBody PollVoteRequest vote) {
         return pollService.vote(slug, vote.optionId(), vote.voterId());
     }

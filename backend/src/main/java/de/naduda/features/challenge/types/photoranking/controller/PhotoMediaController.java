@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.service.PhotoService;
-import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
@@ -26,8 +26,8 @@ public class PhotoMediaController {
 
     private final PhotoService photoService;
 
-    @GetMapping(value = "/api/media/{name}", produces = MediaType.IMAGE_JPEG_VALUE)
-    @Operation(summary = "The picture of a photo, only once the photo is approved")
+    /** The picture of a photo, only once the photo is approved. */
+    @GetMapping(value = Photo.PICTURE_ADDRESS + "{name}", produces = MediaType.IMAGE_JPEG_VALUE)
     public ResponseEntity<Resource> getPicture(@PathVariable String name) {
         return ResponseEntity.ok().cacheControl(CACHE).contentType(MediaType.IMAGE_JPEG)
                 .body(new FileSystemResource(photoService.publicPicture(name)));

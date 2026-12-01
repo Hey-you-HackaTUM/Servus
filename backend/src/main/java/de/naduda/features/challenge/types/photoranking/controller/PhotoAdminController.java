@@ -24,7 +24,6 @@ import de.naduda.features.challenge.types.photoranking.dto.UpdatePhotoRequest;
 import de.naduda.features.challenge.types.photoranking.model.Photo;
 import de.naduda.features.challenge.types.photoranking.service.PhotoService;
 import de.naduda.infrastructure.web.AdminOnly;
-import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -37,31 +36,34 @@ public class PhotoAdminController {
 
     private final PhotoService photoService;
 
+    /** Every photo of the challenge whatever its status, newest first. */
     @GetMapping
-    @Operation(summary = "Every photo of the challenge whatever its status, newest first")
     public List<AdminPhotoResponse> listPhotos(@PathVariable String slug) {
         return photoService.findAll(slug);
     }
 
-    /** The custom header makes browsers ask first, so no other website can make a team member's browser upload something. */
+    /**
+     * Add a photo; photos added by the team take part right away.
+     *
+     * The custom header makes browsers ask first, so no other website can make a team member's browser upload something.
+     */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Add a photo; photos added by the team take part right away")
     public AdminPhotoResponse addPhoto(@PathVariable String slug, @RequestParam("image") MultipartFile image,
             @RequestParam(defaultValue = "") @Size(max = Photo.MAX_TITLE) String title,
             @RequestHeader("X-Quest-Desk") String desk) throws IOException {
         return photoService.addByTeam(slug, StringUtils.normalizeSpace(title), image.getBytes());
     }
 
+    /** Change the team's label of a photo. */
     @PatchMapping("/{id}")
-    @Operation(summary = "Change the team's label of a photo")
     public AdminPhotoResponse updatePhoto(@PathVariable String slug, @PathVariable Long id, @Valid @RequestBody UpdatePhotoRequest changes) {
         return photoService.rename(slug, id, changes.title());
     }
 
+    /** Delete a photo for good, with its picture and review. */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete a photo for good, with its picture and review")
     public void deletePhoto(@PathVariable String slug, @PathVariable Long id) {
         photoService.delete(slug, id);
     }
