@@ -66,6 +66,11 @@ public class StickerService {
         return StickerQrCode.svg(urlOf(require(code)));
     }
 
+    /** A QR code with the address of a challenge's page, for screens that invite people in. No sticker is needed for it. */
+    public String qrCodeOfChallenge(String slug) {
+        return StickerQrCode.svg(StringUtils.stripEnd(properties.publicUrl(), "/") + "/challenges/" + challenges.require(slug).getSlug());
+    }
+
     /** With a code: a sticker with exactly that code, if it is free. Without: a random code. */
     @Transactional
     public StickerResponse create(CreateStickerRequest request) {

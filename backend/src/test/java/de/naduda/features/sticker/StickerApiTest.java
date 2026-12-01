@@ -106,6 +106,15 @@ class StickerApiTest extends IntegrationTest {
     }
 
     @Test
+    void everyChallengeHasAQrCodeEvenWithoutASticker() {
+        createCheckIn("morning-coffee");
+
+        assertThat(get("/api/challenges/morning-coffee/qr.svg")).hasStatusOk().hasContentTypeCompatibleWith("image/svg+xml")
+                .bodyText().startsWith("<svg xmlns=\"http://www.w3.org/2000/svg\"");
+        assertThat(get("/api/challenges/nope/qr.svg")).hasStatus(404);
+    }
+
+    @Test
     void deletingAChallengeRemovesItsStickers() {
         createCheckIn("morning-coffee");
         post(DESK, sticker("morning-coffee", "", "coffee"));

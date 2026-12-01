@@ -1,7 +1,6 @@
 package de.naduda.features.sticker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.awt.Component;
 import java.awt.Graphics2D;
@@ -46,7 +45,10 @@ class StickerQrCodeTest {
             "https://naduda.example/coffee",
             "https://naduda.example/compliment",
             "https://events.naduda.example/K7QX2",
-            "http://localhost:5173/meme" })
+            "http://localhost:5173/meme",
+            // long enough for a code with several alignment patterns
+            "https://events.naduda.example/challenges/the-best-photo-of-the-whole-summer-festival",
+            "https://events.naduda.example/challenges/" + "a-very-long-address-that-needs-a-much-bigger-code-than-any-sticker-ever-would" })
     void aScannerReadsTheAddressFromTheDrawnCode(String address) throws ReaderException {
         assertThat(scan(StickerQrCode.svg(address))).isEqualTo(address);
     }
@@ -62,10 +64,11 @@ class StickerQrCodeTest {
     }
 
     @Test
-    void anAddressThatNeedsABiggerCodeThanTheStyleDrawsIsRefused() {
-        String longAddress = "https://naduda.example/" + "x".repeat(120);
+    void aBiggerCodeHasMoreOfTheSmallSquares() {
+        String small = StickerQrCode.svg("https://naduda.example/coffee");
+        String big = StickerQrCode.svg("https://events.naduda.example/challenges/the-best-photo-of-the-whole-summer-festival");
 
-        assertThatThrownBy(() -> StickerQrCode.svg(longAddress)).isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("use a shorter address");
+        assertThat(small.split("width=\"4\" height=\"4\"", -1)).hasSize(2);
+        assertThat(big.split("width=\"4\" height=\"4\"", -1).length).isGreaterThan(2);
     }
 }

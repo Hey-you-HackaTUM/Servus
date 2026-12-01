@@ -1,5 +1,7 @@
 package de.naduda.features.sticker.service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 import com.google.zxing.WriterException;
@@ -18,41 +20,35 @@ public final class StickerQrCode {
 
     private static final String INK = "#15171E";
     private static final String BLUE = "#3355B3";
-    /** Bigger codes have more alignment patterns than this style draws. */
-    private static final int MAX_VERSION = 6;
     private static final int BORDER = 2;
     private static final int PIXELS_PER_MODULE = 12;
+    /** A finder pattern is 7 modules wide and has one quiet module around it. */
+    private static final int FINDER = 8;
 
     private StickerQrCode() {
     }
 
     public static String svg(String url) {
         QRCode code = encode(url);
-        int version = code.getVersion().getVersionNumber();
-        if (version > MAX_VERSION) {
-            throw new IllegalArgumentException(url + " needs QR version " + version + "; use a shorter address");
-        }
         ByteMatrix matrix = code.getMatrix();
         int size = matrix.getWidth();
-        int align = size - 7;  // centre of the single alignment pattern (versions 2 to 6)
-        boolean hasAlign = version >= 2;
+        List<int[]> alignments = alignmentCentres(code.getVersion().getAlignmentPatternCenters(), size);
 
         StringBuilder dots = new StringBuilder();
         for (int row = 0; row < size; row++) {
             for (int column = 0; column < size; column++) {
-                boolean inFinder = (row < 8 && column < 8) || (row < 8 && column >= size - 8) || (row >= size - 8 && column < 8);
-                boolean inAlign = hasAlign && Math.abs(row - align) <= 2 && Math.abs(column - align) <= 2;
-                if (matrix.get(column, row) == 1 && !inFinder && !inAlign) {
+                if (matrix.get(column, row) == 1 && !inFinder(row, column, size) && !inAlignment(row, column, alignments)) {
                     dots.append("<circle cx=\"%s\" cy=\"%s\" r=\"0.45\"/>".formatted(number(column + 0.5), number(row + 0.5)));
                 }
             }
         }
         StringBuilder marks = new StringBuilder();
         marks.append(finder(0, 0, true)).append(finder(size - 7, 0, true)).append(finder(0, size - 7, false));
-        if (hasAlign) {
+        for (int[] centre : alignments) {
             marks.append("<rect x=\"%s\" y=\"%s\" width=\"4\" height=\"4\" rx=\"1\" fill=\"none\" stroke=\"%s\" stroke-width=\"1\"/>"
-                    .formatted(number(align - 1.5), number(align - 1.5), INK));
-            marks.append("<circle cx=\"%s\" cy=\"%s\" r=\"0.5\" fill=\"%s\"/>".formatted(number(align + 0.5), number(align + 0.5), INK));
+                    .formatted(number(centre[1] - 1.5), number(centre[0] - 1.5), INK));
+            marks.append("<circle cx=\"%s\" cy=\"%s\" r=\"0.5\" fill=\"%s\"/>"
+                    .formatted(number(centre[1] + 0.5), number(centre[0] + 0.5), INK));
         }
         int whole = size + 2 * BORDER;
         return ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"%d %d %d %d\" width=\"%d\" height=\"%d\">"
@@ -68,6 +64,31 @@ public final class StickerQrCode {
         } catch (WriterException failure) {
             throw new IllegalArgumentException("No QR code can be made for " + url, failure);
         }
+    }
+
+    /**
+     * Row and column of every alignment pattern (the small squares bigger codes have). The standard
+     * gives one list of positions for rows and columns alike; a pattern sits at every pair of them
+     * except in the three corners the finder patterns take.
+     */
+    private static List<int[]> alignmentCentres(int[] positions, int size) {
+        List<int[]> centres = new ArrayList<>();
+        for (int row : positions) {
+            for (int column : positions) {
+                if (!inFinder(row, column, size)) {
+                    centres.add(new int[] { row, column });
+                }
+            }
+        }
+        return centres;
+    }
+
+    private static boolean inFinder(int row, int column, int size) {
+        return (row < FINDER && column < FINDER) || (row < FINDER && column >= size - FINDER) || (row >= size - FINDER && column < FINDER);
+    }
+
+    private static boolean inAlignment(int row, int column, List<int[]> centres) {
+        return centres.stream().anyMatch(centre -> Math.abs(row - centre[0]) <= 2 && Math.abs(column - centre[1]) <= 2);
     }
 
     /** A finder pattern with its top left corner at (x, y). An eye gets a blue pupil with a highlight. */
