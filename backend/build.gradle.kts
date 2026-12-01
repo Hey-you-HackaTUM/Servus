@@ -55,6 +55,8 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+    // draws the sticker's QR code, so a test can read it back
+    testImplementation("com.github.weisj:jsvg:2.2.0")
     // architecture rules as tests
     testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
     testCompileOnly("org.projectlombok:lombok")
