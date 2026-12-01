@@ -19,7 +19,7 @@ export function ChallengeOverview({ challenge }: { challenge: ChallengeResponse 
       <section className="glance">
         <div className="glance-now">
           <span>Right now</span>
-          <strong>{results && desk && results.type === challenge.type ? desk.glance(results) : '…'}</strong>
+          <strong>{results && desk && results.type === challenge.type ? desk.glance(results, challenge.settings) : '…'}</strong>
           <p>{challenge.status === 'LIVE' ? 'Live: people can take part.' : 'Paused: its page says it is taking a break, and nothing new is counted.'}</p>
           <nav>
             <a className="btn btn-ghost btn-small" href={page} target="_blank" rel="noreferrer">

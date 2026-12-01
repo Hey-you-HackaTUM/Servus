@@ -10,8 +10,8 @@ import type { ChallengeOf } from '../../challenges/lib/design'
 export type ChallengeTypeDesk<Settings extends ChallengeSettings = ChallengeSettings, Results extends ChallengeResults = ChallengeResults> = {
   /** The settings a new challenge of this type starts with. */
   newSettings: Settings
-  /** The results in one line: "46 check-ins". */
-  glance: (results: Results) => string
+  /** The results in one line: "46 check-ins". The settings say what the numbers count, where a type has a unit. */
+  glance: (results: Results, settings: Settings) => string
   /** The fields of the type's own settings in the challenge form. Left out for a type without settings. */
   Settings?: ComponentType<{ settings: Settings; onChange: (settings: Settings) => void }>
   /** Why these settings cannot be saved, in words for the team; null if they can. Left out if nothing can be wrong. */

@@ -19,7 +19,7 @@ export default function CoffeePage({ challenge, results }: DesignProps<CheckInSe
             <Icon name="coffee" size={18} /> Count my coffee
           </>
         }
-        thanks={(total) => ({
+        thanks={({ total }) => ({
           title: `Coffee #${formatFull(total)}`,
           text: `That makes ${coffeeFacts(total).litres.toFixed(1)} Maß of coffee. Have a glass of water too.`,
         })}

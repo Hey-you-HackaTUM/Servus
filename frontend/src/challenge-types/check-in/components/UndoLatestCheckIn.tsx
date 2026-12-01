@@ -11,7 +11,7 @@ export function UndoLatestCheckIn({ challenge }: { challenge: ChallengeOf<CheckI
   const key = getGetChallengeResultsQueryKey(challenge.slug)
   const { data: results } = useGetChallengeResults(challenge.slug)
   const undo = useUndoLatestCheckIn({ mutation: { onSuccess: (counted) => client.setQueryData(key, counted) } })
-  const nothingCounted = results?.type !== 'check-in' || results.total === 0
+  const nothingCounted = results?.type !== 'check-in' || results.checkIns === 0
 
   return (
     <div className="field">

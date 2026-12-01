@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { getGetChallengeResultsQueryKey } from '../../../api/generated/challenges/challenges'
 import { useCheckIn } from '../../../api/generated/check-in/check-in'
+import type { CheckInResults } from '../../../api/generated/model'
 import { ToResults } from '../../../features/challenges/components/ToResults'
 import { formatFull } from '../../../shared/lib/format'
 import { Done } from '../../../shared/ui/Done'
@@ -12,7 +13,7 @@ type Props = {
   total: number // counted so far
   counted: string // what the number counts: "coffees counted so far"
   action: ReactNode // on the button
-  thanks: (total: number) => { title: string; text: string } // after the tap, with the new total
+  thanks: (results: CheckInResults) => { title: string; text: string } // after the tap, with what is counted now
 }
 
 /** One tap is counted, then on to the results. The designs bring the words. */
@@ -23,7 +24,7 @@ export function CheckInFlow({ slug, total, counted, action, thanks }: Props) {
   })
 
   if (add.isSuccess) {
-    const { title, text } = thanks(add.data.total)
+    const { title, text } = thanks(add.data)
     return (
       <Done title={title}>
         <p>{text}</p>

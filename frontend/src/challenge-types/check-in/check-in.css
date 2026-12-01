@@ -18,6 +18,12 @@
   position: relative;
   align-self: flex-start;
 }
+/* what is counted, right under the number */
+.cc-unit {
+  margin: -4px 0 14px;
+  font: 800 52px/1 var(--head);
+  letter-spacing: -1.5px;
+}
 .cc-plus {
   position: absolute;
   top: 18px;
@@ -96,6 +102,20 @@
   letter-spacing: -1px;
   text-wrap: balance;
 }
+/* what one tap adds, where that is more than one */
+.ci-tap {
+  align-self: flex-start;
+  margin: 26px 0 0;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font: 700 24px/1.2 var(--body);
+}
+.ci-tap strong {
+  color: var(--yellow);
+  font: 800 28px/1 var(--head);
+}
 .ci .cc-chart-box {
   padding: 32px 36px 20px;
   border-radius: 32px;
@@ -133,6 +153,17 @@
   height: 8px;
   border-radius: 50%;
   background: var(--blue);
+}
+.results .po-tap {
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--white);
+  font-size: 14px;
+}
+.po-tap strong {
+  color: var(--yellow);
+  font: 800 16px var(--head);
 }
 .po-hours {
   padding: 14px 16px 12px;
